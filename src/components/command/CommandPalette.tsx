@@ -35,6 +35,24 @@ function CommandPaletteDialog({
   theme,
   onToggleTheme,
 }: CommandPaletteProps) {
+  if (!open) return null;
+
+  return (
+    <CommandPaletteDialog
+      onClose={onClose}
+      onSelectSection={onSelectSection}
+      theme={theme}
+      onToggleTheme={onToggleTheme}
+    />
+  );
+}
+
+function CommandPaletteDialog({
+  onClose,
+  onSelectSection,
+  theme,
+  onToggleTheme,
+}: Omit<CommandPaletteProps, "open">) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [prevOpen, setPrevOpen] = useState(open);
