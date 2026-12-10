@@ -16,6 +16,7 @@ import {
   Gauge,
   Image as ImageIcon,
   Layers,
+  Link2,
   ListVideo,
   MonitorPlay,
   Palette,

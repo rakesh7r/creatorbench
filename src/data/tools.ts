@@ -385,6 +385,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "utm-builder",
+    name: "UTM Campaign & Bio Link Builder",
+    shortDesc: "Compose single and bulk campaign links, enforce clean names, and keep a private library with QR codes.",
+    category: "publishing",
+    icon: "link-2",
+    badgeBg: "#E8D2B8",
+    badgeFg: "#2A1B0C",
+    formats: ["UTM", "CSV", "QR"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {
