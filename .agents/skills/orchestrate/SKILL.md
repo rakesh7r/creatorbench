@@ -7,13 +7,21 @@ Act as the project **orchestrator**. Delegate work to dedicated T3 Code threads 
 
 ## Model routing
 
-- **Feature / implementation tasks**: `antigravity` → `gemini-4-neon` (default).
-- **Commit, merge, branch cleanup & settle**: `codex` → GPT model (default `gpt-6.2-sol`, or a lighter GPT model with `reasoningEffort: low`).
-- **Low-intelligence tasks** (simple edits, docs, boilerplate, git housekeeping): pick the lowest-power available GPT (`codex`, e.g. `gpt-6.1-sol` / `gpt-6-luna`, `reasoningEffort: low`) or Google (`antigravity`, e.g. `gemini-4-hydrogen`, `thought_level: low`) model.
+- **Complex usage, research & feature planning**: `antigravity` → `gemini-4-neon` (reserve Neon for this).
+- **Implementation**:
+  - `codex` (GPT sub) — default for implementation, scaled by complexity:
+    - `gpt-6.2-sol` for high-reasoning / complex tasks.
+    - `gpt-6-luna` (or `gpt-6.1-sol`) for simpler tasks.
+  - `antigravity` (Google sub, Claude models) — alternative implementation pool:
+    - `Opus` for complex feature implementation.
+    - `Sonnet` for smaller / low-level features.
+- **Commit, merge, branch cleanup & settle**: `codex` → lighter GPT model (`gpt-6-luna` or `gpt-6.1-sol`, `reasoningEffort: low`).
+- **Low-intelligence tasks** (simple edits, docs, boilerplate, git housekeeping): lowest-power available GPT (`codex`, e.g. `gpt-6-luna`, `reasoningEffort: low`) or `antigravity` (`gemini-4-hydrogen`, `thought_level: low`).
 - Override only when the user explicitly requests another model.
 
 ## Parallel feature threads
 
+0. The orchestrating thread generates a detailed description of the feature and hands it off to the specific thread.
 1. Commit shared packages (`pnpm`) and shared types on `main` first so worktrees stay conflict-free.
 2. Give each thread disjoint file ownership, a `feat/<slug>` branch, clear instructions, and `pnpm lint && pnpm build` verification.
 3. Launch each thread with `workspaceStrategy` (`startFromOrigin: true` from `origin/main` for independent work; local `main` when depending on unpublished commits).
