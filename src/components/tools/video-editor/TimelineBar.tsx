@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
@@ -39,6 +40,7 @@ import {
   TIMELINE_SPEED_OPTIONS,
   updateSegment,
 } from "@/lib/video-editor/timeline";
+import { sliceWaveformPeaksForRange } from "@/lib/video-editor/waveform";
 
 export interface TimelineBarProps {
   segments: ClipSegment[];
@@ -57,7 +59,38 @@ export interface TimelineBarProps {
   onAutoGenerateZoom: () => void;
   onTogglePickZoomTarget: () => void;
   pickingZoomTarget: boolean;
+  waveformPeaks?: number[];
+  onUpdateCueTiming?: (
+    cueId: string,
+    startTime: number,
+    endTime: number
+  ) => void;
+  onSelectCue?: (cueId: string) => void;
 }
+
+type CueDragMode = "move" | "resize-start" | "resize-end";
+
+interface CueDragSession {
+  cueId: string;
+  mode: CueDragMode;
+  pointerId: number;
+  startClientX: number;
+  initialStart: number;
+  initialEnd: number;
+  lastEmittedStart: number;
+  lastEmittedEnd: number;
+  moved: boolean;
+}
+
+interface ActiveCueDrag {
+  cueId: string;
+  mode: CueDragMode;
+  startTime: number;
+  endTime: number;
+}
+
+const MIN_CUE_DURATION_SEC = 0.15;
+const CUE_DRAG_THRESHOLD_PX = 3;
 
 const CLIP_TONES = [
   "bg-butter/20 border-butter/45 hover:bg-butter/25",
@@ -109,6 +142,105 @@ function clampPct(value: number): number {
   return Math.min(100, Math.max(0, value));
 }
 
+function roundTimelineSec(sec: number): number {
+  if (!Number.isFinite(sec) || sec < 0) return 0;
+  return Math.round(sec * 1000) / 1000;
+}
+
+function computeDraggedCueRange(
+  session: CueDragSession,
+  deltaSec: number,
+  totalDuration: number
+): { startTime: number; endTime: number } {
+  const safeTotal = Math.max(0, totalDuration);
+  const initialSpan = Math.max(0, session.initialEnd - session.initialStart);
+  const minSpan = Math.min(
+    MIN_CUE_DURATION_SEC,
+    initialSpan > 0 ? initialSpan : MIN_CUE_DURATION_SEC
+  );
+
+  if (session.mode === "move") {
+    const clampedSpan = Math.min(initialSpan, safeTotal);
+    const maxStart = Math.max(0, safeTotal - clampedSpan);
+    const nextStart = Math.min(
+      maxStart,
+      Math.max(0, session.initialStart + deltaSec)
+    );
+    const nextEnd = Math.min(safeTotal, nextStart + clampedSpan);
+    return {
+      startTime: roundTimelineSec(nextStart),
+      endTime: roundTimelineSec(nextEnd),
+    };
+  }
+
+  if (session.mode === "resize-start") {
+    const maxStart = Math.max(0, session.initialEnd - minSpan);
+    const nextStart = Math.min(
+      maxStart,
+      Math.max(0, session.initialStart + deltaSec)
+    );
+    return {
+      startTime: roundTimelineSec(nextStart),
+      endTime: roundTimelineSec(session.initialEnd),
+    };
+  }
+
+  const minEnd = Math.min(safeTotal, session.initialStart + minSpan);
+  const nextEnd = Math.min(
+    safeTotal,
+    Math.max(minEnd, session.initialEnd + deltaSec)
+  );
+  return {
+    startTime: roundTimelineSec(session.initialStart),
+    endTime: roundTimelineSec(nextEnd),
+  };
+}
+
+function SegmentWaveform({
+  peaks,
+  muted,
+  selected,
+}: {
+  peaks: readonly number[];
+  muted: boolean;
+  selected: boolean;
+}) {
+  if (peaks.length === 0) return null;
+  const viewWidth = peaks.length * 4;
+  const viewHeight = 32;
+  const toneClass = muted
+    ? "text-ink-subtle/20"
+    : selected
+      ? "text-butter/55"
+      : "text-butter/38";
+
+  return (
+    <svg
+      viewBox={`0 0 ${viewWidth} ${viewHeight}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-x-0.5 inset-y-1 h-[calc(100%-8px)] w-[calc(100%-4px)] ${toneClass}`}
+    >
+      {peaks.map((peak, idx) => {
+        const clamped = Number.isFinite(peak) ? Math.min(1, Math.max(0, peak)) : 0;
+        const barHeight = Math.max(2, Math.round(clamped * 28));
+        const y = (viewHeight - barHeight) / 2;
+        return (
+          <rect
+            key={idx}
+            x={idx * 4 + 0.75}
+            y={y}
+            width={2.5}
+            height={barHeight}
+            rx={1.25}
+            fill="currentColor"
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
@@ -137,13 +269,55 @@ export function TimelineBar({
   onAutoGenerateZoom,
   onTogglePickZoomTarget,
   pickingZoomTarget,
+  waveformPeaks,
+  onUpdateCueTiming,
+  onSelectCue,
 }: TimelineBarProps) {
   const tracksAreaRef = useRef<HTMLDivElement>(null);
   const scrubbingRef = useRef(false);
+  const cueDragRef = useRef<CueDragSession | null>(null);
+  const suppressCueClickRef = useRef(false);
+  const [activeCueDrag, setActiveCueDrag] = useState<ActiveCueDrag | null>(
+    null
+  );
 
   const totalDuration = useMemo(
     () => getTotalOutputDuration(segments),
     [segments]
+  );
+
+  const currentMaxSourceEnd = useMemo(
+    () => segments.reduce((max, seg) => Math.max(max, seg.sourceEnd), 0),
+    [segments]
+  );
+
+  const [waveformDurationState, setWaveformDurationState] = useState<{
+    peaks: number[] | undefined;
+    sourceDuration: number;
+  }>({
+    peaks: waveformPeaks,
+    sourceDuration: currentMaxSourceEnd,
+  });
+
+  if (waveformPeaks !== waveformDurationState.peaks) {
+    setWaveformDurationState({
+      peaks: waveformPeaks,
+      sourceDuration: currentMaxSourceEnd,
+    });
+  } else if (currentMaxSourceEnd > waveformDurationState.sourceDuration) {
+    setWaveformDurationState({
+      peaks: waveformPeaks,
+      sourceDuration: currentMaxSourceEnd,
+    });
+  }
+
+  const inferredSourceDuration = Math.max(
+    waveformDurationState.sourceDuration,
+    currentMaxSourceEnd
+  );
+
+  const hasWaveform = Boolean(
+    waveformPeaks && waveformPeaks.length > 0 && inferredSourceDuration > 0
   );
 
   const segmentRanges = useMemo(
@@ -216,6 +390,105 @@ export function TimelineBar({
       }
     },
     []
+  );
+
+  const handleCuePointerDown = useCallback(
+    (
+      event: ReactPointerEvent<HTMLElement>,
+      cue: SubtitleCue,
+      mode: CueDragMode
+    ) => {
+      if (!onUpdateCueTiming || event.button !== 0 || totalDuration <= 0) {
+        return;
+      }
+      event.stopPropagation();
+      suppressCueClickRef.current = false;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      cueDragRef.current = {
+        cueId: cue.id,
+        mode,
+        pointerId: event.pointerId,
+        startClientX: event.clientX,
+        initialStart: cue.startTime,
+        initialEnd: cue.endTime,
+        lastEmittedStart: cue.startTime,
+        lastEmittedEnd: cue.endTime,
+        moved: false,
+      };
+    },
+    [onUpdateCueTiming, totalDuration]
+  );
+
+  const handleCuePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      const session = cueDragRef.current;
+      if (!session || session.pointerId !== event.pointerId) return;
+      if (!onUpdateCueTiming || totalDuration <= 0) return;
+
+      const el = tracksAreaRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0) return;
+
+      const deltaPx = event.clientX - session.startClientX;
+      if (!session.moved && Math.abs(deltaPx) < CUE_DRAG_THRESHOLD_PX) {
+        return;
+      }
+
+      session.moved = true;
+      const deltaSec = (deltaPx / rect.width) * totalDuration;
+      const { startTime, endTime } = computeDraggedCueRange(
+        session,
+        deltaSec,
+        totalDuration
+      );
+
+      setActiveCueDrag({
+        cueId: session.cueId,
+        mode: session.mode,
+        startTime,
+        endTime,
+      });
+
+      if (
+        startTime !== session.lastEmittedStart ||
+        endTime !== session.lastEmittedEnd
+      ) {
+        session.lastEmittedStart = startTime;
+        session.lastEmittedEnd = endTime;
+        onUpdateCueTiming(session.cueId, startTime, endTime);
+      }
+    },
+    [onUpdateCueTiming, totalDuration]
+  );
+
+  const handleCuePointerEnd = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      const session = cueDragRef.current;
+      if (!session || session.pointerId !== event.pointerId) return;
+
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      if (session.moved && session.mode === "move") {
+        suppressCueClickRef.current = true;
+      }
+      cueDragRef.current = null;
+      setActiveCueDrag(null);
+    },
+    []
+  );
+
+  const handleCueClick = useCallback(
+    (cue: SubtitleCue) => {
+      if (suppressCueClickRef.current) {
+        suppressCueClickRef.current = false;
+        return;
+      }
+      onSeek(cue.startTime);
+      onSelectCue?.(cue.id);
+    },
+    [onSeek, onSelectCue]
   );
 
   const handleSplitAtPlayhead = useCallback(() => {
@@ -787,6 +1060,22 @@ export function TimelineBar({
                     : 100;
                 const isSelected = segment.id === selectedSegmentId;
                 const tone = CLIP_TONES[index % CLIP_TONES.length];
+                const segmentPeaks =
+                  hasWaveform && waveformPeaks
+                    ? sliceWaveformPeaksForRange(
+                        waveformPeaks,
+                        segment.sourceStart,
+                        segment.sourceEnd,
+                        inferredSourceDuration,
+                        Math.max(
+                          10,
+                          Math.round(
+                            (widthPct / 100) *
+                              Math.min(waveformPeaks.length, 160)
+                          )
+                        )
+                      )
+                    : [];
 
                 return (
                   <button
@@ -807,10 +1096,23 @@ export function TimelineBar({
                         : ""
                     }`}
                   >
-                    <span className="truncate text-[11px] font-semibold text-ink">
+                    {segmentPeaks.length > 0 && (
+                      <SegmentWaveform
+                        peaks={segmentPeaks}
+                        muted={segment.muted}
+                        selected={isSelected}
+                      />
+                    )}
+                    <span
+                      className={`relative z-10 truncate text-[11px] font-semibold text-ink ${
+                        segmentPeaks.length > 0
+                          ? "rounded bg-canvas/65 px-1 py-0.5 backdrop-blur-[1px]"
+                          : ""
+                      }`}
+                    >
                       Clip {index + 1}
                     </span>
-                    <span className="flex shrink-0 items-center gap-1">
+                    <span className="relative z-10 flex shrink-0 items-center gap-1">
                       {segment.muted && (
                         <VolumeX size={11} className="text-ink-muted" />
                       )}
@@ -818,7 +1120,7 @@ export function TimelineBar({
                         className={`rounded px-1 py-0.5 font-mono text-[10px] tabular-nums ${
                           segment.speed !== 1
                             ? "bg-butter text-butter-ink font-semibold"
-                            : "bg-canvas/70 text-ink-muted"
+                            : "bg-canvas/75 text-ink-muted"
                         }`}
                       >
                         {segment.speed}×
@@ -884,37 +1186,131 @@ export function TimelineBar({
               music.enabled ? "border-b border-hairline" : ""
             }`}
           >
+            {activeCueDrag && (
+              <div className="pointer-events-none absolute top-0.5 right-2 z-30 rounded border border-butter/60 bg-canvas/95 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-butter shadow-sm">
+                {formatTimelineClock(activeCueDrag.startTime)} –{" "}
+                {formatTimelineClock(activeCueDrag.endTime)}
+              </div>
+            )}
             {cues.length === 0 ? (
               <div className="flex h-full items-center px-3 text-[11px] text-ink-subtle">
                 No subtitle cues
               </div>
             ) : (
               cues.map((cue) => {
+                const isDraggingCue = activeCueDrag?.cueId === cue.id;
+                const displayStart = isDraggingCue
+                  ? activeCueDrag.startTime
+                  : cue.startTime;
+                const displayEnd = isDraggingCue
+                  ? activeCueDrag.endTime
+                  : cue.endTime;
                 const leftPct =
                   totalDuration > 0
-                    ? clampPct((cue.startTime / totalDuration) * 100)
+                    ? clampPct((displayStart / totalDuration) * 100)
                     : 0;
                 const widthPct =
                   totalDuration > 0
                     ? clampPct(
-                        ((cue.endTime - cue.startTime) / totalDuration) * 100
+                        ((displayEnd - displayStart) / totalDuration) * 100
                       )
                     : 0;
+                const canDragCue = Boolean(onUpdateCueTiming);
 
                 return (
-                  <button
+                  <div
                     key={cue.id}
-                    type="button"
                     style={{
                       left: `${leftPct}%`,
                       width: `${Math.max(widthPct, 1.8)}%`,
                     }}
-                    onClick={() => onSeek(cue.startTime)}
-                    title={`${formatTimelineClock(cue.startTime)} – ${cue.text}`}
-                    className="absolute top-1.5 bottom-1.5 flex items-center overflow-hidden rounded border border-sage-border bg-sage-bg px-1.5 text-left text-[10px] text-sage transition-colors hover:bg-sage/20"
+                    className={`group absolute top-1.5 bottom-1.5 flex items-center overflow-hidden rounded border transition-colors ${
+                      isDraggingCue
+                        ? "z-20 border-butter bg-sage/25 ring-1 ring-butter"
+                        : "border-sage-border bg-sage-bg hover:bg-sage/20"
+                    }`}
                   >
-                    <span className="truncate">{cue.text}</span>
-                  </button>
+                    {canDragCue && (
+                      <div
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label={`Adjust start time for ${cue.text}`}
+                        onPointerDown={(event) =>
+                          handleCuePointerDown(event, cue, "resize-start")
+                        }
+                        onPointerMove={handleCuePointerMove}
+                        onPointerUp={handleCuePointerEnd}
+                        onPointerCancel={handleCuePointerEnd}
+                        title="Drag to adjust cue start time"
+                        className="absolute top-0 bottom-0 left-0 z-10 flex w-1.5 touch-none cursor-ew-resize items-center justify-center"
+                      >
+                        <span
+                          className={`h-3 w-0.5 rounded-full transition-colors ${
+                            isDraggingCue &&
+                            activeCueDrag.mode === "resize-start"
+                              ? "bg-butter"
+                              : "bg-sage/50 group-hover:bg-sage"
+                          }`}
+                        />
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onPointerDown={
+                        canDragCue
+                          ? (event) => handleCuePointerDown(event, cue, "move")
+                          : undefined
+                      }
+                      onPointerMove={
+                        canDragCue ? handleCuePointerMove : undefined
+                      }
+                      onPointerUp={canDragCue ? handleCuePointerEnd : undefined}
+                      onPointerCancel={
+                        canDragCue ? handleCuePointerEnd : undefined
+                      }
+                      onClick={() => handleCueClick(cue)}
+                      title={
+                        canDragCue
+                          ? `${formatTimelineClock(displayStart)}–${formatTimelineClock(displayEnd)} · ${cue.text} (drag to move, drag edges to trim)`
+                          : `${formatTimelineClock(displayStart)} – ${cue.text}`
+                      }
+                      className={`flex h-full w-full items-center overflow-hidden text-left text-[10px] text-sage focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-butter ${
+                        canDragCue
+                          ? isDraggingCue
+                            ? "touch-none cursor-grabbing px-2"
+                            : "touch-none cursor-grab px-2"
+                          : "cursor-pointer px-1.5"
+                      }`}
+                    >
+                      <span className="truncate">{cue.text}</span>
+                    </button>
+
+                    {canDragCue && (
+                      <div
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label={`Adjust end time for ${cue.text}`}
+                        onPointerDown={(event) =>
+                          handleCuePointerDown(event, cue, "resize-end")
+                        }
+                        onPointerMove={handleCuePointerMove}
+                        onPointerUp={handleCuePointerEnd}
+                        onPointerCancel={handleCuePointerEnd}
+                        title="Drag to adjust cue end time"
+                        className="absolute top-0 right-0 bottom-0 z-10 flex w-1.5 touch-none cursor-ew-resize items-center justify-center"
+                      >
+                        <span
+                          className={`h-3 w-0.5 rounded-full transition-colors ${
+                            isDraggingCue &&
+                            activeCueDrag.mode === "resize-end"
+                              ? "bg-butter"
+                              : "bg-sage/50 group-hover:bg-sage"
+                          }`}
+                        />
+                      </div>
+                    )}
+                  </div>
                 );
               })
             )}
