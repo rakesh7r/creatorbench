@@ -21,6 +21,7 @@ import {
   PenTool,
   QrCode,
   Quote,
+  Receipt,
   Scissors,
   ScrollText,
   Share2,
@@ -84,6 +85,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <QrCode size={size} className={className} strokeWidth={1.8} />;
     case "briefcase":
       return <Briefcase size={size} className={className} strokeWidth={1.8} />;
+    case "receipt":
+      return <Receipt size={size} className={className} strokeWidth={1.8} />;
     case "columns-2":
       return <Columns2 size={size} className={className} strokeWidth={1.8} />;
     case "share-2":
