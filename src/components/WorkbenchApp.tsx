@@ -176,7 +176,7 @@ export function WorkbenchApp() {
       }
 
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
-        const match = TOOLS.find((t) => t.shortcut === e.key);
+        const match = TOOLS.find((t) => t.shortcut && t.shortcut === e.key);
         if (match) {
           e.preventDefault();
           handleSelectSection(match.id);

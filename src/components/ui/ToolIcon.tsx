@@ -10,6 +10,7 @@ import {
   Layers,
   MonitorPlay,
   Palette,
+  QrCode,
   ScrollText,
   ShieldCheck,
 } from "lucide-react";
