@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Crop, Download, RefreshCw, Upload } from "lucide-react";
+import { Crop, Download, ImagePlus, RefreshCw, Upload, X } from "lucide-react";
 import {
   renderSocialResize,
   SOCIAL_PRESETS,
+  type SocialBackdropMode,
+  type SocialOutputFormat,
   type SocialPreset,
 } from "@/lib/creator-canvas";
 import type { IncomingPayload } from "@/types/workbench";
@@ -18,10 +20,30 @@ export function SocialResizeToolView({
   incomingPayload,
   onRunComplete,
 }: SocialResizeToolViewProps) {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(() =>
+    incomingPayload?.kind === "image" && incomingPayload.file
+      ? incomingPayload.file
+      : null
+  );
   const [preset, setPreset] = useState<SocialPreset>(SOCIAL_PRESETS[0]);
+  const [useCustomSize, setUseCustomSize] = useState(false);
+  const [customWidth, setCustomWidth] = useState(1200);
+  const [customHeight, setCustomHeight] = useState(800);
+
   const [fitMode, setFitMode] = useState<"cover" | "contain">("cover");
+  const [focalX, setFocalX] = useState(50);
+  const [focalY, setFocalY] = useState(50);
+
+  const [backdropMode, setBackdropMode] =
+    useState<SocialBackdropMode>("blur-self");
   const [bgFill, setBgFill] = useState("#110F0E");
+  const [customBackdropFile, setCustomBackdropFile] = useState<File | null>(
+    null
+  );
+  const [backdropBlur, setBackdropBlur] = useState(18);
+  const [outputFormat, setOutputFormat] =
+    useState<SocialOutputFormat>("image/png");
+
   const [rendering, setRendering] = useState(false);
   const [output, setOutput] = useState<{
     url: string;
@@ -30,18 +52,13 @@ export function SocialResizeToolView({
   } | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const bgInputRef = useRef<HTMLInputElement>(null);
+
+  const targetW = useCustomSize ? Math.max(64, customWidth) : preset.width;
+  const targetH = useCustomSize ? Math.max(64, customHeight) : preset.height;
 
   useEffect(() => {
-    if (incomingPayload?.kind === "image" && incomingPayload.file) {
-      setFile(incomingPayload.file);
-    }
-  }, [incomingPayload]);
-
-  useEffect(() => {
-    if (!file) {
-      setOutput(null);
-      return;
-    }
+    if (!file) return;
 
     let cancelled = false;
     let urlToRevoke: string | null = null;
@@ -50,14 +67,24 @@ export function SocialResizeToolView({
       if (!file) return;
       setRendering(true);
       try {
-        const res = await renderSocialResize(file, preset, fitMode, bgFill);
+        const res = await renderSocialResize(file, {
+          width: targetW,
+          height: targetH,
+          mode: fitMode,
+          focalX: focalX / 100,
+          focalY: focalY / 100,
+          backdropMode,
+          bgFill,
+          customBackdropFile,
+          backdropBlur,
+          outputFormat,
+        });
         if (cancelled) {
           URL.revokeObjectURL(res.url);
           return;
         }
         urlToRevoke = res.url;
         setOutput({ url: res.url, width: res.width, height: res.height });
-        onRunComplete();
       } finally {
         if (!cancelled) setRendering(false);
       }
@@ -68,15 +95,34 @@ export function SocialResizeToolView({
       cancelled = true;
       if (urlToRevoke) URL.revokeObjectURL(urlToRevoke);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, preset, fitMode, bgFill]);
+  }, [
+    file,
+    targetW,
+    targetH,
+    fitMode,
+    focalX,
+    focalY,
+    backdropMode,
+    bgFill,
+    customBackdropFile,
+    backdropBlur,
+    outputFormat,
+  ]);
+
+  const ext =
+    outputFormat === "image/jpeg"
+      ? "jpg"
+      : outputFormat === "image/webp"
+        ? "webp"
+        : "png";
 
   const handleDownload = () => {
     if (!output) return;
     const a = document.createElement("a");
     a.href = output.url;
-    a.download = `${preset.id}-${preset.width}x${preset.height}.png`;
+    a.download = `${useCustomSize ? "custom" : preset.id}-${targetW}x${targetH}.${ext}`;
     a.click();
+    onRunComplete();
   };
 
   return (
@@ -87,8 +133,8 @@ export function SocialResizeToolView({
             Social Crop &amp; Resize
           </h1>
           <p className="mt-1 text-[13px] text-ink-muted">
-            Repurpose one master visual into YouTube thumbnails, Reels, IG
-            posts, and OG preview cards locally.
+            Repurpose one master visual with custom focal points, blurred
+            self-fill, uploaded backdrops, and custom dimensions.
           </p>
         </div>
 
@@ -107,6 +153,7 @@ export function SocialResizeToolView({
           onChange={(e) => {
             const next = e.target.files?.[0];
             if (next) setFile(next);
+            e.target.value = "";
           }}
           className="hidden"
         />
@@ -130,7 +177,7 @@ export function SocialResizeToolView({
             Drop an image to resize for every social channel
           </div>
           <p className="mt-1 text-[12px] text-ink-muted">
-            YouTube 16:9 · IG 4:5 · Reels 9:16 · X/OG 1200×630 · LinkedIn Banner
+            YouTube 16:9 · IG 4:5 · Reels 9:16 · X/OG 1200×630 · Custom W×H
           </p>
         </div>
       ) : (
@@ -140,12 +187,15 @@ export function SocialResizeToolView({
             <div className="overflow-hidden rounded-[6px] border border-hairline bg-hairline">
               <div className="grid grid-cols-2 gap-px">
                 {SOCIAL_PRESETS.map((p) => {
-                  const active = preset.id === p.id;
+                  const active = !useCustomSize && preset.id === p.id;
                   return (
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => setPreset(p)}
+                      onClick={() => {
+                        setUseCustomSize(false);
+                        setPreset(p);
+                      }}
                       className={`p-3 text-left transition-colors ${
                         active
                           ? "bg-butter text-butter-ink"
@@ -184,8 +234,69 @@ export function SocialResizeToolView({
               </div>
             </div>
 
-            {/* Fit Mode */}
-            <div className="space-y-3 rounded-[6px] border border-hairline bg-surface p-4">
+            {/* Custom W x H + Framing Controls */}
+            <div className="space-y-4 rounded-[6px] border border-hairline bg-surface p-4">
+              <div className="flex items-center justify-between">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-ink">
+                  <input
+                    type="checkbox"
+                    checked={useCustomSize}
+                    onChange={(e) => setUseCustomSize(e.target.checked)}
+                  />
+                  <span>Custom dimensions</span>
+                </label>
+
+                <div className="flex gap-1">
+                  {(
+                    [
+                      { id: "image/png", label: "PNG" },
+                      { id: "image/jpeg", label: "JPG" },
+                      { id: "image/webp", label: "WEBP" },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setOutputFormat(f.id)}
+                      className={`rounded border px-2 py-0.5 font-mono text-[10.5px] ${
+                        outputFormat === f.id
+                          ? "border-butter bg-butter font-semibold text-butter-ink"
+                          : "border-hairline bg-canvas text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {useCustomSize && (
+                <div className="grid grid-cols-2 gap-2.5 text-[12px]">
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-ink-subtle">Width (px)</span>
+                    <input
+                      type="number"
+                      min={64}
+                      max={4096}
+                      value={customWidth}
+                      onChange={(e) => setCustomWidth(Number(e.target.value))}
+                      className="w-full rounded-[4px] border border-hairline bg-canvas px-2.5 py-1.5 font-mono text-[12px] text-ink outline-none focus:border-butter"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-ink-subtle">Height (px)</span>
+                    <input
+                      type="number"
+                      min={64}
+                      max={4096}
+                      value={customHeight}
+                      onChange={(e) => setCustomHeight(Number(e.target.value))}
+                      className="w-full rounded-[4px] border border-hairline bg-canvas px-2.5 py-1.5 font-mono text-[12px] text-ink outline-none focus:border-butter"
+                    />
+                  </label>
+                </div>
+              )}
+
               <div>
                 <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">
                   Framing Mode
@@ -196,32 +307,153 @@ export function SocialResizeToolView({
                       key={m}
                       type="button"
                       onClick={() => setFitMode(m)}
-                      className={`rounded-[4px] border py-1.5 font-mono text-[12px] capitalize transition-colors ${
+                      className={`rounded-[4px] border py-1.5 font-mono text-[12px] transition-colors ${
                         fitMode === m
                           ? "border-butter bg-butter font-semibold text-butter-ink"
                           : "border-hairline bg-canvas text-ink-muted hover:text-ink"
                       }`}
                     >
-                      {m === "cover" ? "Fill (Crop)" : "Fit (Letterbox)"}
+                      {m === "cover" ? "Fill (Crop)" : "Fit (Backdrop)"}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {fitMode === "contain" && (
-                <div className="flex items-center justify-between text-[12px]">
-                  <span className="text-ink-muted">Letterbox Fill</span>
-                  <div className="flex items-center gap-2">
+              {fitMode === "cover" && (
+                <div className="space-y-2.5 rounded-[5px] border border-hairline bg-canvas p-3">
+                  <div>
+                    <div className="mb-1 flex justify-between text-[11.5px]">
+                      <span className="text-ink-muted">Focal Point X</span>
+                      <span className="tabular-nums font-mono text-butter">
+                        {focalX}%
+                      </span>
+                    </div>
                     <input
-                      type="color"
-                      value={bgFill}
-                      onChange={(e) => setBgFill(e.target.value)}
-                      className="h-6 w-8 cursor-pointer rounded-[3px] border border-hairline bg-transparent"
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={focalX}
+                      onChange={(e) => setFocalX(Number(e.target.value))}
+                      className="w-full"
                     />
-                    <span className="font-mono text-[11px] text-ink">
-                      {bgFill.toUpperCase()}
-                    </span>
                   </div>
+                  <div>
+                    <div className="mb-1 flex justify-between text-[11.5px]">
+                      <span className="text-ink-muted">Focal Point Y</span>
+                      <span className="tabular-nums font-mono text-butter">
+                        {focalY}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={focalY}
+                      onChange={(e) => setFocalY(Number(e.target.value))}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {fitMode === "contain" && (
+                <div className="space-y-3 rounded-[5px] border border-hairline bg-canvas p-3">
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: "blur-self", label: "Blur Self" },
+                        { id: "solid", label: "Solid Color" },
+                        { id: "image", label: "Upload BG" },
+                      ] as const
+                    ).map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => setBackdropMode(b.id)}
+                        className={`rounded-[4px] border py-1 text-[11px] font-medium ${
+                          backdropMode === b.id
+                            ? "border-butter bg-butter font-semibold text-butter-ink"
+                            : "border-hairline bg-surface text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        {b.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {backdropMode === "solid" && (
+                    <div className="flex items-center justify-between text-[12px]">
+                      <span className="text-ink-muted">Fill Color</span>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={bgFill}
+                          onChange={(e) => setBgFill(e.target.value)}
+                          className="h-6 w-8 cursor-pointer rounded-[3px] border border-hairline bg-transparent"
+                        />
+                        <span className="font-mono text-[11px] text-ink">
+                          {bgFill.toUpperCase()}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {backdropMode === "image" && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => bgInputRef.current?.click()}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[4px] border border-hairline bg-surface py-1.5 text-[11.5px] text-ink hover:border-butter"
+                      >
+                        <ImagePlus size={13} />
+                        <span className="truncate max-w-[180px]">
+                          {customBackdropFile
+                            ? customBackdropFile.name
+                            : "Upload custom backdrop"}
+                        </span>
+                      </button>
+                      {customBackdropFile && (
+                        <button
+                          type="button"
+                          onClick={() => setCustomBackdropFile(null)}
+                          className="rounded border border-hairline p-1.5 text-ink-muted hover:text-ink"
+                        >
+                          <X size={12} />
+                        </button>
+                      )}
+                      <input
+                        ref={bgInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) setCustomBackdropFile(f);
+                          e.target.value = "";
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  {backdropMode !== "solid" && (
+                    <div>
+                      <div className="mb-1 flex justify-between text-[11.5px]">
+                        <span className="text-ink-muted">Backdrop Blur</span>
+                        <span className="tabular-nums font-mono text-butter">
+                          {backdropBlur}px
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={32}
+                        step={2}
+                        value={backdropBlur}
+                        onChange={(e) => setBackdropBlur(Number(e.target.value))}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -238,7 +470,7 @@ export function SocialResizeToolView({
                 <Download size={14} />
               )}
               <span>
-                Download {preset.platform} ({preset.width}×{preset.height})
+                Download {ext.toUpperCase()} ({targetW}×{targetH})
               </span>
             </button>
           </div>
@@ -247,10 +479,12 @@ export function SocialResizeToolView({
           <div className="flex flex-col overflow-hidden rounded-[6px] border border-hairline bg-surface lg:col-span-7">
             <div className="flex items-center justify-between border-b border-hairline px-4 py-2 text-[11px] text-ink-muted">
               <span className="font-mono">
-                {preset.platform} · {preset.label}
+                {useCustomSize
+                  ? "Custom Canvas"
+                  : `${preset.platform} · ${preset.label}`}
               </span>
               <span className="tabular-nums font-mono text-sage">
-                {preset.width} × {preset.height}px
+                {targetW} × {targetH}px
               </span>
             </div>
             <div className="flex flex-1 items-center justify-center bg-canvas bg-dot-grid p-5 min-h-[380px]">
@@ -259,7 +493,7 @@ export function SocialResizeToolView({
                 <img
                   src={output.url}
                   alt="Resized preview"
-                  className="max-h-[440px] max-w-full rounded-[4px] border border-hairline object-contain"
+                  className="max-h-[460px] max-w-full rounded-[4px] border border-hairline object-contain"
                 />
               ) : (
                 <span className="text-[12px] text-ink-subtle">

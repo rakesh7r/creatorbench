@@ -25,16 +25,32 @@ interface ImageToolViewProps {
   onRunComplete: () => void;
 }
 
+const WIDTH_PRESETS = [
+  { label: "Orig", value: 0 },
+  { label: "2560", value: 2560 },
+  { label: "1920", value: 1920 },
+  { label: "1280", value: 1280 },
+  { label: "800", value: 800 },
+];
+
 export function ImageToolView({
   mode,
   defaultQuality,
   incomingPayload,
   onRunComplete,
 }: ImageToolViewProps) {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(() =>
+    incomingPayload?.kind === "image" && incomingPayload.file
+      ? incomingPayload.file
+      : null
+  );
   const [format, setFormat] = useState<OutputImageFormat>("image/webp");
   const [quality, setQuality] = useState<number>(defaultQuality);
   const [maxWidth, setMaxWidth] = useState<number>(0);
+  const [grayscale, setGrayscale] = useState(false);
+  const [brightness, setBrightness] = useState(100);
+  const [contrast, setContrast] = useState(100);
+  const [customFilename, setCustomFilename] = useState("");
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ProcessedImageResult | null>(null);
@@ -42,17 +58,7 @@ export function ImageToolView({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (incomingPayload?.kind === "image" && incomingPayload.file) {
-      setFile(incomingPayload.file);
-    }
-  }, [incomingPayload]);
-
-  useEffect(() => {
-    if (!file) {
-      setResult(null);
-      setMetadata(null);
-      return;
-    }
+    if (!file) return;
 
     let cancelled = false;
     let createdUrl: string | null = null;
@@ -68,6 +74,10 @@ export function ImageToolView({
             format: mode === "exif" ? "image/png" : format,
             quality: mode === "exif" ? 0.95 : quality,
             maxWidth: maxWidth > 0 ? maxWidth : undefined,
+            grayscale,
+            brightness,
+            contrast,
+            customFilename,
           }),
         ]);
         if (cancelled) {
@@ -77,7 +87,6 @@ export function ImageToolView({
         createdUrl = processed.url;
         setMetadata(meta);
         setResult(processed);
-        onRunComplete();
       } catch (err) {
         if (!cancelled) {
           setError(
@@ -94,8 +103,7 @@ export function ImageToolView({
       cancelled = true;
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, format, quality, maxWidth, mode]);
+  }, [file, format, quality, maxWidth, grayscale, brightness, contrast, customFilename, mode]);
 
   const handleDownload = () => {
     if (!result) return;
@@ -106,6 +114,7 @@ export function ImageToolView({
         ? result.filename.replace("-local.", "-clean.")
         : result.filename;
     a.click();
+    onRunComplete();
   };
 
   return (
@@ -118,7 +127,7 @@ export function ImageToolView({
           <p className="mt-1 text-[13px] text-ink-muted">
             {mode === "exif"
               ? "Re-encodes your image through an offline HTML5 Canvas to permanently strip GPS and EXIF headers."
-              : "Compress and convert PNG, JPG, or WebP files locally with instant before/after sizing."}
+              : "Compress, resize, apply tone adjustments, and rename PNG/JPG/WebP assets locally."}
           </p>
         </div>
 
@@ -137,6 +146,7 @@ export function ImageToolView({
           onChange={(e) => {
             const next = e.target.files?.[0];
             if (next) setFile(next);
+            e.target.value = "";
           }}
           className="hidden"
         />
@@ -218,10 +228,26 @@ export function ImageToolView({
                   </div>
                 )}
 
-                <div>
-                  <label className="mb-1.5 block text-[12px] text-ink-muted">
-                    Max Width (px, 0 = original)
+                <div className="space-y-2">
+                  <label className="block text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">
+                    Max Width Preset (px)
                   </label>
+                  <div className="grid grid-cols-5 gap-1">
+                    {WIDTH_PRESETS.map((wp) => (
+                      <button
+                        key={wp.label}
+                        type="button"
+                        onClick={() => setMaxWidth(wp.value)}
+                        className={`rounded-[4px] border py-1 font-mono text-[10.5px] ${
+                          maxWidth === wp.value
+                            ? "border-butter bg-butter font-semibold text-butter-ink"
+                            : "border-hairline bg-canvas text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        {wp.label}
+                      </button>
+                    ))}
+                  </div>
                   <input
                     type="number"
                     min={0}
@@ -229,7 +255,90 @@ export function ImageToolView({
                     step={100}
                     value={maxWidth}
                     onChange={(e) => setMaxWidth(Number(e.target.value) || 0)}
-                    className="w-full rounded-[6px] border border-hairline bg-canvas px-3 py-1.5 font-mono text-[12px] text-ink outline-none focus:border-butter"
+                    placeholder="Custom max width (0 = original)"
+                    className="w-full rounded-[4px] border border-hairline bg-canvas px-2.5 py-1.5 font-mono text-[12px] text-ink outline-none focus:border-butter"
+                  />
+                </div>
+
+                {/* Tone & Filter Adjustments */}
+                <div className="space-y-2.5 rounded-[5px] border border-hairline bg-canvas p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">
+                      Tone &amp; Filter
+                    </span>
+                    <div className="flex items-center gap-3 text-[11.5px]">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink-muted">
+                        <input
+                          type="checkbox"
+                          checked={grayscale}
+                          onChange={(e) => setGrayscale(e.target.checked)}
+                        />
+                        <span>Grayscale</span>
+                      </label>
+                      {(grayscale || brightness !== 100 || contrast !== 100) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGrayscale(false);
+                            setBrightness(100);
+                            setContrast(100);
+                          }}
+                          className="font-mono text-[10.5px] text-butter hover:underline"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <div className="mb-1 flex justify-between text-[11px]">
+                        <span className="text-ink-muted">Brightness</span>
+                        <span className="tabular-nums font-mono text-butter">
+                          {brightness}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={50}
+                        max={150}
+                        step={5}
+                        value={brightness}
+                        onChange={(e) => setBrightness(Number(e.target.value))}
+                        className="w-full"
+                      />
+                    </div>
+                    <div>
+                      <div className="mb-1 flex justify-between text-[11px]">
+                        <span className="text-ink-muted">Contrast</span>
+                        <span className="tabular-nums font-mono text-butter">
+                          {contrast}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={50}
+                        max={150}
+                        step={5}
+                        value={contrast}
+                        onChange={(e) => setContrast(Number(e.target.value))}
+                        className="w-full"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11.5px] text-ink-muted">
+                    Custom Output Filename (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={customFilename}
+                    onChange={(e) => setCustomFilename(e.target.value)}
+                    placeholder="hero-banner-optimized"
+                    className="w-full rounded-[4px] border border-hairline bg-canvas px-2.5 py-1.5 font-mono text-[12px] text-ink outline-none focus:border-butter"
                   />
                 </div>
               </div>
@@ -306,7 +415,9 @@ export function ImageToolView({
           {/* Preview Canvas */}
           <div className="flex flex-col overflow-hidden rounded-[6px] border border-hairline bg-surface lg:col-span-7">
             <div className="flex items-center justify-between border-b border-hairline px-4 py-2 text-[11px] text-ink-muted">
-              <span className="truncate font-mono">{file.name}</span>
+              <span className="truncate font-mono">
+                {result?.filename ?? file.name}
+              </span>
               <span className="font-mono text-sage">Local preview</span>
             </div>
             <div className="flex flex-1 items-center justify-center bg-canvas p-4 min-h-[300px]">

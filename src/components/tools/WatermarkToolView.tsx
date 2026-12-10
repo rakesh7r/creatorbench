@@ -1,9 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Download, RefreshCw, ShieldCheck, Upload } from "lucide-react";
+import {
+  Check,
+  Download,
+  ImagePlus,
+  RefreshCw,
+  ShieldCheck,
+  Upload,
+  X,
+} from "lucide-react";
 import {
   renderWatermarkedImage,
+  type WatermarkFontStyle,
   type WatermarkPosition,
 } from "@/lib/creator-canvas";
 import {
@@ -21,12 +30,22 @@ export function WatermarkToolView({
   incomingPayload,
   onRunComplete,
 }: WatermarkToolViewProps) {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(() =>
+    incomingPayload?.kind === "image" && incomingPayload.file
+      ? incomingPayload.file
+      : null
+  );
+  const [mode, setMode] = useState<"text" | "logo">("text");
   const [text, setText] = useState("@yourhandle");
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoScale, setLogoScale] = useState(0.2);
   const [opacity, setOpacity] = useState(0.45);
   const [fontSize, setFontSize] = useState(32);
+  const [fontStyle, setFontStyle] = useState<WatermarkFontStyle>("sans");
   const [color, setColor] = useState("#F4EFEA");
   const [position, setPosition] = useState<WatermarkPosition>("bottom-right");
+  const [rotationDeg, setRotationDeg] = useState(0);
+  const [margin, setMargin] = useState(28);
   const [rendering, setRendering] = useState(false);
   const [meta, setMeta] = useState<BasicMetadataReport | null>(null);
   const [output, setOutput] = useState<{
@@ -36,19 +55,10 @@ export function WatermarkToolView({
   } | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (incomingPayload?.kind === "image" && incomingPayload.file) {
-      setFile(incomingPayload.file);
-    }
-  }, [incomingPayload]);
-
-  useEffect(() => {
-    if (!file) {
-      setOutput(null);
-      setMeta(null);
-      return;
-    }
+    if (!file) return;
 
     let cancelled = false;
     let urlToRevoke: string | null = null;
@@ -60,11 +70,17 @@ export function WatermarkToolView({
         const [report, rendered] = await Promise.all([
           inspectImageMetadata(file),
           renderWatermarkedImage(file, {
+            mode,
             text,
+            logoFile,
+            logoScale,
             opacity,
             fontSize,
+            fontStyle,
             color,
             position,
+            rotationDeg,
+            margin,
           }),
         ]);
         if (cancelled) {
@@ -78,7 +94,6 @@ export function WatermarkToolView({
           width: rendered.width,
           height: rendered.height,
         });
-        onRunComplete();
       } finally {
         if (!cancelled) setRendering(false);
       }
@@ -89,8 +104,20 @@ export function WatermarkToolView({
       cancelled = true;
       if (urlToRevoke) URL.revokeObjectURL(urlToRevoke);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, text, opacity, fontSize, color, position]);
+  }, [
+    file,
+    mode,
+    text,
+    logoFile,
+    logoScale,
+    opacity,
+    fontSize,
+    fontStyle,
+    color,
+    position,
+    rotationDeg,
+    margin,
+  ]);
 
   const handleDownload = () => {
     if (!output) return;
@@ -98,6 +125,7 @@ export function WatermarkToolView({
     a.href = output.url;
     a.download = "creatorkit-protected.png";
     a.click();
+    onRunComplete();
   };
 
   return (
@@ -108,8 +136,8 @@ export function WatermarkToolView({
             Watermark &amp; EXIF Guard
           </h1>
           <p className="mt-1 text-[13px] text-ink-muted">
-            Stamp subtle creator attribution and automatically scrub camera/GPS
-            EXIF metadata via local Canvas re-encoding.
+            Stamp text or custom PNG logo watermarks with rotation &amp; tiling,
+            and scrub camera/GPS EXIF metadata locally.
           </p>
         </div>
 
@@ -128,6 +156,7 @@ export function WatermarkToolView({
           onChange={(e) => {
             const next = e.target.files?.[0];
             if (next) setFile(next);
+            e.target.value = "";
           }}
           className="hidden"
         />
@@ -148,47 +177,179 @@ export function WatermarkToolView({
             <ShieldCheck size={18} />
           </span>
           <div className="text-[14px] font-semibold text-ink">
-            Drop an image to watermark or strip EXIF location data
+            Drop an image to stamp a text/logo watermark or strip EXIF data
           </div>
           <p className="mt-1 text-[12px] text-ink-muted">
-            Leave the watermark text blank if you only want a clean EXIF scrub.
+            Supports transparent PNG logos, diagonal tiling, and full metadata
+            scrubbing.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">
             <div className="space-y-4 rounded-[6px] border border-hairline bg-surface p-4">
-              <div>
-                <label className="mb-1 block text-[12px] text-ink-muted">
-                  Watermark Text (blank = EXIF scrub only)
-                </label>
-                <input
-                  type="text"
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="@yourhandle"
-                  className="w-full rounded-[4px] border border-hairline bg-canvas px-2.5 py-1.5 font-mono text-[12px] text-ink outline-none focus:border-butter"
-                />
+              {/* Text vs Logo toggle */}
+              <div className="grid grid-cols-2 gap-1.5">
+                {(
+                  [
+                    { id: "text", label: "Text Mark" },
+                    { id: "logo", label: "Logo Image" },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setMode(m.id)}
+                    className={`rounded-[4px] border py-1.5 text-[11.5px] font-medium transition-colors ${
+                      mode === m.id
+                        ? "border-butter bg-butter font-semibold text-butter-ink"
+                        : "border-hairline bg-canvas text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
               </div>
+
+              {mode === "text" ? (
+                <>
+                  <div>
+                    <label className="mb-1 block text-[12px] text-ink-muted">
+                      Watermark Text (blank = EXIF scrub only)
+                    </label>
+                    <input
+                      type="text"
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                      placeholder="@yourhandle"
+                      className="w-full rounded-[4px] border border-hairline bg-canvas px-2.5 py-1.5 font-mono text-[12px] text-ink outline-none focus:border-butter"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(["sans", "mono", "serif"] as const).map((fs) => (
+                      <button
+                        key={fs}
+                        type="button"
+                        onClick={() => setFontStyle(fs)}
+                        className={`rounded-[4px] border py-1 text-[11px] capitalize ${
+                          fontStyle === fs
+                            ? "border-butter bg-butter font-semibold text-butter-ink"
+                            : "border-hairline bg-canvas text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        {fs}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex justify-between text-[12px]">
+                      <span className="text-ink-muted">Font Size</span>
+                      <span className="tabular-nums font-mono text-butter">
+                        {fontSize}px
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={14}
+                      max={72}
+                      step={2}
+                      value={fontSize}
+                      onChange={(e) => setFontSize(Number(e.target.value))}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-[12px]">
+                    <span className="text-ink-muted">Ink Color</span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={color}
+                        onChange={(e) => setColor(e.target.value)}
+                        className="h-6 w-8 cursor-pointer bg-transparent"
+                      />
+                      <span className="font-mono text-[11px] text-ink">
+                        {color.toUpperCase()}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-3 rounded-[5px] border border-hairline bg-canvas p-3">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => logoInputRef.current?.click()}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[4px] border border-hairline bg-surface py-1.5 text-[11.5px] font-medium text-ink hover:border-butter"
+                    >
+                      <ImagePlus size={13} />
+                      <span className="truncate max-w-[160px]">
+                        {logoFile ? logoFile.name : "Upload PNG logo"}
+                      </span>
+                    </button>
+                    {logoFile && (
+                      <button
+                        type="button"
+                        onClick={() => setLogoFile(null)}
+                        className="rounded border border-hairline p-1.5 text-ink-muted hover:text-ink"
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) setLogoFile(f);
+                        e.target.value = "";
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1 flex justify-between text-[11.5px]">
+                      <span className="text-ink-muted">Logo Scale</span>
+                      <span className="tabular-nums font-mono text-butter">
+                        {Math.round(logoScale * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.08}
+                      max={0.5}
+                      step={0.02}
+                      value={logoScale}
+                      onChange={(e) => setLogoScale(Number(e.target.value))}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">
                   Placement
                 </label>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-3 gap-1.5">
                   {(
                     [
-                      { id: "bottom-right", label: "Bottom Right" },
-                      { id: "bottom-left", label: "Bottom Left" },
+                      { id: "top-left", label: "Top L" },
+                      { id: "top-right", label: "Top R" },
                       { id: "center", label: "Center" },
-                      { id: "tile", label: "Diagonal Tile" },
+                      { id: "bottom-left", label: "Bot L" },
+                      { id: "bottom-right", label: "Bot R" },
+                      { id: "tile", label: "Tile" },
                     ] as const
                   ).map((pos) => (
                     <button
                       key={pos.id}
                       type="button"
                       onClick={() => setPosition(pos.id)}
-                      className={`rounded-[4px] border py-1.5 text-[11.5px] transition-colors ${
+                      className={`rounded-[4px] border py-1.5 text-[11px] transition-colors ${
                         position === pos.id
                           ? "border-butter bg-butter font-semibold text-butter-ink"
                           : "border-hairline bg-canvas text-ink-muted hover:text-ink"
@@ -218,36 +379,40 @@ export function WatermarkToolView({
                 />
               </div>
 
-              <div>
-                <div className="mb-1 flex justify-between text-[12px]">
-                  <span className="text-ink-muted">Font Size</span>
-                  <span className="tabular-nums font-mono text-butter">
-                    {fontSize}px
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={14}
-                  max={72}
-                  step={2}
-                  value={fontSize}
-                  onChange={(e) => setFontSize(Number(e.target.value))}
-                  className="w-full"
-                />
-              </div>
-
-              <div className="flex items-center justify-between text-[12px]">
-                <span className="text-ink-muted">Ink Color</span>
-                <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <div className="mb-1 flex justify-between text-[11.5px]">
+                    <span className="text-ink-muted">Rotation</span>
+                    <span className="tabular-nums font-mono text-butter">
+                      {rotationDeg}°
+                    </span>
+                  </div>
                   <input
-                    type="color"
-                    value={color}
-                    onChange={(e) => setColor(e.target.value)}
-                    className="h-6 w-8 cursor-pointer bg-transparent"
+                    type="range"
+                    min={-45}
+                    max={45}
+                    step={5}
+                    value={rotationDeg}
+                    onChange={(e) => setRotationDeg(Number(e.target.value))}
+                    className="w-full"
                   />
-                  <span className="font-mono text-[11px] text-ink">
-                    {color.toUpperCase()}
-                  </span>
+                </div>
+                <div>
+                  <div className="mb-1 flex justify-between text-[11.5px]">
+                    <span className="text-ink-muted">Margin</span>
+                    <span className="tabular-nums font-mono text-butter">
+                      {margin}px
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={12}
+                    max={96}
+                    step={4}
+                    value={margin}
+                    onChange={(e) => setMargin(Number(e.target.value))}
+                    className="w-full"
+                  />
                 </div>
               </div>
             </div>
@@ -288,7 +453,7 @@ export function WatermarkToolView({
                 <img
                   src={output.url}
                   alt="Watermarked preview"
-                  className="max-h-[440px] max-w-full rounded-[4px] border border-hairline object-contain"
+                  className="max-h-[460px] max-w-full rounded-[4px] border border-hairline object-contain"
                 />
               ) : (
                 <span className="text-[12px] text-ink-subtle">

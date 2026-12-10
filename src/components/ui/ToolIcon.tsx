@@ -2,10 +2,14 @@
 
 import {
   AlignLeft,
+  AudioWaveform,
   Crop,
+  Film,
   Frame,
   Image as ImageIcon,
+  Layers,
   Palette,
+  ScrollText,
   ShieldCheck,
 } from "lucide-react";
 import type { IconName } from "@/types/workbench";
@@ -30,6 +34,14 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <AlignLeft size={size} className={className} strokeWidth={1.8} />;
     case "shield-check":
       return <ShieldCheck size={size} className={className} strokeWidth={1.8} />;
+    case "layers":
+      return <Layers size={size} className={className} strokeWidth={1.8} />;
+    case "scroll-text":
+      return <ScrollText size={size} className={className} strokeWidth={1.8} />;
+    case "film":
+      return <Film size={size} className={className} strokeWidth={1.8} />;
+    case "audio-waveform":
+      return <AudioWaveform size={size} className={className} strokeWidth={1.8} />;
   }
 }
 

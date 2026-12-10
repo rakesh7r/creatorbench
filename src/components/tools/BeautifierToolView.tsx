@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, RefreshCw, Sparkles, Upload } from "lucide-react";
+import { Download, ImagePlus, RefreshCw, Sparkles, Upload, X } from "lucide-react";
 import {
   BEAUTIFIER_BACKGROUNDS,
   renderBeautifiedCanvas,
   type BeautifierAspect,
   type BeautifierBackground,
+  type BeautifierBgMode,
+  type BeautifierWindowFrame,
 } from "@/lib/creator-canvas";
 import type { IncomingPayload } from "@/types/workbench";
 
@@ -19,15 +21,27 @@ export function BeautifierToolView({
   incomingPayload,
   onRunComplete,
 }: BeautifierToolViewProps) {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(() =>
+    incomingPayload?.kind === "image" && incomingPayload.file
+      ? incomingPayload.file
+      : null
+  );
+  const [bgMode, setBgMode] = useState<BeautifierBgMode>("preset");
   const [background, setBackground] = useState<BeautifierBackground>(
     BEAUTIFIER_BACKGROUNDS[0]
   );
+  const [customStart, setCustomStart] = useState("#1D1614");
+  const [customEnd, setCustomEnd] = useState("#DF8457");
+  const [customAngle, setCustomAngle] = useState(135);
+  const [customBgFile, setCustomBgFile] = useState<File | null>(null);
+  const [bgBlur, setBgBlur] = useState(4);
+  const [bgDim, setBgDim] = useState(0.15);
+
   const [padding, setPadding] = useState(72);
   const [borderRadius, setBorderRadius] = useState(10);
-  const [windowFrame, setWindowFrame] = useState<"macos" | "minimal" | "none">(
-    "macos"
-  );
+  const [shadowDepth, setShadowDepth] = useState(28);
+  const [windowFrame, setWindowFrame] =
+    useState<BeautifierWindowFrame>("macos");
   const [aspect, setAspect] = useState<BeautifierAspect>("16:9");
   const [caption, setCaption] = useState("creatorkit.local");
   const [rendering, setRendering] = useState(false);
@@ -38,18 +52,10 @@ export function BeautifierToolView({
   } | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const bgInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (incomingPayload?.kind === "image" && incomingPayload.file) {
-      setFile(incomingPayload.file);
-    }
-  }, [incomingPayload]);
-
-  useEffect(() => {
-    if (!file) {
-      setOutput(null);
-      return;
-    }
+    if (!file) return;
 
     let cancelled = false;
     let urlToRevoke: string | null = null;
@@ -60,6 +66,16 @@ export function BeautifierToolView({
       try {
         const res = await renderBeautifiedCanvas(file, {
           background,
+          backgroundMode: bgMode,
+          customGradient: {
+            start: customStart,
+            end: customEnd,
+            angleDeg: customAngle,
+          },
+          customBackgroundImage: customBgFile,
+          bgBlur,
+          bgDim,
+          shadowDepth,
           padding,
           borderRadius,
           windowFrame,
@@ -72,7 +88,6 @@ export function BeautifierToolView({
         }
         urlToRevoke = res.url;
         setOutput({ url: res.url, width: res.width, height: res.height });
-        onRunComplete();
       } finally {
         if (!cancelled) setRendering(false);
       }
@@ -83,8 +98,23 @@ export function BeautifierToolView({
       cancelled = true;
       if (urlToRevoke) URL.revokeObjectURL(urlToRevoke);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, background, padding, borderRadius, windowFrame, aspect, caption]);
+  }, [
+    file,
+    bgMode,
+    background,
+    customStart,
+    customEnd,
+    customAngle,
+    customBgFile,
+    bgBlur,
+    bgDim,
+    shadowDepth,
+    padding,
+    borderRadius,
+    windowFrame,
+    aspect,
+    caption,
+  ]);
 
   const handleDownload = () => {
     if (!output) return;
@@ -92,6 +122,7 @@ export function BeautifierToolView({
     a.href = output.url;
     a.download = `creatorkit-framed-${aspect.replace(":", "x")}.png`;
     a.click();
+    onRunComplete();
   };
 
   return (
@@ -102,8 +133,8 @@ export function BeautifierToolView({
             Screenshot Beautifier
           </h1>
           <p className="mt-1 text-[13px] text-ink-muted">
-            Wrap product screenshots and launch visuals in warm studio backdrops
-            with zero watermarks.
+            Wrap product screenshots in custom uploaded backgrounds, gradients,
+            shadows, and macOS frames with zero watermarks.
           </p>
         </div>
 
@@ -122,6 +153,7 @@ export function BeautifierToolView({
           onChange={(e) => {
             const next = e.target.files?.[0];
             if (next) setFile(next);
+            e.target.value = "";
           }}
           className="hidden"
         />
@@ -145,7 +177,8 @@ export function BeautifierToolView({
             Drop a screenshot here, click to browse, or press ⌘V
           </div>
           <p className="mt-1 text-[12px] text-ink-muted">
-            Exports crisp high-DPI PNGs directly from your browser Canvas.
+            Supports custom uploaded wallpaper backgrounds, custom gradients, and
+            high-DPI PNG export.
           </p>
         </div>
       ) : (
@@ -153,10 +186,36 @@ export function BeautifierToolView({
           {/* Controls */}
           <div className="space-y-4 lg:col-span-4">
             <div className="space-y-4 rounded-[6px] border border-hairline bg-surface p-4">
+              {/* Background Mode Tabs */}
               <div>
-                <label className="mb-2 block text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">
-                  Backdrop Preset
+                <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">
+                  Backdrop Type
                 </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: "preset", label: "Presets" },
+                      { id: "custom-gradient", label: "Gradient" },
+                      { id: "image", label: "Upload Image" },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setBgMode(m.id)}
+                      className={`rounded-[4px] border py-1.5 text-[11px] font-medium transition-colors ${
+                        bgMode === m.id
+                          ? "border-butter bg-butter font-semibold text-butter-ink"
+                          : "border-hairline bg-canvas text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {bgMode === "preset" && (
                 <div className="grid grid-cols-3 gap-1.5">
                   {BEAUTIFIER_BACKGROUNDS.map((bg) => (
                     <button
@@ -179,7 +238,123 @@ export function BeautifierToolView({
                     </button>
                   ))}
                 </div>
-              </div>
+              )}
+
+              {bgMode === "custom-gradient" && (
+                <div className="space-y-3 rounded-[5px] border border-hairline bg-canvas p-3">
+                  <div className="grid grid-cols-2 gap-2.5 text-[11.5px]">
+                    <label className="flex items-center justify-between gap-2 text-ink-muted">
+                      <span>Start</span>
+                      <input
+                        type="color"
+                        value={customStart}
+                        onChange={(e) => setCustomStart(e.target.value)}
+                        className="h-6 w-9 cursor-pointer rounded border border-hairline bg-transparent"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between gap-2 text-ink-muted">
+                      <span>End</span>
+                      <input
+                        type="color"
+                        value={customEnd}
+                        onChange={(e) => setCustomEnd(e.target.value)}
+                        className="h-6 w-9 cursor-pointer rounded border border-hairline bg-transparent"
+                      />
+                    </label>
+                  </div>
+                  <div>
+                    <div className="mb-1 flex justify-between text-[11.5px]">
+                      <span className="text-ink-muted">Angle</span>
+                      <span className="tabular-nums font-mono text-butter">
+                        {customAngle}°
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={360}
+                      step={15}
+                      value={customAngle}
+                      onChange={(e) => setCustomAngle(Number(e.target.value))}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {bgMode === "image" && (
+                <div className="space-y-3 rounded-[5px] border border-hairline bg-canvas p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => bgInputRef.current?.click()}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[4px] border border-hairline bg-surface py-1.5 text-[11.5px] font-medium text-ink hover:border-butter"
+                    >
+                      <ImagePlus size={13} />
+                      <span className="truncate max-w-[160px]">
+                        {customBgFile ? customBgFile.name : "Upload wallpaper"}
+                      </span>
+                    </button>
+                    {customBgFile && (
+                      <button
+                        type="button"
+                        onClick={() => setCustomBgFile(null)}
+                        title="Clear background"
+                        className="rounded border border-hairline p-1.5 text-ink-muted hover:text-ink"
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                    <input
+                      ref={bgInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) setCustomBgFile(f);
+                        e.target.value = "";
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex justify-between text-[11.5px]">
+                      <span className="text-ink-muted">Backdrop Blur</span>
+                      <span className="tabular-nums font-mono text-butter">
+                        {bgBlur}px
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={24}
+                      step={2}
+                      value={bgBlur}
+                      onChange={(e) => setBgBlur(Number(e.target.value))}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex justify-between text-[11.5px]">
+                      <span className="text-ink-muted">Dim Overlay</span>
+                      <span className="tabular-nums font-mono text-butter">
+                        {Math.round(bgDim * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={0.7}
+                      step={0.05}
+                      value={bgDim}
+                      onChange={(e) => setBgDim(Number(e.target.value))}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">
@@ -207,25 +382,32 @@ export function BeautifierToolView({
                 <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">
                   Window Frame
                 </label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(["macos", "minimal", "none"] as const).map((f) => (
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { id: "macos", label: "macOS Dark" },
+                      { id: "macos-light", label: "macOS Light" },
+                      { id: "minimal", label: "Minimal" },
+                      { id: "none", label: "None" },
+                    ] as const
+                  ).map((f) => (
                     <button
-                      key={f}
+                      key={f.id}
                       type="button"
-                      onClick={() => setWindowFrame(f)}
-                      className={`rounded-[4px] border py-1.5 font-mono text-[11px] capitalize transition-colors ${
-                        windowFrame === f
+                      onClick={() => setWindowFrame(f.id)}
+                      className={`rounded-[4px] border py-1.5 font-mono text-[11px] transition-colors ${
+                        windowFrame === f.id
                           ? "border-butter bg-butter font-semibold text-butter-ink"
                           : "border-hairline bg-canvas text-ink-muted hover:text-ink"
                       }`}
                     >
-                      {f}
+                      {f.label}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {windowFrame === "macos" && (
+              {(windowFrame === "macos" || windowFrame === "macos-light") && (
                 <div>
                   <label className="mb-1 block text-[12px] text-ink-muted">
                     Title Bar Label
@@ -275,6 +457,24 @@ export function BeautifierToolView({
                   className="w-full"
                 />
               </div>
+
+              <div>
+                <div className="mb-1 flex justify-between text-[12px]">
+                  <span className="text-ink-muted">Shadow Depth</span>
+                  <span className="tabular-nums font-mono text-butter">
+                    {shadowDepth}px
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={60}
+                  step={4}
+                  value={shadowDepth}
+                  onChange={(e) => setShadowDepth(Number(e.target.value))}
+                  className="w-full"
+                />
+              </div>
             </div>
 
             <button
@@ -308,7 +508,7 @@ export function BeautifierToolView({
                 <img
                   src={output.url}
                   alt="Framed screenshot preview"
-                  className="max-h-[460px] max-w-full rounded-[4px] border border-hairline object-contain"
+                  className="max-h-[480px] max-w-full rounded-[4px] border border-hairline object-contain"
                 />
               ) : (
                 <span className="text-[12px] text-ink-subtle">

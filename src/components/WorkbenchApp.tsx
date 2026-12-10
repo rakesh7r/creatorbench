@@ -1,8 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { LOCALES } from "@/data/locales";
 import { TOOLS } from "@/data/tools";
+import {
+  getToolCountsServerSnapshot,
+  getToolCountsSnapshot,
+  incrementStoredToolCount,
+  subscribeToolCounts,
+} from "@/lib/tool-counts";
 import type {
   AppSettings,
   IncomingPayload,
@@ -23,14 +29,10 @@ import { ImageToolView } from "@/components/tools/ImageToolView";
 import { PaletteToolView } from "@/components/tools/PaletteToolView";
 import { ThreadToolView } from "@/components/tools/ThreadToolView";
 import { WatermarkToolView } from "@/components/tools/WatermarkToolView";
-
-const DEFAULT_COUNTS: Record<ToolId, number> = TOOLS.reduce(
-  (acc, t) => {
-    acc[t.id] = t.runsCount;
-    return acc;
-  },
-  {} as Record<ToolId, number>
-);
+import { CarouselToolView } from "@/components/tools/CarouselToolView";
+import { TeleprompterToolView } from "@/components/tools/TeleprompterToolView";
+import { ThumbnailStudioToolView } from "@/components/tools/ThumbnailStudioToolView";
+import { AudiogramToolView } from "@/components/tools/AudiogramToolView";
 
 const DEFAULT_SETTINGS: AppSettings = {
   autoDetectPaste: true,
@@ -53,8 +55,11 @@ export function WorkbenchApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
-  const [toolCounts, setToolCounts] =
-    useState<Record<ToolId, number>>(DEFAULT_COUNTS);
+  const toolCounts = useSyncExternalStore(
+    subscribeToolCounts,
+    getToolCountsSnapshot,
+    getToolCountsServerSnapshot
+  );
   const [recentTools, setRecentTools] = useState<ToolId[]>([]);
   const [incomingPayload, setIncomingPayload] =
     useState<IncomingPayload | null>(null);
@@ -78,7 +83,7 @@ export function WorkbenchApp() {
   }, []);
 
   const incrementToolCount = useCallback((id: ToolId) => {
-    setToolCounts((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
+    incrementStoredToolCount(id);
   }, []);
 
   const handleSelectSection = useCallback(
@@ -102,6 +107,30 @@ export function WorkbenchApp() {
         });
         handleSelectSection("beautifier");
         showToast(`Loaded ${file.name} locally in Screenshot Beautifier`);
+        return;
+      }
+
+      if (file.type.startsWith("video/")) {
+        setIncomingPayload({
+          kind: "video",
+          file,
+          source: "drop",
+          timestamp: Date.now(),
+        });
+        handleSelectSection("thumbnail-studio");
+        showToast(`Loaded ${file.name} in Frame Grab & Thumbnail A/B`);
+        return;
+      }
+
+      if (file.type.startsWith("audio/")) {
+        setIncomingPayload({
+          kind: "audio",
+          file,
+          source: "drop",
+          timestamp: Date.now(),
+        });
+        handleSelectSection("audiogram-studio");
+        showToast(`Loaded ${file.name} in Audiogram & Waveform Studio`);
         return;
       }
 
@@ -268,6 +297,7 @@ export function WorkbenchApp() {
 
           {activeSection === "beautifier" && (
             <BeautifierToolView
+              key={incomingPayload?.timestamp ?? "beautifier-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("beautifier")}
             />
@@ -275,6 +305,7 @@ export function WorkbenchApp() {
 
           {activeSection === "social-resize" && (
             <SocialResizeToolView
+              key={incomingPayload?.timestamp ?? "social-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("social-resize")}
             />
@@ -282,6 +313,7 @@ export function WorkbenchApp() {
 
           {activeSection === "image-compress" && (
             <ImageToolView
+              key={incomingPayload?.timestamp ?? "image-default"}
               mode="compress"
               defaultQuality={settings.defaultImageQuality}
               incomingPayload={incomingPayload}
@@ -291,6 +323,7 @@ export function WorkbenchApp() {
 
           {activeSection === "palette-lab" && (
             <PaletteToolView
+              key={incomingPayload?.timestamp ?? "palette-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("palette-lab")}
             />
@@ -298,6 +331,7 @@ export function WorkbenchApp() {
 
           {activeSection === "thread-splitter" && (
             <ThreadToolView
+              key={incomingPayload?.timestamp ?? "thread-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("thread-splitter")}
             />
@@ -305,8 +339,41 @@ export function WorkbenchApp() {
 
           {activeSection === "watermark-guard" && (
             <WatermarkToolView
+              key={incomingPayload?.timestamp ?? "watermark-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("watermark-guard")}
+            />
+          )}
+
+          {activeSection === "carousel-studio" && (
+            <CarouselToolView
+              key={incomingPayload?.timestamp ?? "carousel-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("carousel-studio")}
+            />
+          )}
+
+          {activeSection === "teleprompter" && (
+            <TeleprompterToolView
+              key={incomingPayload?.timestamp ?? "teleprompter-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("teleprompter")}
+            />
+          )}
+
+          {activeSection === "thumbnail-studio" && (
+            <ThumbnailStudioToolView
+              key={incomingPayload?.timestamp ?? "thumbnail-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("thumbnail-studio")}
+            />
+          )}
+
+          {activeSection === "audiogram-studio" && (
+            <AudiogramToolView
+              key={incomingPayload?.timestamp ?? "audiogram-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("audiogram-studio")}
             />
           )}
         </main>

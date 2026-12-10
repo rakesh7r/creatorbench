@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, Clock, Copy, Mic } from "lucide-react";
 import {
   analyzeCopyMetrics,
   splitIntoThread,
+  type NumberingStyle,
   type SocialPlatform,
 } from "@/lib/thread-tools";
 import type { IncomingPayload } from "@/types/workbench";
@@ -30,29 +31,42 @@ export function ThreadToolView({
   incomingPayload,
   onRunComplete,
 }: ThreadToolViewProps) {
-  const [draft, setDraft] = useState(DEFAULT_DRAFT);
+  const [draft, setDraft] = useState(() =>
+    incomingPayload?.kind === "text" && incomingPayload.text
+      ? incomingPayload.text
+      : DEFAULT_DRAFT
+  );
   const [platform, setPlatform] = useState<SocialPlatform>("x");
-  const [addNumbering, setAddNumbering] = useState(true);
-  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (incomingPayload?.kind === "text" && incomingPayload.text) {
-      setDraft(incomingPayload.text);
-      onRunComplete();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [incomingPayload]);
+  const [numberingStyle, setNumberingStyle] = useState<NumberingStyle>("slash");
+  const [customLimit, setCustomLimit] = useState<number>(0);
+  const [ctaFooter, setCtaFooter] = useState("");
+  const [wpm, setWpm] = useState(145);
+  const [copiedIdx, setCopiedIdx] = useState<number | "all" | null>(null);
 
   const chunks = useMemo(
-    () => splitIntoThread(draft, platform, addNumbering),
-    [draft, platform, addNumbering]
+    () =>
+      splitIntoThread(draft, platform, numberingStyle, {
+        customLimit: customLimit >= 80 ? customLimit : undefined,
+        ctaFooter,
+      }),
+    [draft, platform, numberingStyle, customLimit, ctaFooter]
   );
 
-  const metrics = useMemo(() => analyzeCopyMetrics(draft), [draft]);
+  const metrics = useMemo(() => analyzeCopyMetrics(draft, wpm), [draft, wpm]);
 
   const handleCopyChunk = async (idx: number, text: string) => {
     await navigator.clipboard.writeText(text);
     setCopiedIdx(idx);
+    onRunComplete();
+    setTimeout(() => setCopiedIdx(null), 1500);
+  };
+
+  const handleCopyAll = async () => {
+    if (chunks.length === 0) return;
+    const joined = chunks.map((c) => c.text).join("\n\n---\n\n");
+    await navigator.clipboard.writeText(joined);
+    setCopiedIdx("all");
+    onRunComplete();
     setTimeout(() => setCopiedIdx(null), 1500);
   };
 
@@ -64,8 +78,8 @@ export function ThreadToolView({
             Thread &amp; Hook Splitter
           </h1>
           <p className="mt-1 text-[13px] text-ink-muted">
-            Split long-form ideas into X or Threads posts, check LinkedIn
-            &ldquo;see more&rdquo; hooks, and time your voiceover script.
+            Split drafts with custom character limits, numbering styles, auto-CTA
+            footers, and custom WPM speaking-time estimates.
           </p>
         </div>
 
@@ -80,9 +94,12 @@ export function ThreadToolView({
             <button
               key={p.id}
               type="button"
-              onClick={() => setPlatform(p.id)}
+              onClick={() => {
+                setPlatform(p.id);
+                setCustomLimit(0);
+              }}
               className={`rounded-[4px] border px-3 py-1.5 font-mono text-[11.5px] transition-colors ${
-                platform === p.id
+                platform === p.id && customLimit === 0
                   ? "border-butter bg-butter font-semibold text-butter-ink"
                   : "border-hairline bg-surface text-ink-muted hover:text-ink"
               }`}
@@ -91,15 +108,95 @@ export function ThreadToolView({
             </button>
           ))}
 
-          <label className="ml-1 inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-hairline bg-surface px-2.5 py-1.5 text-[11.5px] text-ink-muted">
-            <input
-              type="checkbox"
-              checked={addNumbering}
-              onChange={(e) => setAddNumbering(e.target.checked)}
-              className="h-3.5 w-3.5"
-            />
-            <span>1/N</span>
+          <button
+            type="button"
+            onClick={handleCopyAll}
+            disabled={chunks.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-hairline bg-surface px-3 py-1.5 font-mono text-[11.5px] text-ink hover:border-butter disabled:opacity-40"
+          >
+            {copiedIdx === "all" ? (
+              <Check size={12} className="text-sage" />
+            ) : (
+              <Copy size={12} />
+            )}
+            <span>{copiedIdx === "all" ? "Copied All" : "Copy All"}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Customization Bar */}
+      <div className="grid grid-cols-1 gap-3 rounded-[6px] border border-hairline bg-surface p-3.5 md:grid-cols-12">
+        <div className="md:col-span-4 space-y-1">
+          <span className="text-[10.5px] uppercase tracking-[0.06em] text-ink-subtle">
+            Numbering Style
+          </span>
+          <div className="grid grid-cols-4 gap-1">
+            {(
+              [
+                { id: "slash", label: "1/N" },
+                { id: "dot", label: "1." },
+                { id: "thread", label: "🧵" },
+                { id: "none", label: "Off" },
+              ] as const
+            ).map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setNumberingStyle(st.id)}
+                className={`rounded-[4px] border py-1 font-mono text-[11px] ${
+                  numberingStyle === st.id
+                    ? "border-butter bg-butter font-semibold text-butter-ink"
+                    : "border-hairline bg-canvas text-ink-muted hover:text-ink"
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="md:col-span-2 space-y-1">
+          <label className="block text-[10.5px] uppercase tracking-[0.06em] text-ink-subtle">
+            Custom Limit
           </label>
+          <input
+            type="number"
+            min={0}
+            max={4000}
+            step={20}
+            value={customLimit}
+            onChange={(e) => setCustomLimit(Number(e.target.value) || 0)}
+            placeholder="Auto"
+            className="w-full rounded-[4px] border border-hairline bg-canvas px-2.5 py-1 font-mono text-[12px] text-ink outline-none focus:border-butter"
+          />
+        </div>
+
+        <div className="md:col-span-2 space-y-1">
+          <label className="block text-[10.5px] uppercase tracking-[0.06em] text-ink-subtle">
+            Voice WPM
+          </label>
+          <input
+            type="number"
+            min={70}
+            max={240}
+            step={5}
+            value={wpm}
+            onChange={(e) => setWpm(Number(e.target.value) || 145)}
+            className="w-full rounded-[4px] border border-hairline bg-canvas px-2.5 py-1 font-mono text-[12px] text-ink outline-none focus:border-butter"
+          />
+        </div>
+
+        <div className="md:col-span-4 space-y-1">
+          <label className="block text-[10.5px] uppercase tracking-[0.06em] text-ink-subtle">
+            Auto-CTA Footer (Final Post)
+          </label>
+          <input
+            type="text"
+            value={ctaFooter}
+            onChange={(e) => setCtaFooter(e.target.value)}
+            placeholder="Follow @handle for weekly creator systems →"
+            className="w-full rounded-[4px] border border-hairline bg-canvas px-2.5 py-1 text-[12px] text-ink outline-none focus:border-butter"
+          />
         </div>
       </div>
 
@@ -133,7 +230,7 @@ export function ThreadToolView({
         <div className="rounded-[5px] border border-hairline bg-surface px-3.5 py-2.5">
           <div className="flex items-center gap-1 text-[10.5px] uppercase tracking-[0.06em] text-ink-subtle">
             <Mic size={11} />
-            <span>Voiceover Pace</span>
+            <span>Voiceover ({wpm} wpm)</span>
           </div>
           <div className="mt-0.5 tabular-nums font-mono text-[14px] font-semibold text-sage">
             ~{metrics.speakSeconds}s

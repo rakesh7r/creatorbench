@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Palette, Upload } from "lucide-react";
+import { ArrowLeftRight, Check, Code2, Copy, Palette, Upload } from "lucide-react";
 import {
   calculateWcagContrast,
   extractPaletteFromImage,
@@ -27,44 +27,75 @@ export function PaletteToolView({
   incomingPayload,
   onRunComplete,
 }: PaletteToolViewProps) {
+  const [sourceFile, setSourceFile] = useState<File | null>(() =>
+    incomingPayload?.kind === "image" && incomingPayload.file
+      ? incomingPayload.file
+      : null
+  );
+  const [swatchCount, setSwatchCount] = useState(6);
   const [swatches, setSwatches] = useState<SwatchColor[]>(DEFAULT_SWATCHES);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fgHex, setFgHex] = useState("#F4EFEA");
   const [bgHex, setBgHex] = useState("#110F0E");
-  const [copiedHex, setCopiedHex] = useState<string | null>(null);
+  const [headlineText, setHeadlineText] = useState("HOW I SHIPPED IN 48 HOURS");
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleImageFile = async (file: File) => {
-    const nextUrl = URL.createObjectURL(file);
-    setPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return nextUrl;
-    });
-    const extracted = await extractPaletteFromImage(file, 6);
-    if (extracted.length > 0) {
-      setSwatches(extracted);
-      setBgHex(extracted[0].hex);
-      if (extracted[1]) setFgHex(extracted[1].hex);
-      onRunComplete();
-    }
-  };
-
   useEffect(() => {
-    if (incomingPayload?.kind === "image" && incomingPayload.file) {
-      handleImageFile(incomingPayload.file);
-    }
+    if (!sourceFile) return;
+    let cancelled = false;
+    const nextUrl = URL.createObjectURL(sourceFile);
+
+    const run = async () => {
+      const extracted = await extractPaletteFromImage(sourceFile, swatchCount);
+      if (cancelled) {
+        URL.revokeObjectURL(nextUrl);
+        return;
+      }
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return nextUrl;
+      });
+      if (extracted.length > 0) {
+        setSwatches(extracted);
+        setBgHex(extracted[0].hex);
+        if (extracted[1]) setFgHex(extracted[1].hex);
+        onRunComplete();
+      }
+    };
+
+    run();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [incomingPayload]);
+  }, [sourceFile, swatchCount]);
 
   const contrast = useMemo(
     () => calculateWcagContrast(fgHex, bgHex),
     [fgHex, bgHex]
   );
 
-  const copyHex = async (hex: string) => {
-    await navigator.clipboard.writeText(hex);
-    setCopiedHex(hex);
-    setTimeout(() => setCopiedHex(null), 1400);
+  const copyText = async (key: string, value: string) => {
+    await navigator.clipboard.writeText(value);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 1500);
+  };
+
+  const exportCssVars = () => {
+    const css = `:root {\n${swatches
+      .map((s, i) => `  --brand-${i + 1}: ${s.hex};`)
+      .join("\n")}\n}`;
+    copyText("css", css);
+    onRunComplete();
+  };
+
+  const exportTailwindTokens = () => {
+    const tw = `@theme {\n${swatches
+      .map((s, i) => `  --color-brand-${i + 1}: ${s.hex};`)
+      .join("\n")}\n}`;
+    copyText("tw", tw);
+    onRunComplete();
   };
 
   return (
@@ -75,29 +106,75 @@ export function PaletteToolView({
             Palette &amp; Contrast Lab
           </h1>
           <p className="mt-1 text-[13px] text-ink-muted">
-            Extract dominant brand colors from any thumbnail or reference frame
-            and verify WCAG headline legibility.
+            Extract dominant brand colors from any thumbnail, test live WCAG
+            headline legibility, and export CSS or Tailwind tokens.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          className="inline-flex items-center gap-2 rounded-[5px] bg-butter px-3.5 py-2 text-[12px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover"
-        >
-          <Upload size={13} />
-          <span>Extract from Image</span>
-        </button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          onChange={(e) => {
-            const next = e.target.files?.[0];
-            if (next) handleImageFile(next);
-          }}
-          className="hidden"
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-[5px] border border-hairline bg-surface p-1">
+            {[4, 6, 8, 10].map((count) => (
+              <button
+                key={count}
+                type="button"
+                onClick={() => setSwatchCount(count)}
+                className={`rounded-[3px] px-2 py-1 font-mono text-[11px] ${
+                  swatchCount === count
+                    ? "bg-butter font-semibold text-butter-ink"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {count}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={exportCssVars}
+            className="inline-flex items-center gap-1.5 rounded-[5px] border border-hairline bg-surface px-3 py-2 font-mono text-[11.5px] text-ink hover:border-hairline-strong"
+          >
+            {copiedKey === "css" ? (
+              <Check size={12} className="text-sage" />
+            ) : (
+              <Code2 size={12} />
+            )}
+            <span>{copiedKey === "css" ? "Copied CSS" : "Copy CSS"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={exportTailwindTokens}
+            className="inline-flex items-center gap-1.5 rounded-[5px] border border-hairline bg-surface px-3 py-2 font-mono text-[11.5px] text-ink hover:border-hairline-strong"
+          >
+            {copiedKey === "tw" ? (
+              <Check size={12} className="text-sage" />
+            ) : (
+              <Copy size={12} />
+            )}
+            <span>{copiedKey === "tw" ? "Copied TW" : "Tailwind"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="inline-flex items-center gap-2 rounded-[5px] bg-butter px-3.5 py-2 text-[12px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover"
+          >
+            <Upload size={13} />
+            <span>Extract from Image</span>
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              const next = e.target.files?.[0];
+              if (next) setSourceFile(next);
+              e.target.value = "";
+            }}
+            className="hidden"
+          />
+        </div>
       </div>
 
       {/* Extracted Swatches */}
@@ -118,11 +195,11 @@ export function PaletteToolView({
                 </span>
                 <button
                   type="button"
-                  onClick={() => copyHex(s.hex)}
+                  onClick={() => copyText(s.hex, s.hex)}
                   aria-label={`Copy ${s.hex}`}
                   className="rounded p-1 text-ink-muted hover:bg-surface-hover hover:text-ink"
                 >
-                  {copiedHex === s.hex ? (
+                  {copiedKey === s.hex ? (
                     <Check size={12} className="text-sage" />
                   ) : (
                     <Copy size={12} />
@@ -158,23 +235,42 @@ export function PaletteToolView({
               <Palette size={14} className="text-butter" />
               <span>Thumbnail Headline Contrast Tester</span>
             </span>
-            {contrast && (
-              <span className="tabular-nums font-mono text-[13px] font-semibold text-butter">
-                {contrast.ratio}:1
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const prevFg = fgHex;
+                  setFgHex(bgHex);
+                  setBgHex(prevFg);
+                }}
+                className="inline-flex items-center gap-1 rounded-[4px] border border-hairline bg-canvas px-2 py-1 font-mono text-[11px] text-ink-muted hover:text-ink"
+              >
+                <ArrowLeftRight size={11} />
+                <span>Swap</span>
+              </button>
+              {contrast && (
+                <span className="tabular-nums font-mono text-[13px] font-semibold text-butter">
+                  {contrast.ratio}:1
+                </span>
+              )}
+            </div>
           </div>
 
           <div
             className="rounded-[5px] border border-hairline p-6"
             style={{ backgroundColor: bgHex, color: fgHex }}
           >
-            <div className="text-[26px] font-bold leading-tight tracking-display">
-              HOW I SHIPPED IN 48 HOURS
-            </div>
+            <input
+              type="text"
+              value={headlineText}
+              onChange={(e) => setHeadlineText(e.target.value)}
+              aria-label="Preview headline"
+              className="w-full bg-transparent text-[26px] font-bold leading-tight tracking-display outline-none"
+              style={{ color: fgHex }}
+            />
             <p className="mt-2 text-[13px] opacity-85">
-              Previewing thumbnail title &amp; subtitle readability against your
-              extracted brand backdrop.
+              Click the headline above to test your own YouTube title or
+              thumbnail copy against this backdrop.
             </p>
           </div>
 

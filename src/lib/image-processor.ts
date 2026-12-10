@@ -40,6 +40,10 @@ export async function processImageLocally(
     format: OutputImageFormat;
     quality: number; // 0.1 to 1.0
     maxWidth?: number;
+    grayscale?: boolean;
+    brightness?: number; // 50..150, default 100
+    contrast?: number; // 50..150, default 100
+    customFilename?: string;
   }
 ): Promise<ProcessedImageResult> {
   const bitmap = await createImageBitmap(file);
@@ -66,6 +70,18 @@ export async function processImageLocally(
     ctx.fillRect(0, 0, targetWidth, targetHeight);
   }
 
+  const filters: string[] = [];
+  if (options.grayscale) filters.push("grayscale(100%)");
+  if (options.brightness && options.brightness !== 100) {
+    filters.push(`brightness(${options.brightness}%)`);
+  }
+  if (options.contrast && options.contrast !== 100) {
+    filters.push(`contrast(${options.contrast}%)`);
+  }
+  if (filters.length > 0) {
+    ctx.filter = filters.join(" ");
+  }
+
   ctx.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
   bitmap.close();
 
@@ -80,7 +96,10 @@ export async function processImageLocally(
     );
   });
 
-  const baseName = file.name.replace(/\.[^.]+$/, "") || "image";
+  const baseName =
+    options.customFilename?.trim().replace(/\.[^.]+$/, "") ||
+    file.name.replace(/\.[^.]+$/, "") ||
+    "image";
   const ext = extensionForFormat(options.format);
   const savings =
     file.size > 0 ? Math.round(((file.size - blob.size) / file.size) * 100) : 0;
@@ -94,7 +113,9 @@ export async function processImageLocally(
     outputBytes: blob.size,
     savingsPercent: savings,
     format: options.format,
-    filename: `${baseName}-local.${ext}`,
+    filename: options.customFilename?.trim()
+      ? `${baseName}.${ext}`
+      : `${baseName}-local.${ext}`,
   };
 }
 

@@ -15,7 +15,7 @@ interface HomeWorkspaceProps {
   onTryCreatorSample: (kind: "thread" | "palette") => void;
 }
 
-const FORMAT_TAGS = ["PNG", "JPG", "WEBP", "16:9", "9:16", "TXT"];
+const FORMAT_TAGS = ["PNG", "JPG", "WEBP", "PDF", "MP4", "MP3", "16:9", "9:16"];
 
 export function HomeWorkspace({
   strings,
@@ -132,7 +132,7 @@ export function HomeWorkspace({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*,.txt,.md"
+              accept="image/*,video/*,audio/*,.txt,.md"
               onChange={handleFileChange}
               className="hidden"
             />

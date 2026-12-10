@@ -4,11 +4,15 @@ export type ToolId =
   | "image-compress"
   | "palette-lab"
   | "thread-splitter"
-  | "watermark-guard";
+  | "watermark-guard"
+  | "carousel-studio"
+  | "teleprompter"
+  | "thumbnail-studio"
+  | "audiogram-studio";
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
-export type ToolCategoryId = "visuals" | "publishing" | "brand";
+export type ToolCategoryId = "visuals" | "publishing" | "video-audio" | "brand";
 
 export type LocaleCode = "en" | "es" | "de" | "ja";
 
@@ -20,7 +24,11 @@ export type IconName =
   | "image"
   | "palette"
   | "align-left"
-  | "shield-check";
+  | "shield-check"
+  | "layers"
+  | "scroll-text"
+  | "film"
+  | "audio-waveform";
 
 export interface ToolDefinition {
   id: ToolId;
@@ -42,7 +50,7 @@ export interface ToolCategory {
 }
 
 export interface IncomingPayload {
-  kind: "image" | "text";
+  kind: "image" | "text" | "video" | "audio";
   file?: File;
   text?: string;
   source: "drop" | "paste" | "picker";

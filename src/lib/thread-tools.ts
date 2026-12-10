@@ -1,4 +1,5 @@
 export type SocialPlatform = "x" | "threads" | "linkedin";
+export type NumberingStyle = "slash" | "dot" | "thread" | "none";
 
 export interface ThreadChunk {
   index: number;
@@ -31,16 +32,24 @@ export function getPlatformLimit(platform: SocialPlatform): number {
 export function splitIntoThread(
   raw: string,
   platform: SocialPlatform,
-  addNumbering: boolean
+  numbering: boolean | NumberingStyle,
+  options?: {
+    customLimit?: number;
+    ctaFooter?: string;
+  }
 ): ThreadChunk[] {
-  const limit = getPlatformLimit(platform);
+  const style: NumberingStyle =
+    typeof numbering === "boolean" ? (numbering ? "slash" : "none") : numbering;
+  const limit =
+    options?.customLimit && options.customLimit >= 80
+      ? options.customLimit
+      : getPlatformLimit(platform);
   const cleaned = raw.trim();
   if (!cleaned) return [];
 
-  const reserve = addNumbering ? 7 : 0; // e.g. "\n\n1/12"
-  const maxChunk = limit - reserve;
+  const reserve = style === "none" ? 0 : style === "thread" ? 11 : 8;
+  const maxChunk = Math.max(40, limit - reserve);
 
-  // Split by explicit --- dividers or paragraphs first
   const blocks = cleaned
     .split(/\n{2,}|^---$/m)
     .map((b) => b.trim())
@@ -55,7 +64,6 @@ export function splitIntoThread(
         rawChunks.push(current);
         current = "";
       }
-      // Split oversized block by sentences / words
       const words = block.split(/\s+/);
       let line = "";
       for (const word of words) {
@@ -80,10 +88,31 @@ export function splitIntoThread(
 
   if (current) rawChunks.push(current);
 
+  const cta = options?.ctaFooter?.trim();
+  if (cta) {
+    const lastIdx = rawChunks.length - 1;
+    if (
+      lastIdx >= 0 &&
+      rawChunks[lastIdx].length + 2 + cta.length <= maxChunk
+    ) {
+      rawChunks[lastIdx] = `${rawChunks[lastIdx]}\n\n${cta}`;
+    } else {
+      rawChunks.push(cta);
+    }
+  }
+
   const total = rawChunks.length;
   return rawChunks.map((chunk, i) => {
-    const suffix = addNumbering && total > 1 ? `\n\n${i + 1}/${total}` : "";
-    const text = `${chunk}${suffix}`;
+    let text = chunk;
+    if (style !== "none" && total > 1) {
+      if (style === "slash") {
+        text = `${chunk}\n\n${i + 1}/${total}`;
+      } else if (style === "dot") {
+        text = `${i + 1}. ${chunk}`;
+      } else if (style === "thread") {
+        text = `${chunk}\n\n🧵 ${i + 1}/${total}`;
+      }
+    }
     return {
       index: i + 1,
       total,
@@ -94,12 +123,15 @@ export function splitIntoThread(
   });
 }
 
-export function analyzeCopyMetrics(raw: string): CopyMetrics {
+export function analyzeCopyMetrics(raw: string, wpm = 145): CopyMetrics {
   const trimmed = raw.trim();
   const words = trimmed ? trimmed.split(/\s+/).length : 0;
   const chars = trimmed.length;
   const readSeconds = Math.max(1, Math.round((words / 220) * 60));
-  const speakSeconds = Math.max(1, Math.round((words / 145) * 60));
+  const speakSeconds = Math.max(
+    1,
+    Math.round((words / Math.max(60, wpm)) * 60)
+  );
   const hookLimit = 210;
   const exceedsLinkedInFold = chars > hookLimit;
   const hookPreview = exceedsLinkedInFold
