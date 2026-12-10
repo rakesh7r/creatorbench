@@ -132,7 +132,7 @@ export function HomeWorkspace({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*,video/*,audio/*,.txt,.md"
+              accept="image/*,video/*,audio/*,.txt,.md,.srt,.vtt"
               onChange={handleFileChange}
               className="hidden"
             />

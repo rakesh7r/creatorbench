@@ -135,6 +135,21 @@ export function WorkbenchApp() {
         return;
       }
 
+      const lowerName = file.name.toLowerCase();
+      if (lowerName.endsWith(".srt") || lowerName.endsWith(".vtt")) {
+        file.text().then((text) => {
+          setIncomingPayload({
+            kind: "text",
+            text,
+            source: "drop",
+            timestamp: Date.now(),
+          });
+          handleSelectSection("caption-burner");
+          showToast(`Loaded ${file.name} in Caption & Subtitle Burner`);
+        });
+        return;
+      }
+
       file.text().then((text) => {
         setIncomingPayload({
           kind: "text",
