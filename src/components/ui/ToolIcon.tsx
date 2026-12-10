@@ -3,6 +3,7 @@
 import {
   AlignLeft,
   AudioWaveform,
+  Code2,
   Crop,
   Film,
   Frame,
