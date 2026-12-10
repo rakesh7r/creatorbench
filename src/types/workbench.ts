@@ -88,7 +88,16 @@ export type ToolId =
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
-export type ToolCategoryId = "visuals" | "publishing" | "video-audio" | "brand";
+export type ToolCategoryId =
+  | "image-design"
+  | "youtube"
+  | "video-shortform"
+  | "audio"
+  | "instagram-x"
+  | "social-writing"
+  | "brand"
+  | "business-ops"
+  | "docs-privacy";
 
 export type LocaleCode = "en" | "es" | "de" | "ja";
 
