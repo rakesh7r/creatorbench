@@ -52,6 +52,7 @@ import { GifMakerToolView } from "@/components/tools/GifMakerToolView";
 import { ChapterBuilderToolView } from "@/components/tools/ChapterBuilderToolView";
 
 const BgCutoutToolView = lazy(() => import("@/components/tools/BgCutoutToolView"));
+const PdfStudioToolView = lazy(() => import("@/components/tools/PdfStudioToolView"));
 
 const DEFAULT_SETTINGS: AppSettings = {
   autoDetectPaste: true,
@@ -82,6 +83,7 @@ export function WorkbenchApp() {
   const [recentTools, setRecentTools] = useState<ToolId[]>([]);
   const [incomingPayload, setIncomingPayload] =
     useState<IncomingPayload | null>(null);
+  const [initialPdfFiles, setInitialPdfFiles] = useState<File[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((message: string) => {
@@ -108,6 +110,7 @@ export function WorkbenchApp() {
   const handleSelectSection = useCallback(
     (section: NavSection) => {
       setActiveSection(section);
+      if (section !== "pdf-studio") setInitialPdfFiles((files) => files.length ? [] : files);
       if (TOOLS.some((t) => t.id === section)) {
         recordToolOpen(section as ToolId);
       }
@@ -115,8 +118,16 @@ export function WorkbenchApp() {
     [recordToolOpen]
   );
 
-  const handleDropFile = useCallback(
-    (file: File) => {
+  const handleDropFiles = useCallback(
+    (files: File[]) => {
+      const [file] = files;
+      if (!file) return;
+      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+        setInitialPdfFiles(files);
+        handleSelectSection("pdf-studio");
+        return;
+      }
+
       if (file.type.startsWith("image/")) {
         setIncomingPayload({
           kind: "image",
@@ -240,7 +251,7 @@ export function WorkbenchApp() {
             const file = item.getAsFile();
             if (file) {
               e.preventDefault();
-              handleDropFile(file);
+              handleDropFiles([file]);
               return;
             }
           }
@@ -268,7 +279,7 @@ export function WorkbenchApp() {
     commandOpen,
     settingsOpen,
     settings.autoDetectPaste,
-    handleDropFile,
+    handleDropFiles,
     handleSelectSection,
     showToast,
   ]);
@@ -313,7 +324,7 @@ export function WorkbenchApp() {
               strings={strings}
               onSelectTool={(id) => handleSelectSection(id)}
               onOpenCommand={() => setCommandOpen(true)}
-              onDropFile={handleDropFile}
+              onDropFiles={handleDropFiles}
               onTryCreatorSample={handleTryCreatorSample}
             />
           )}
@@ -543,6 +554,12 @@ export function WorkbenchApp() {
               shortcutsEnabled={!commandOpen && !settingsOpen}
               onRunComplete={() => incrementToolCount("chapter-builder")}
             />
+          )}
+
+          {activeSection === "pdf-studio" && (
+            <Suspense fallback={<p className="px-9 py-12 text-sm text-ink-muted" role="status">Loading PDF Studio…</p>}>
+              <PdfStudioToolView initialFiles={initialPdfFiles} onRunComplete={() => incrementToolCount("pdf-studio")} />
+            </Suspense>
           )}
         </main>
       </div>

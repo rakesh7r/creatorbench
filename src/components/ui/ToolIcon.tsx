@@ -11,6 +11,7 @@ import {
   Columns2,
   Crop,
   Eraser,
+  FileStack,
   Film,
   Frame,
   Image as ImageIcon,
@@ -96,6 +97,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Clapperboard size={size} className={className} strokeWidth={1.8} />;
     case "list-video":
       return <ListVideo size={size} className={className} strokeWidth={1.8} />;
+    case "file-stack":
+      return <FileStack size={size} className={className} strokeWidth={1.8} />;
   }
 }
 

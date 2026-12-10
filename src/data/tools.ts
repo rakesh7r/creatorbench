@@ -372,6 +372,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "pdf-studio",
+    name: "PDF Merger, Splitter & Page Reorderer",
+    shortDesc: "Merge PDFs, rearrange pages, and export selected pages or smaller files.",
+    category: "brand",
+    icon: "file-stack",
+    badgeBg: "#E6CDBD",
+    badgeFg: "#382015",
+    formats: ["PDF"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {

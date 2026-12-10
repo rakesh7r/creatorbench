@@ -11,7 +11,7 @@ interface HomeWorkspaceProps {
   strings: LocaleStrings;
   onSelectTool: (id: ToolId) => void;
   onOpenCommand: () => void;
-  onDropFile: (file: File) => void;
+  onDropFiles: (files: File[]) => void;
   onTryCreatorSample: (kind: "thread" | "palette") => void;
 }
 
@@ -21,7 +21,7 @@ export function HomeWorkspace({
   strings,
   onSelectTool,
   onOpenCommand,
-  onDropFile,
+  onDropFiles,
   onTryCreatorSample,
 }: HomeWorkspaceProps) {
   const [isDragging, setIsDragging] = useState(false);
@@ -41,18 +41,12 @@ export function HomeWorkspace({
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      onDropFile(file);
-    }
+    onDropFiles(Array.from(e.dataTransfer.files));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      onDropFile(file);
-      e.target.value = "";
-    }
+    onDropFiles(Array.from(e.currentTarget.files ?? []));
+    e.currentTarget.value = "";
   };
 
   return (
@@ -132,7 +126,8 @@ export function HomeWorkspace({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*,video/*,audio/*,.txt,.md,.srt,.vtt"
+              accept="image/*,video/*,audio/*,.txt,.md,.srt,.vtt,.pdf,application/pdf"
+              multiple
               onChange={handleFileChange}
               className="hidden"
             />
