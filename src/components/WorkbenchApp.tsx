@@ -44,6 +44,7 @@ import { AnnotatorToolView } from "@/components/tools/AnnotatorToolView";
 import { QuoteStudioToolView } from "@/components/tools/QuoteStudioToolView";
 import { QrStudioToolView } from "@/components/tools/QrStudioToolView";
 import { MediaKitToolView } from "@/components/tools/MediaKitToolView";
+import { SponsorInvoiceToolView } from "@/components/tools/SponsorInvoiceToolView";
 import { BeforeAfterToolView } from "@/components/tools/BeforeAfterToolView";
 import { OgStudioToolView } from "@/components/tools/OgStudioToolView";
 import { GradientStudioToolView } from "@/components/tools/GradientStudioToolView";
@@ -506,6 +507,12 @@ export function WorkbenchApp() {
               key={incomingPayload?.timestamp ?? "media-kit-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("media-kit")}
+            />
+          )}
+
+          {activeSection === "sponsor-invoice" && (
+            <SponsorInvoiceToolView
+              onRunComplete={() => incrementToolCount("sponsor-invoice")}
             />
           )}
 
