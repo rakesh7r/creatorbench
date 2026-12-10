@@ -55,6 +55,10 @@ import { SilenceTrimmerToolView } from "@/components/tools/SilenceTrimmerToolVie
 import { GifMakerToolView } from "@/components/tools/GifMakerToolView";
 import { ChapterBuilderToolView } from "@/components/tools/ChapterBuilderToolView";
 import { HeadlineScorerToolView } from "@/components/tools/HeadlineScorerToolView";
+import { UtmBuilderToolView } from "@/components/tools/UtmBuilderToolView";
+import { NewsletterStudioToolView } from "@/components/tools/NewsletterStudioToolView";
+import { RateCalculatorToolView } from "@/components/tools/RateCalculatorToolView";
+import { LaunchPlannerToolView } from "@/components/tools/LaunchPlannerToolView";
 
 const BgCutoutToolView = lazy(() => import("@/components/tools/BgCutoutToolView"));
 const PdfStudioToolView = lazy(() => import("@/components/tools/PdfStudioToolView"));
@@ -587,6 +591,45 @@ export function WorkbenchApp() {
               key={incomingPayload?.timestamp ?? "headline-scorer-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("headline-scorer")}
+            />
+          )}
+
+          {activeSection === "utm-builder" && (
+            <UtmBuilderToolView
+              onRunComplete={() => incrementToolCount("utm-builder")}
+            />
+          )}
+
+          {activeSection === "newsletter-studio" && (
+            <NewsletterStudioToolView
+              onRunComplete={() => incrementToolCount("newsletter-studio")}
+            />
+          )}
+
+          {activeSection === "rate-calculator" && (
+            <RateCalculatorToolView
+              onRunComplete={() => incrementToolCount("rate-calculator")}
+            />
+          )}
+
+          {activeSection === "pdf-studio" && (
+            <Suspense
+              fallback={
+                <div className="px-9 py-12 font-mono text-[12px] text-ink-muted">
+                  Loading PDF Studio...
+                </div>
+              }
+            >
+              <PdfStudioToolView
+                initialFiles={initialPdfFiles}
+                onRunComplete={() => incrementToolCount("pdf-studio")}
+              />
+            </Suspense>
+          )}
+
+          {activeSection === "launch-planner" && (
+            <LaunchPlannerToolView
+              onRunComplete={() => incrementToolCount("launch-planner")}
             />
           )}
         </main>

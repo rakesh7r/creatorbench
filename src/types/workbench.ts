@@ -30,7 +30,13 @@ export type ToolId =
   | "silence-trimmer"
   | "gif-maker"
   | "chapter-builder"
-  | "headline-scorer";
+  | "headline-scorer"
+  | "utm-builder"
+  | "newsletter-studio"
+  | "rate-calculator"
+  | "type-studio"
+  | "pdf-studio"
+  | "launch-planner";
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
@@ -72,7 +78,13 @@ export type IconName =
   | "volume-x"
   | "clapperboard"
   | "list-video"
-  | "gauge";
+  | "gauge"
+  | "link-2"
+  | "mail"
+  | "calculator"
+  | "type"
+  | "file-stack"
+  | "calendar-kanban";
 
 export interface ToolDefinition {
   id: ToolId;

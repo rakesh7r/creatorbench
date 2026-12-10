@@ -7,6 +7,7 @@ import {
   Blend,
   Briefcase,
   Calculator,
+  CalendarRange,
   Captions,
   Clapperboard,
   Code2,
@@ -113,6 +114,18 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <ListVideo size={size} className={className} strokeWidth={1.8} />;
     case "gauge":
       return <Gauge size={size} className={className} strokeWidth={1.8} />;
+    case "link-2":
+      return <Link2 size={size} className={className} strokeWidth={1.8} />;
+    case "mail":
+      return <Mail size={size} className={className} strokeWidth={1.8} />;
+    case "calculator":
+      return <Calculator size={size} className={className} strokeWidth={1.8} />;
+    case "type":
+      return <Type size={size} className={className} strokeWidth={1.8} />;
+    case "file-stack":
+      return <FileStack size={size} className={className} strokeWidth={1.8} />;
+    case "calendar-kanban":
+      return <CalendarRange size={size} className={className} strokeWidth={1.8} />;
   }
 }
 
