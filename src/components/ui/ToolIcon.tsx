@@ -3,6 +3,8 @@
 import {
   AlignLeft,
   AudioWaveform,
+  Briefcase,
+  Captions,
   Code2,
   Crop,
   Film,
@@ -11,7 +13,9 @@ import {
   Layers,
   MonitorPlay,
   Palette,
+  PenTool,
   QrCode,
+  Quote,
   ScrollText,
   ShieldCheck,
   Smartphone,
@@ -48,6 +52,20 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <AudioWaveform size={size} className={className} strokeWidth={1.8} />;
     case "monitor-play":
       return <MonitorPlay size={size} className={className} strokeWidth={1.8} />;
+    case "smartphone":
+      return <Smartphone size={size} className={className} strokeWidth={1.8} />;
+    case "code-2":
+      return <Code2 size={size} className={className} strokeWidth={1.8} />;
+    case "captions":
+      return <Captions size={size} className={className} strokeWidth={1.8} />;
+    case "pen-tool":
+      return <PenTool size={size} className={className} strokeWidth={1.8} />;
+    case "quote":
+      return <Quote size={size} className={className} strokeWidth={1.8} />;
+    case "qr-code":
+      return <QrCode size={size} className={className} strokeWidth={1.8} />;
+    case "briefcase":
+      return <Briefcase size={size} className={className} strokeWidth={1.8} />;
   }
 }
 

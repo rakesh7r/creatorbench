@@ -34,6 +34,13 @@ import { TeleprompterToolView } from "@/components/tools/TeleprompterToolView";
 import { ThumbnailStudioToolView } from "@/components/tools/ThumbnailStudioToolView";
 import { AudiogramToolView } from "@/components/tools/AudiogramToolView";
 import { ScreenStudioToolView } from "@/components/tools/ScreenStudioToolView";
+import { DeviceMockupToolView } from "@/components/tools/DeviceMockupToolView";
+import { CodeSnapshotToolView } from "@/components/tools/CodeSnapshotToolView";
+import { CaptionBurnerToolView } from "@/components/tools/CaptionBurnerToolView";
+import { AnnotatorToolView } from "@/components/tools/AnnotatorToolView";
+import { QuoteStudioToolView } from "@/components/tools/QuoteStudioToolView";
+import { QrStudioToolView } from "@/components/tools/QrStudioToolView";
+import { MediaKitToolView } from "@/components/tools/MediaKitToolView";
 
 const DEFAULT_SETTINGS: AppSettings = {
   autoDetectPaste: true,
@@ -396,6 +403,62 @@ export function WorkbenchApp() {
           {activeSection === "screen-studio" && (
             <ScreenStudioToolView
               onRunComplete={() => incrementToolCount("screen-studio")}
+            />
+          )}
+
+          {activeSection === "device-mockup" && (
+            <DeviceMockupToolView
+              key={incomingPayload?.timestamp ?? "device-mockup-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("device-mockup")}
+            />
+          )}
+
+          {activeSection === "code-snapshot" && (
+            <CodeSnapshotToolView
+              key={incomingPayload?.timestamp ?? "code-snapshot-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("code-snapshot")}
+            />
+          )}
+
+          {activeSection === "caption-burner" && (
+            <CaptionBurnerToolView
+              key={incomingPayload?.timestamp ?? "caption-burner-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("caption-burner")}
+            />
+          )}
+
+          {activeSection === "annotator-studio" && (
+            <AnnotatorToolView
+              key={incomingPayload?.timestamp ?? "annotator-studio-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("annotator-studio")}
+            />
+          )}
+
+          {activeSection === "quote-studio" && (
+            <QuoteStudioToolView
+              key={incomingPayload?.timestamp ?? "quote-studio-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("quote-studio")}
+            />
+          )}
+
+          {activeSection === "qr-studio" && (
+            <QrStudioToolView
+              key={incomingPayload?.timestamp ?? "qr-studio-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("qr-studio")}
+            />
+          )}
+
+          {activeSection === "media-kit" && (
+            <MediaKitToolView
+              key={incomingPayload?.timestamp ?? "media-kit-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("media-kit")}
             />
           )}
         </main>

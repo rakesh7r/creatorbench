@@ -9,7 +9,14 @@ export type ToolId =
   | "teleprompter"
   | "thumbnail-studio"
   | "audiogram-studio"
-  | "screen-studio";
+  | "screen-studio"
+  | "device-mockup"
+  | "code-snapshot"
+  | "caption-burner"
+  | "annotator-studio"
+  | "quote-studio"
+  | "qr-studio"
+  | "media-kit";
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
@@ -30,7 +37,14 @@ export type IconName =
   | "scroll-text"
   | "film"
   | "audio-waveform"
-  | "monitor-play";
+  | "monitor-play"
+  | "smartphone"
+  | "code-2"
+  | "captions"
+  | "pen-tool"
+  | "quote"
+  | "qr-code"
+  | "briefcase";
 
 export interface ToolDefinition {
   id: ToolId;

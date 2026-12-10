@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, LayoutGrid, Moon, Search, Sun } from "lucide-react";
 import { TOOLS } from "@/data/tools";
 import type { NavSection, ThemeMode } from "@/types/workbench";
@@ -26,23 +26,12 @@ interface PaletteItem {
 
 export function CommandPalette(props: CommandPaletteProps) {
   if (!props.open) return null;
-  return <CommandPaletteDialog {...props} />;
-}
-
-function CommandPaletteDialog({
-  onClose,
-  onSelectSection,
-  theme,
-  onToggleTheme,
-}: CommandPaletteProps) {
-  if (!open) return null;
-
   return (
     <CommandPaletteDialog
-      onClose={onClose}
-      onSelectSection={onSelectSection}
-      theme={theme}
-      onToggleTheme={onToggleTheme}
+      onClose={props.onClose}
+      onSelectSection={props.onSelectSection}
+      theme={props.theme}
+      onToggleTheme={props.onToggleTheme}
     />
   );
 }
@@ -55,7 +44,6 @@ function CommandPaletteDialog({
 }: Omit<CommandPaletteProps, "open">) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [prevOpen, setPrevOpen] = useState(open);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleClose = () => {
@@ -122,14 +110,12 @@ function CommandPaletteDialog({
         item.label.toLowerCase().includes(q) ||
         item.hint.toLowerCase().includes(q)
     );
-  }, [query, theme, onSelectSection, handleClose, onToggleTheme]);
+  }, [query, theme, onSelectSection, onClose, onToggleTheme]);
 
   useEffect(() => {
-    if (open) {
-      const id = setTimeout(() => inputRef.current?.focus(), 10);
-      return () => clearTimeout(id);
-    }
-  }, [open]);
+    const id = setTimeout(() => inputRef.current?.focus(), 10);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
