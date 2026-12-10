@@ -9,8 +9,8 @@
 | Milestone | Batch | Theme | Tools Added | Cumulative Total | Status |
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | Foundation | Batch 0 | Core Visuals, Video/Audio, Publishing & Brand | 38 | **38** | Shipped |
-| **Next Up** | **Batch 1** | **YouTube, Instagram, X & TikTok Daily Utilities** | **20** | **58** | **Planned (Detailed Below)** |
-| Wave 1 | Batch 2 | YouTube Production, Packaging & Growth Deep-Dive | 20 | 78 | Planned |
+| Wave 1 | Batch 1 | YouTube, Instagram, X & TikTok Daily Utilities | 20 | **58** | **Shipped (`ddc137c`)** |
+| **Next Up** | **Batch 2** | **YouTube Production, Packaging & Growth Deep-Dive** | **20** | **78** | **In Progress (Detailed Below)** |
 | Wave 1 | Batch 3 | Instagram Reels, Stories, Carousels & Grid Mastery | 20 | 98 | Planned |
 | Wave 1 | Batch 4 | TikTok & Short-Form Video Velocity | 20 | 118 | Planned |
 | Wave 1 | Batch 5 | X (Twitter) & Text-First Distribution | 20 | 138 | Planned |
@@ -200,3 +200,41 @@ Once approved, Batch 1 will be built in 4 clean sub-waves of 5 tools each:
 2. **Wave 1B (Instagram — 5 tools):** `ig-grid-planner`, `ig-panorama-splitter`, `ig-reel-cover-studio`, `ig-story-highlight-studio`, `ig-caption-formatter`
 3. **Wave 1C (TikTok / Short-Form — 5 tools):** `shortform-safezone-checker`, `tiktok-slideshow-maker`, `video-compressor-social`, `hook-retention-timer`, `video-audio-extractor`
 4. **Wave 1D (X & Cross-Platform — 5 tools):** `x-profile-banner-simulator`, `x-media-grid-composer`, `x-longform-formatter`, `social-stat-chart-card`, `crosspost-caption-adapter`
+
+---
+
+## 6. Batch 2 Competitive & Review Research (YouTube Production, Packaging & Growth)
+
+| Paid Competitor | Pricing | Recurring User Complaints / Pain Points | How LocalKit Batch 2 Wins |
+| :--- | :--- | :--- | :--- |
+| **ThumbnailTest** | ~$29/mo | High overhead for solo/growing channels; low-impression videos stall out; external API workaround glitches. | Free, instant **3×3 Title × Thumbnail Packaging Matrix** (`yt-packaging-matrix`) to pre-test visual hierarchy before launching YouTube's native Test & Compare. |
+| **CreatorHooks Pro** | Opaque / gated | Single-variable focus (titles only); opaque pricing; AI chat fatigue vs. direct browsable frameworks. | Offline browsable **Outlier Title Formula & Psychology Lab** (`yt-title-hook-formulas`) with 30+ viral frameworks, 60/70-char cutoff guards, and negative-constraint linting. |
+| **Viewstats Pro** | ~$49.99/mo | Analytics-only ("tells you what works, doesn't build anything"); expensive for solo creators; mixed reviews (2.4–2.5/5). | Actionable production & channel audit utilities (`yt-channel-audit-scorecard`, `yt-ctr-rpm-calculator`, `yt-playlist-cover-factory`, `yt-subscribe-watermark`) that actually generate ready-to-upload assets. |
+| **Manual Workflows** | Time sink | Reactive B-roll hunting; jarring sponsor reads; "ad roulette" mid-roll flags; forgotten pinned comments & community posts; messy 150×150 watermarks & square-vs-16:9 podcast art. | Dedicated zero-friction local studios for B-roll shot lists, 45–60s sponsor reads, non-disruptive mid-roll anchors, pinned comments, community polls, lower-thirds, progress bars, and transcript cleaning. |
+
+### Batch 2 — 20 Tools (Waves 2A–2D)
+
+- **Wave 2A — Packaging & CTR Testing (5):**
+  1. `yt-packaging-matrix` — YouTube Title + Thumbnail Packaging Matrix & Test Planner
+  2. `yt-title-hook-formulas` — YouTube Outlier Title Formula & Psychology Lab
+  3. `yt-subscribe-watermark` — YouTube 150×150 Subscribe Watermark Designer
+  4. `yt-playlist-cover-factory` — YouTube Series & Playlist Cover Art Factory
+  5. `yt-podcast-cover-kit` — YouTube Video Podcast Cover (3000×3000 + 16:9) Packaging Kit
+- **Wave 2B — Pre-Production & Scripting Ops (5):**
+  6. `yt-broll-shotlist-planner` — Split-Column A-Roll / B-Roll Shot List & Storyboarder
+  7. `yt-sponsor-read-studio` — Sponsor Integration Script, Timer & Mid-Roll Segue Studio
+  8. `yt-midroll-ad-planner` — YouTube Mid-Roll Ad-Break & Natural Pause Planner
+  9. `yt-guest-collab-prep` — Podcast Guest & Collab Prep Sheet Generator
+  10. `yt-upload-checklist` — YouTube Pre-Publish QA & Upload Readiness Checklist
+- **Wave 2C — Community, Engagement & Growth (5):**
+  11. `yt-community-post-studio` — YouTube Community Post & Poll Graphic Studio
+  12. `yt-pinned-comment-kit` — Pinned Comment CTA & Discussion Starter Packager
+  13. `yt-chapter-to-social` — YouTube Chapters-to-Threads & Highlights Converter
+  14. `yt-ctr-rpm-calculator` — YouTube CTR, AVD, RPM & Channel Revenue Modeler
+  15. `yt-premiere-countdown-slate` — YouTube Premiere Countdown & Live-Chat Waiting Slate
+- **Wave 2D — Post-Production & Channel Assets (5):**
+  16. `yt-lower-third-generator` — Transparent Lower-Third & Callout Overlay Generator
+  17. `yt-progress-bar-overlay` — Chapter Progress Bar & Reading-Timer Video Overlay
+  18. `yt-transcript-cleaner` — YouTube Transcript & SRT Cleaner, Timestamp Stripper & Formatter
+  19. `yt-tag-keyword-organizer` — YouTube Tag, Keyword & Topic Cluster Organizer
+  20. `yt-channel-audit-scorecard` — YouTube Channel Packaging & Funnel Audit Scorecard

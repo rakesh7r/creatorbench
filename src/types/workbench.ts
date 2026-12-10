@@ -60,7 +60,31 @@ export type ToolId =
   | "x-media-grid-composer"
   | "x-longform-formatter"
   | "social-stat-chart-card"
-  | "crosspost-caption-adapter";
+  | "crosspost-caption-adapter"
+  // Batch 2 — Wave 2A (YouTube Packaging & CTR)
+  | "yt-packaging-matrix"
+  | "yt-title-hook-formulas"
+  | "yt-subscribe-watermark"
+  | "yt-playlist-cover-factory"
+  | "yt-podcast-cover-kit"
+  // Batch 2 — Wave 2B (YouTube Pre-Production & Scripting Ops)
+  | "yt-broll-shotlist-planner"
+  | "yt-sponsor-read-studio"
+  | "yt-midroll-ad-planner"
+  | "yt-guest-collab-prep"
+  | "yt-upload-checklist"
+  // Batch 2 — Wave 2C (YouTube Community, Engagement & Growth)
+  | "yt-community-post-studio"
+  | "yt-pinned-comment-kit"
+  | "yt-chapter-to-social"
+  | "yt-ctr-rpm-calculator"
+  | "yt-premiere-countdown-slate"
+  // Batch 2 — Wave 2D (YouTube Post-Production & Channel Assets)
+  | "yt-lower-third-generator"
+  | "yt-progress-bar-overlay"
+  | "yt-transcript-cleaner"
+  | "yt-tag-keyword-organizer"
+  | "yt-channel-audit-scorecard";
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
