@@ -1,5 +1,5 @@
-import { mixRecordingAudioStreams } from "@/lib/screen-studio";
-import type { MouseTrackPoint, RecordedTakePayload, SubtitleCue } from "@/types/video-editor";
+import { getResolutionDimensions, mixRecordingAudioStreams } from "@/lib/screen-studio";
+import type { CaptureResolution, MouseTrackPoint, RecordedTakePayload, SubtitleCue } from "@/types/video-editor";
 
 type SpeechResult = {
   resultIndex: number;
@@ -131,20 +131,65 @@ function createCaptions(time: () => number, cues: SubtitleCue[]) {
   };
 }
 
-function collectRecording(stream: MediaStream) {
-  const mimeType = (stream.getAudioTracks().length
-    ? ["video/webm;codecs=vp8,opus", "video/webm"]
-    : ["video/webm;codecs=vp8", "video/webm"]
-  ).find((type) => MediaRecorder.isTypeSupported(type));
-  if (!mimeType) throw new Error("This browser cannot record WebM video.");
+const MP4_AUDIO_MIME_TYPES = [
+  "video/mp4;codecs=avc1.640033,mp4a.40.2",
+  "video/mp4;codecs=avc1,mp4a.40.2",
+  "video/mp4",
+];
+const MP4_VIDEO_MIME_TYPES = ["video/mp4;codecs=avc1.640033", "video/mp4;codecs=avc1", "video/mp4"];
+const WEBM_AUDIO_MIME_TYPES = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+const WEBM_VIDEO_MIME_TYPES = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 
-  const recorder = new MediaRecorder(stream, { mimeType });
+const SCREEN_BITRATES: Record<CaptureResolution, number> = {
+  "1080p": 8_000_000,
+  "2k": 16_000_000,
+  "4k": 30_000_000,
+};
+export const WEBCAM_BITRATE = 4_000_000;
+const CAPTURE_FRAME_RATE = 30;
+
+export interface CapturedSize {
+  width: number;
+  height: number;
+}
+
+/** Picks the best MediaRecorder MIME type: MP4/H.264 first, then VP9 WebM, then VP8 WebM. */
+export function pickRecordingMimeType(hasAudio: boolean): string | undefined {
+  const candidates = hasAudio
+    ? [...MP4_AUDIO_MIME_TYPES, ...WEBM_AUDIO_MIME_TYPES]
+    : [...MP4_VIDEO_MIME_TYPES, ...WEBM_VIDEO_MIME_TYPES];
+  return candidates.find((type) => MediaRecorder.isTypeSupported(type));
+}
+
+function containerTypeOf(mimeType: string) {
+  return mimeType.startsWith("video/mp4") ? "video/mp4" : "video/webm";
+}
+
+export function getScreenBitrate(resolution: CaptureResolution) {
+  return SCREEN_BITRATES[resolution];
+}
+
+export function getDisplayVideoConstraints(resolution: CaptureResolution): MediaTrackConstraints {
+  const { width, height } = getResolutionDimensions(resolution);
+  return { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: CAPTURE_FRAME_RATE } };
+}
+
+interface CollectOptions {
+  videoBitsPerSecond: number;
+}
+
+function collectRecording(stream: MediaStream, { videoBitsPerSecond }: CollectOptions) {
+  const mimeType = pickRecordingMimeType(stream.getAudioTracks().length > 0);
+  if (!mimeType) throw new Error("This browser cannot record MP4 or WebM video.");
+  const type = containerTypeOf(mimeType);
+
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond });
   const chunks: Blob[] = [];
   const blob = new Promise<Blob>((resolve, reject) => {
     recorder.ondataavailable = (event) => {
       if (event.data.size) chunks.push(event.data);
     };
-    recorder.onstop = () => resolve(new Blob(chunks, { type: "video/webm" }));
+    recorder.onstop = () => resolve(new Blob(chunks, { type }));
     recorder.onerror = () => reject(new Error("The browser could not finish the recording."));
   });
 
@@ -156,6 +201,7 @@ interface RecorderOptions {
   microphone?: boolean;
   systemAudio?: boolean;
   liveCaptions?: boolean;
+  resolution?: CaptureResolution;
   onShareEnded?: () => void;
 }
 
@@ -164,6 +210,7 @@ export function createDualTrackRecorder({
   microphone = true,
   systemAudio = false,
   liveCaptions = false,
+  resolution = "1080p",
   onShareEnded,
 }: RecorderOptions = {}) {
   const tracks = new Set<MediaStreamTrack>();
@@ -258,7 +305,10 @@ export function createDualTrackRecorder({
       if (!navigator.mediaDevices?.getDisplayMedia || typeof MediaRecorder === "undefined") {
         throw new Error("Screen recording is unavailable in this browser.");
       }
-      const screenStream = own(await navigator.mediaDevices.getDisplayMedia({ video: true, audio: systemAudio }));
+      const screenStream = own(await navigator.mediaDevices.getDisplayMedia({
+        video: getDisplayVideoConstraints(resolution),
+        audio: systemAudio,
+      }));
       screen = screenStream.getVideoTracks()[0];
       if (!screen || screen.readyState === "ended") throw new Error("Screen sharing ended.");
       screen.addEventListener("ended", shareEnded);
@@ -269,7 +319,9 @@ export function createDualTrackRecorder({
       for (const track of mix.tracks) tracks.add(track);
       video = new MediaStream([screen, ...mix.tracks]);
       state = "ready";
-      return { screenStream, webcamStream: camera };
+      const { width = 0, height = 0 } = screen.getSettings();
+      const captured: CapturedSize = { width, height };
+      return { screenStream, webcamStream: camera, captured };
     } catch (error) {
       release();
       throw error;
@@ -282,8 +334,8 @@ export function createDualTrackRecorder({
     }
     const { width = 0, height = 0 } = screen.getSettings();
     try {
-      const display = collectRecording(video);
-      const webcam = camera && collectRecording(camera);
+      const display = collectRecording(video, { videoBitsPerSecond: getScreenBitrate(resolution) });
+      const webcam = camera && collectRecording(camera, { videoBitsPerSecond: WEBCAM_BITRATE });
       recorders.push(display.recorder);
       if (webcam) recorders.push(webcam.recorder);
       const blobs = Promise.all([display.blob, webcam?.blob ?? null]);

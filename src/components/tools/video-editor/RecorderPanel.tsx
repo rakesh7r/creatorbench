@@ -4,16 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import type { DragEvent, KeyboardEvent, PointerEvent } from "react";
 import { Camera, Monitor, Upload } from "lucide-react";
 
-import { drawScreenStudioFrame, SCREEN_BACKDROP_PRESETS } from "@/lib/screen-studio";
+import { drawScreenStudioFrame, getResolutionDimensions, SCREEN_BACKDROP_PRESETS } from "@/lib/screen-studio";
 import {
   createDualTrackRecorder,
   importVideoFileToTake,
   supportsLiveCaptions,
+  type CapturedSize,
 } from "@/lib/video-editor/recorder";
 import {
   DEFAULT_BACKDROP_CONFIG,
   DEFAULT_WEBCAM_OVERLAY,
   type BackdropConfig,
+  type CaptureResolution,
   type RecordedTakePayload,
   type WebcamOverlayConfig,
   type WebcamShape,
@@ -35,6 +37,26 @@ const shapes: Record<WebcamShape, { label: string; ratio: number }> = {
   "rect-16-9": { label: "Rectangle 16:9", ratio: 16 / 9 },
   "rect-4-3": { label: "Rectangle 4:3", ratio: 4 / 3 },
 };
+
+const resolutions: Record<CaptureResolution, { label: string; name: string }> = {
+  "1080p": { name: "1080p", label: "1080p · 1920×1080" },
+  "2k": { name: "2K", label: "2K · 2560×1440" },
+  "4k": { name: "4K", label: "4K · 3840×2160" },
+};
+
+function isCaptureResolution(value: string): value is CaptureResolution {
+  return value in resolutions;
+}
+
+function describeCapturedSize(captured: CapturedSize, requested: CaptureResolution) {
+  if (!captured.width || !captured.height) return "";
+  const size = `${captured.width}×${captured.height}`;
+  const target = getResolutionDimensions(requested);
+  const lower = captured.width * captured.height < target.width * target.height;
+  return lower
+    ? `Captured at ${size} — lower than ${resolutions[requested].name} because of the shared display or window size.`
+    : `Captured at ${size}`;
+}
 
 const button = "inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-butter disabled:opacity-50";
 const primary = "inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-butter px-3 py-1.5 text-sm font-semibold text-butter-ink hover:bg-butter-hover focus-visible:outline-2 focus-visible:outline-butter disabled:opacity-50";
@@ -58,6 +80,8 @@ export function RecorderPanel({ backdrop, onChangeBackdrop, webcam, onChangeWebc
   const [speechSupported, setSpeechSupported] = useState<boolean>();
   const [countdownEnabled, setCountdownEnabled] = useState(true);
   const [count, setCount] = useState(3);
+  const [resolution, setResolution] = useState<CaptureResolution>("1080p");
+  const [captured, setCaptured] = useState<CapturedSize>();
 
   const recorder = useRef<ReturnType<typeof createDualTrackRecorder> | null>(null);
   const activeImport = useRef<object | null>(null);
@@ -154,6 +178,7 @@ export function RecorderPanel({ backdrop, onChangeBackdrop, webcam, onChangeWebc
     recorder.current = null;
     setScreenStream(undefined);
     setWebcamStream(null);
+    setCaptured(undefined);
     setState("idle");
   }
 
@@ -166,6 +191,7 @@ export function RecorderPanel({ backdrop, onChangeBackdrop, webcam, onChangeWebc
       microphone,
       systemAudio,
       liveCaptions: captions,
+      resolution,
       onShareEnded() {
         if (recorder.current !== session) return;
         resetCapture();
@@ -178,6 +204,7 @@ export function RecorderPanel({ backdrop, onChangeBackdrop, webcam, onChangeWebc
       if (recorder.current !== session) return;
       setScreenStream(streams.screenStream);
       setWebcamStream(streams.webcamStream);
+      setCaptured(streams.captured);
       setState("ready");
     } catch (error) {
       if (recorder.current !== session) return;
@@ -402,6 +429,11 @@ export function RecorderPanel({ backdrop, onChangeBackdrop, webcam, onChangeWebc
             {state === "finishing" && "Finishing recording…"}
             {state === "importing" && "Reading video…"}
           </span>
+          {captured && (state === "ready" || state === "countdown" || isRecording) && (
+            <span className="ml-auto rounded-full border border-hairline bg-canvas px-2 py-0.5 text-xs text-sage">
+              {describeCapturedSize(captured, resolution)}
+            </span>
+          )}
         </div>
         {error && <p role="alert" className="rounded-lg border border-hairline bg-surface p-3 text-sm text-ink">{error}</p>}
         <input
@@ -419,6 +451,19 @@ export function RecorderPanel({ backdrop, onChangeBackdrop, webcam, onChangeWebc
       <div className="space-y-4 rounded-xl border border-hairline bg-surface p-4 text-sm">
         <fieldset className="grid gap-2" disabled={!idle}>
           <legend className="mb-2 font-semibold">Capture inputs</legend>
+          <label className="grid gap-1">
+            Resolution
+            <select
+              className={field}
+              value={resolution}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (isCaptureResolution(value)) setResolution(value);
+              }}
+            >
+              {Object.entries(resolutions).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={microphone} onChange={(event) => setMicrophone(event.target.checked)} /> Microphone
           </label>
