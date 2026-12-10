@@ -5,6 +5,7 @@ import {
   AudioWaveform,
   Blend,
   Briefcase,
+  Calculator,
   Captions,
   Clapperboard,
   Code2,
