@@ -12,9 +12,6 @@ Act as the project **orchestrator**. Delegate work to dedicated T3 Code threads 
   - `codex` (GPT sub) — default for implementation, scaled by complexity:
     - `gpt-6.2-sol` for high-reasoning / complex tasks.
     - `gpt-6-luna` (or `gpt-6.1-sol`) for simpler tasks.
-  - `antigravity` (Google sub, Claude models) — alternative implementation pool:
-    - `Opus` for complex feature implementation.
-    - `Sonnet` for smaller / low-level features.
 - **Commit, merge, branch cleanup & settle**: `codex` → lighter GPT model (`gpt-6-luna` or `gpt-6.1-sol`, `reasoningEffort: low`).
 - **Low-intelligence tasks** (simple edits, docs, boilerplate, git housekeeping): lowest-power available GPT (`codex`, e.g. `gpt-6-luna`, `reasoningEffort: low`) or `antigravity` (`gemini-4-hydrogen`, `thought_level: low`).
 - Override only when the user explicitly requests another model.
