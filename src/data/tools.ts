@@ -153,6 +153,11 @@ export const TOOLS: ToolDefinition[] = [
     featured: false,
     runsCount: 0,
   },
+  { id: "ig-panorama-splitter", name: "Seamless Instagram Carousel Panorama Splitter", shortDesc: "Split a wide image into aligned carousel panels ready to export.", category: "visuals", icon: "columns-2", badgeBg: "#E8D5AF", badgeFg: "#2F2212", formats: ["PNG", "JPG", "ZIP"], shortcut: "", featured: false, runsCount: 0 },
+  { id: "ig-reel-cover-studio", name: "Reels & TikTok Cover Frame + 3:4 Grid Cropper", shortDesc: "Choose a cover frame and preview how it crops across social grids.", category: "visuals", icon: "crop", badgeBg: "#E8B79E", badgeFg: "#26130A", formats: ["PNG", "9:16", "3:4"], shortcut: "", featured: false, runsCount: 0 },
+  { id: "x-profile-banner-simulator", name: "X Profile, Header Banner & Bio Funnel Simulator", shortDesc: "Preview an X profile header, avatar, and bio together.", category: "visuals", icon: "frame", badgeBg: "#CFDCE6", badgeFg: "#111E29", formats: ["PNG", "1500×500", "X"], shortcut: "", featured: false, runsCount: 0 },
+  { id: "x-media-grid-composer", name: "X 2/3/4-Image Grid & Click-to-Expand Crop Studio", shortDesc: "Compose image grids and check the individual expanded crops.", category: "visuals", icon: "layers", badgeBg: "#D9D8B3", badgeFg: "#262610", formats: ["PNG", "JPG", "ZIP"], shortcut: "", featured: false, runsCount: 0 },
+  { id: "social-stat-chart-card", name: "Viral Metric, Comparison & Stat Card Studio", shortDesc: "Turn social metrics and comparisons into shareable cards.", category: "visuals", icon: "share-2", badgeBg: "#E6CFE0", badgeFg: "#291224", formats: ["PNG", "16:9", "4:5", "1:1"], shortcut: "", featured: false, runsCount: 0 },
 
   // Video & Audio (12)
   {
@@ -246,6 +251,11 @@ export const TOOLS: ToolDefinition[] = [
     featured: false,
     runsCount: 0,
   },
+  { id: "shortform-safezone-checker", name: "TikTok / Reels / Shorts UI Safe-Zone Overlay Checker", shortDesc: "Check whether titles and subjects stay clear of short-form UI overlays.", category: "video-audio", icon: "smartphone", badgeBg: "#D5D9E6", badgeFg: "#141926", formats: ["MP4", "PNG", "9:16"], shortcut: "", featured: false, runsCount: 0 },
+  { id: "tiktok-slideshow-maker", name: "TikTok Photo Carousel & Beat-Synced Slideshow Builder", shortDesc: "Build a timed photo slideshow with beat-synced transitions.", category: "video-audio", icon: "film", badgeBg: "#E8CBB4", badgeFg: "#2A180B", formats: ["WEBM", "PNG", "ZIP"], shortcut: "", featured: false, runsCount: 0 },
+  { id: "video-compressor-social", name: "Platform-Exact Video Compressor (X / IG / TikTok / Discord)", shortDesc: "Compress clips against common social platform size targets.", category: "video-audio", icon: "sliders-horizontal", badgeBg: "#CCD9C4", badgeFg: "#192716", formats: ["MP4", "WEBM"], shortcut: "", featured: false, runsCount: 0 },
+  { id: "hook-retention-timer", name: "3-Second Hook & Cut-Pacing Analyzer", shortDesc: "Inspect the opening hook and pacing of a short-form edit.", category: "video-audio", icon: "gauge", badgeBg: "#E8D7B0", badgeFg: "#291F09", formats: ["MP4", "JSON", "MD"], shortcut: "", featured: false, runsCount: 0 },
+  { id: "video-audio-extractor", name: "Video-to-Audio Extractor & Voiceover Track Swapper", shortDesc: "Extract audio from video or swap its voiceover track locally.", category: "video-audio", icon: "audio-waveform", badgeBg: "#C6DDD6", badgeFg: "#102620", formats: ["WAV", "MP3", "MP4"], shortcut: "", featured: false, runsCount: 0 },
   {
     id: "gif-maker",
     name: "Video-to-GIF & Loop Clip Maker",
@@ -486,6 +496,10 @@ export const TOOLS: ToolDefinition[] = [
     featured: false,
     runsCount: 0,
   },
+  { id: "ig-grid-planner", name: "Instagram Profile Grid & Feed Aesthetic Simulator", shortDesc: "Plan a consistent Instagram profile grid before publishing.", category: "publishing", icon: "images", badgeBg: "#D9D8B3", badgeFg: "#262610", formats: ["IG", "4:5", "3:4"], shortcut: "", featured: false, runsCount: 0 },
+  { id: "ig-caption-formatter", name: "Instagram Caption Formatter, Hook Fold & Hashtag Vault", shortDesc: "Format captions, preview the hook fold, and organize hashtags.", category: "publishing", icon: "align-left", badgeBg: "#E8B79E", badgeFg: "#26130A", formats: ["IG", "TXT"], shortcut: "", featured: false, runsCount: 0 },
+  { id: "x-longform-formatter", name: "X Long-Form Post, Article & Hook-Fold Previewer", shortDesc: "Format long posts and preview their opening fold.", category: "publishing", icon: "scroll-text", badgeBg: "#C6DDD6", badgeFg: "#102620", formats: ["X", "TXT", "MD"], shortcut: "", featured: false, runsCount: 0 },
+  { id: "crosspost-caption-adapter", name: "Multi-Platform Post & Metadata Repurposer (YT / IG / X / TikTok)", shortDesc: "Adapt a post and its metadata for multiple social platforms.", category: "publishing", icon: "link-2", badgeBg: "#E8D2B8", badgeFg: "#2A1B0C", formats: ["YT", "IG", "X", "TT"], shortcut: "", featured: false, runsCount: 0 },
 
   // Brand & Protection (7)
   {
@@ -579,6 +593,7 @@ export const TOOLS: ToolDefinition[] = [
     featured: false,
     runsCount: 0,
   },
+  { id: "ig-story-highlight-studio", name: "Instagram Story Safe-Zone & Highlight Cover Kit", shortDesc: "Design story graphics with safe zones and matching highlight covers.", category: "brand", icon: "sparkles", badgeBg: "#E6CFE0", badgeFg: "#291224", formats: ["PNG", "9:16", "ZIP"], shortcut: "", featured: false, runsCount: 0 },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {

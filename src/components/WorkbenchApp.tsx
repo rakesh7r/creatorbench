@@ -64,6 +64,21 @@ import { UtmBuilderToolView } from "@/components/tools/UtmBuilderToolView";
 import { NewsletterStudioToolView } from "@/components/tools/NewsletterStudioToolView";
 import { RateCalculatorToolView } from "@/components/tools/RateCalculatorToolView";
 import { LaunchPlannerToolView } from "@/components/tools/LaunchPlannerToolView";
+import { CrosspostCaptionAdapterToolView } from "@/components/tools/CrosspostCaptionAdapterToolView";
+import { HookRetentionTimerToolView } from "@/components/tools/HookRetentionTimerToolView";
+import { IgCaptionFormatterToolView } from "@/components/tools/IgCaptionFormatterToolView";
+import { IgGridPlannerToolView } from "@/components/tools/IgGridPlannerToolView";
+import { IgPanoramaSplitterToolView } from "@/components/tools/IgPanoramaSplitterToolView";
+import { IgReelCoverStudioToolView } from "@/components/tools/IgReelCoverStudioToolView";
+import { IgStoryHighlightStudioToolView } from "@/components/tools/IgStoryHighlightStudioToolView";
+import { ShortformSafezoneCheckerToolView } from "@/components/tools/ShortformSafezoneCheckerToolView";
+import { SocialStatChartCardToolView } from "@/components/tools/SocialStatChartCardToolView";
+import { TiktokSlideshowMakerToolView } from "@/components/tools/TiktokSlideshowMakerToolView";
+import { VideoAudioExtractorToolView } from "@/components/tools/VideoAudioExtractorToolView";
+import { VideoCompressorSocialToolView } from "@/components/tools/VideoCompressorSocialToolView";
+import { XLongformFormatterToolView } from "@/components/tools/XLongformFormatterToolView";
+import { XMediaGridComposerToolView } from "@/components/tools/XMediaGridComposerToolView";
+import { XProfileBannerSimulatorToolView } from "@/components/tools/XProfileBannerSimulatorToolView";
 
 const BgCutoutToolView = lazy(() => import("@/components/tools/BgCutoutToolView"));
 const PdfStudioToolView = lazy(() => import("@/components/tools/PdfStudioToolView"));
@@ -667,6 +682,22 @@ export function WorkbenchApp() {
               onRunComplete={() => incrementToolCount("launch-planner")}
             />
           )}
+
+          {activeSection === "ig-grid-planner" && <IgGridPlannerToolView onRunComplete={() => incrementToolCount("ig-grid-planner")} />}
+          {activeSection === "ig-panorama-splitter" && <IgPanoramaSplitterToolView onRunComplete={() => incrementToolCount("ig-panorama-splitter")} />}
+          {activeSection === "ig-reel-cover-studio" && <IgReelCoverStudioToolView onRunComplete={() => incrementToolCount("ig-reel-cover-studio")} />}
+          {activeSection === "ig-story-highlight-studio" && <IgStoryHighlightStudioToolView onRunComplete={() => incrementToolCount("ig-story-highlight-studio")} />}
+          {activeSection === "ig-caption-formatter" && <IgCaptionFormatterToolView onRunComplete={() => incrementToolCount("ig-caption-formatter")} />}
+          {activeSection === "shortform-safezone-checker" && <ShortformSafezoneCheckerToolView onRunComplete={() => incrementToolCount("shortform-safezone-checker")} />}
+          {activeSection === "tiktok-slideshow-maker" && <TiktokSlideshowMakerToolView onRunComplete={() => incrementToolCount("tiktok-slideshow-maker")} />}
+          {activeSection === "video-compressor-social" && <VideoCompressorSocialToolView onRunComplete={() => incrementToolCount("video-compressor-social")} />}
+          {activeSection === "hook-retention-timer" && <HookRetentionTimerToolView onRunComplete={() => incrementToolCount("hook-retention-timer")} />}
+          {activeSection === "video-audio-extractor" && <VideoAudioExtractorToolView onRunComplete={() => incrementToolCount("video-audio-extractor")} />}
+          {activeSection === "x-profile-banner-simulator" && <XProfileBannerSimulatorToolView onRunComplete={() => incrementToolCount("x-profile-banner-simulator")} />}
+          {activeSection === "x-media-grid-composer" && <XMediaGridComposerToolView onRunComplete={() => incrementToolCount("x-media-grid-composer")} />}
+          {activeSection === "x-longform-formatter" && <XLongformFormatterToolView onRunComplete={() => incrementToolCount("x-longform-formatter")} />}
+          {activeSection === "social-stat-chart-card" && <SocialStatChartCardToolView onRunComplete={() => incrementToolCount("social-stat-chart-card")} />}
+          {activeSection === "crosspost-caption-adapter" && <CrosspostCaptionAdapterToolView onRunComplete={() => incrementToolCount("crosspost-caption-adapter")} />}
         </main>
       </div>
 
