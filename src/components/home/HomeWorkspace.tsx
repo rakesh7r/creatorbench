@@ -1,0 +1,275 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { ArrowRight, ClipboardPaste, ShieldCheck, Upload } from "lucide-react";
+import type { LocaleStrings } from "@/data/locales";
+import { TOOLS } from "@/data/tools";
+import type { ToolId } from "@/types/workbench";
+import { PastelBadge } from "@/components/ui/ToolIcon";
+
+interface HomeWorkspaceProps {
+  strings: LocaleStrings;
+  onSelectTool: (id: ToolId) => void;
+  onOpenCommand: () => void;
+  onDropFile: (file: File) => void;
+  onPasteSample: (kind: "json" | "jwt") => void;
+}
+
+const FORMAT_TAGS = ["PNG", "JPG", "WEBP", "JSON", "JWT", "TXT"];
+
+export function HomeWorkspace({
+  strings,
+  onSelectTool,
+  onOpenCommand,
+  onDropFile,
+  onPasteSample,
+}: HomeWorkspaceProps) {
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const featuredTools = TOOLS.filter((t) => t.featured);
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      onDropFile(file);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      onDropFile(file);
+      e.target.value = "";
+    }
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-[1260px] px-5 py-8 lg:px-9 lg:py-11">
+      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-12 xl:gap-10">
+        {/* LEFT COLUMN (~60% -> 7 of 12 cols) */}
+        <section className="xl:col-span-7 space-y-7">
+          {/* Status Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sage-border bg-sage-bg px-2.5 py-0.5 text-[11px] font-medium text-sage">
+              <span className="h-1.5 w-1.5 rounded-full bg-sage" />
+              {strings.heroPillOne}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+              <ShieldCheck size={12} className="text-ink-subtle" />
+              {strings.heroPillTwo}
+            </span>
+          </div>
+
+          {/* Display Headline with Butter-Yellow Highlighted Keyword Block */}
+          <div className="space-y-4">
+            <h1 className="text-[34px] font-bold leading-[1.08] tracking-display text-ink sm:text-[42px]">
+              {strings.heroTitleStart}
+              <span className="inline-block rounded-[6px] bg-butter px-2 py-0.5 text-butter-ink">
+                {strings.heroTitleHighlight}
+              </span>
+              {strings.heroTitleEnd}
+            </h1>
+            <p className="max-w-[54ch] text-[15px] leading-[1.6] text-ink-muted">
+              {strings.heroSubtitle}
+            </p>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onSelectTool("image-compress")}
+              className="inline-flex items-center gap-2 rounded-[8px] bg-butter px-4 py-2.5 text-[13px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover active:scale-[0.99]"
+            >
+              <span>{strings.ctaPrimary}</span>
+              <ArrowRight size={14} strokeWidth={2.2} />
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenCommand}
+              className="inline-flex items-center gap-2 rounded-[8px] border border-hairline bg-surface px-4 py-2.5 text-[13px] font-medium text-ink transition-colors hover:border-hairline-strong hover:bg-surface-hover"
+            >
+              <span>{strings.ctaSecondary}</span>
+              <kbd className="kbd-chip rounded px-1.5 py-0.5 text-[10px]">
+                ⌘K
+              </kbd>
+            </button>
+          </div>
+
+          {/* Interactive Drop & Paste Workbench Card */}
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onClick={() => fileInputRef.current?.click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            className={`group cursor-pointer rounded-[12px] border transition-colors ${
+              isDragging
+                ? "border-butter bg-surface-active"
+                : "border-hairline bg-surface hover:border-hairline-strong hover:bg-surface-hover"
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,.json,.txt"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+
+            <div className="p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3.5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-hairline bg-canvas text-butter transition-colors group-hover:border-hairline-strong">
+                    <Upload size={17} strokeWidth={1.8} />
+                  </span>
+                  <div className="space-y-1">
+                    <div className="text-[14px] font-semibold tracking-display text-ink">
+                      {strings.dropzoneTitle}
+                    </div>
+                    <p className="text-[12px] text-ink-muted">
+                      {strings.dropzoneHint}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+                  <kbd className="kbd-chip inline-flex items-center gap-1 rounded px-2 py-1 text-[11px]">
+                    <ClipboardPaste size={11} />
+                    <span>⌘V</span>
+                  </kbd>
+                </div>
+              </div>
+
+              {/* Compact format tags + quick sample triggers */}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {FORMAT_TAGS.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-[5px] border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] font-medium text-ink-muted"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                <div
+                  className="flex items-center gap-2 text-[11px]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <span className="text-ink-subtle">Try sample:</span>
+                  <button
+                    type="button"
+                    onClick={() => onPasteSample("json")}
+                    className="rounded border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
+                  >
+                    JSON
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onPasteSample("jwt")}
+                    className="rounded border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
+                  >
+                    JWT
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* RIGHT COLUMN (~40% -> 5 of 12 cols) — Hairline-Bordered 2-Col Bento Grid */}
+        <section className="xl:col-span-5">
+          <div className="mb-3 flex items-baseline justify-between px-0.5">
+            <h2 className="text-[13px] font-semibold tracking-display text-ink">
+              {strings.bentoTitle}
+            </h2>
+            <span className="tabular-nums font-mono text-[11px] text-ink-subtle">
+              {strings.bentoSubtitle}
+            </span>
+          </div>
+
+          {/* Single rounded container divided by crisp 1px inner borders */}
+          <div className="overflow-hidden rounded-[12px] border border-hairline bg-hairline">
+            <div className="grid grid-cols-1 gap-px sm:grid-cols-2">
+              {featuredTools.map((tool) => (
+                <button
+                  key={tool.id}
+                  type="button"
+                  onClick={() => onSelectTool(tool.id)}
+                  className="group flex flex-col justify-between bg-surface p-4 text-left transition-colors hover:bg-[#22201C] [data-theme='light']_&:hover:bg-[#E4E0D6]"
+                >
+                  <div>
+                    <div className="mb-3 flex items-center justify-between">
+                      <PastelBadge
+                        icon={tool.icon}
+                        bg={tool.badgeBg}
+                        fg={tool.badgeFg}
+                        size="md"
+                      />
+                      <ArrowRight
+                        size={14}
+                        className="text-ink-subtle transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink"
+                      />
+                    </div>
+                    <h3 className="text-[13.5px] font-semibold tracking-display text-ink">
+                      {tool.name}
+                    </h3>
+                    <p className="mt-1 text-[12px] leading-[1.45] text-ink-muted">
+                      {tool.shortDesc}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between pt-2">
+                    <div className="flex items-center gap-1">
+                      {tool.formats.slice(0, 2).map((fmt) => (
+                        <span
+                          key={fmt}
+                          className="rounded border border-hairline px-1.5 py-0.5 font-mono text-[9.5px] text-ink-subtle"
+                        >
+                          {fmt}
+                        </span>
+                      ))}
+                    </div>
+                    <kbd className="kbd-chip rounded px-1.5 py-0.5 text-[10px]">
+                      ⌘{tool.shortcut}
+                    </kbd>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Minimal privacy assurance bar below Bento */}
+          <div className="mt-3 flex items-center justify-between rounded-[9px] border border-hairline bg-surface px-3.5 py-2.5 text-[11px] text-ink-muted">
+            <span>Network requests during processing</span>
+            <span className="tabular-nums font-mono font-medium text-sage">
+              0 bytes sent
+            </span>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

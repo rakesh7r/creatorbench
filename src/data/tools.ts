@@ -1,0 +1,92 @@
+import type { ToolCategory, ToolDefinition } from "@/types/workbench";
+
+export const TOOL_CATEGORIES: ToolCategory[] = [
+  { id: "media", label: "Media & Images" },
+  { id: "developer", label: "Developer Data" },
+  { id: "security", label: "Security & Privacy" },
+];
+
+export const TOOLS: ToolDefinition[] = [
+  {
+    id: "image-compress",
+    name: "Image Optimizer",
+    shortDesc: "Compress and convert PNG, JPG, or WebP locally via Canvas.",
+    category: "media",
+    icon: "image",
+    badgeBg: "#F2D5C4",
+    badgeFg: "#2B1910",
+    formats: ["PNG", "JPG", "WEBP"],
+    shortcut: "1",
+    featured: true,
+    runsCount: 14,
+  },
+  {
+    id: "exif-strip",
+    name: "Metadata Scrubber",
+    shortDesc: "Strip GPS coordinates and camera EXIF headers before sharing.",
+    category: "media",
+    icon: "shield-off",
+    badgeBg: "#D7E8D4",
+    badgeFg: "#142616",
+    formats: ["JPG", "PNG", "WEBP"],
+    shortcut: "2",
+    featured: true,
+    runsCount: 8,
+  },
+  {
+    id: "json-format",
+    name: "JSON Workbench",
+    shortDesc: "Validate, prettify, minify, and inspect nested JSON payloads.",
+    category: "developer",
+    icon: "braces",
+    badgeBg: "#EFE3B0",
+    badgeFg: "#262009",
+    formats: ["JSON"],
+    shortcut: "3",
+    featured: true,
+    runsCount: 23,
+  },
+  {
+    id: "jwt-decode",
+    name: "JWT Inspector",
+    shortDesc: "Decode token headers, claims, and expiry timestamps offline.",
+    category: "developer",
+    icon: "key-round",
+    badgeBg: "#D3DFF0",
+    badgeFg: "#111E2E",
+    formats: ["JWT", "BASE64"],
+    shortcut: "4",
+    featured: true,
+    runsCount: 11,
+  },
+  {
+    id: "password-gen",
+    name: "Entropy Keygen",
+    shortDesc: "Generate cryptographically secure keys via Web Crypto API.",
+    category: "security",
+    icon: "lock",
+    badgeBg: "#E6D4EA",
+    badgeFg: "#231229",
+    formats: ["CSPRNG"],
+    shortcut: "5",
+    featured: true,
+    runsCount: 19,
+  },
+  {
+    id: "text-diff",
+    name: "Line Diff Studio",
+    shortDesc: "Compare config files, snippets, and text blocks side by side.",
+    category: "developer",
+    icon: "git-compare",
+    badgeBg: "#F1D4DA",
+    badgeFg: "#2B1117",
+    formats: ["TXT", "CODE"],
+    shortcut: "6",
+    featured: true,
+    runsCount: 7,
+  },
+];
+
+export function getToolById(id: string): ToolDefinition | undefined {
+  return TOOLS.find((t) => t.id === id);
+}
