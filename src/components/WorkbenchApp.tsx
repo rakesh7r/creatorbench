@@ -26,6 +26,7 @@ import { RecentView, ShortcutsView } from "@/components/home/SecondaryViews";
 import { BeautifierToolView } from "@/components/tools/BeautifierToolView";
 import { SocialResizeToolView } from "@/components/tools/SocialResizeToolView";
 import { ImageToolView } from "@/components/tools/ImageToolView";
+import { BatchImageToolView } from "@/components/tools/BatchImageToolView";
 import { PaletteToolView } from "@/components/tools/PaletteToolView";
 import { ThreadToolView } from "@/components/tools/ThreadToolView";
 import { WatermarkToolView } from "@/components/tools/WatermarkToolView";
@@ -352,6 +353,13 @@ export function WorkbenchApp() {
               defaultQuality={settings.defaultImageQuality}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("image-compress")}
+            />
+          )}
+
+          {activeSection === "batch-image" && (
+            <BatchImageToolView
+              defaultQuality={settings.defaultImageQuality}
+              onRunComplete={() => incrementToolCount("batch-image")}
             />
           )}
 

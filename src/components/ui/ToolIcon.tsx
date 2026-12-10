@@ -14,6 +14,7 @@ import {
   Film,
   Frame,
   Image as ImageIcon,
+  Images,
   Layers,
   ListVideo,
   MonitorPlay,
@@ -48,6 +49,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Eraser size={size} className={className} strokeWidth={1.8} />;
     case "image":
       return <ImageIcon size={size} className={className} strokeWidth={1.8} />;
+    case "images":
+      return <Images size={size} className={className} strokeWidth={1.8} />;
     case "palette":
       return <Palette size={size} className={className} strokeWidth={1.8} />;
     case "align-left":
