@@ -27,6 +27,7 @@ import { BeautifierToolView } from "@/components/tools/BeautifierToolView";
 import { SocialResizeToolView } from "@/components/tools/SocialResizeToolView";
 import { ImageToolView } from "@/components/tools/ImageToolView";
 import { PaletteToolView } from "@/components/tools/PaletteToolView";
+import { TypeStudioToolView } from "@/components/tools/TypeStudioToolView";
 import { ThreadToolView } from "@/components/tools/ThreadToolView";
 import { WatermarkToolView } from "@/components/tools/WatermarkToolView";
 import { CarouselToolView } from "@/components/tools/CarouselToolView";
@@ -364,6 +365,10 @@ export function WorkbenchApp() {
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("palette-lab")}
             />
+          )}
+
+          {activeSection === "type-studio" && (
+            <TypeStudioToolView onRunComplete={() => incrementToolCount("type-studio")} />
           )}
 
           {activeSection === "thread-splitter" && (

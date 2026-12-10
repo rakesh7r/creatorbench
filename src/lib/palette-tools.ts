@@ -119,10 +119,10 @@ export function calculateWcagContrast(
   const l2 = relativeLuminance(bg);
   const lighter = Math.max(l1, l2);
   const darker = Math.min(l1, l2);
-  const ratio = Number(((lighter + 0.05) / (darker + 0.05)).toFixed(2));
+  const ratio = (lighter + 0.05) / (darker + 0.05);
 
   return {
-    ratio,
+    ratio: Number(ratio.toFixed(2)),
     aaNormal: ratio >= 4.5,
     aaLarge: ratio >= 3.0,
     aaaNormal: ratio >= 7.0,

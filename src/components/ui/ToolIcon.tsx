@@ -34,6 +34,7 @@ import {
   SlidersHorizontal,
   Smartphone,
   Sparkles,
+  Type,
   VolumeX,
 } from "lucide-react";
 import type { IconName } from "@/types/workbench";
