@@ -47,6 +47,7 @@ import { MediaKitToolView } from "@/components/tools/MediaKitToolView";
 import { SponsorInvoiceToolView } from "@/components/tools/SponsorInvoiceToolView";
 import { BeforeAfterToolView } from "@/components/tools/BeforeAfterToolView";
 import { OgStudioToolView } from "@/components/tools/OgStudioToolView";
+import { FaviconStudioToolView } from "@/components/tools/FaviconStudioToolView";
 import { GradientStudioToolView } from "@/components/tools/GradientStudioToolView";
 import { SilenceTrimmerToolView } from "@/components/tools/SilenceTrimmerToolView";
 import { GifMakerToolView } from "@/components/tools/GifMakerToolView";
@@ -518,6 +519,10 @@ export function WorkbenchApp() {
 
           {activeSection === "og-studio" && (
             <OgStudioToolView onRunComplete={() => incrementToolCount("og-studio")} />
+          )}
+
+          {activeSection === "favicon-studio" && (
+            <FaviconStudioToolView onRunComplete={() => incrementToolCount("favicon-studio")} />
           )}
 
           {activeSection === "bg-cutout" && (

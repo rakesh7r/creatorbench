@@ -2,6 +2,7 @@
 
 import {
   AlignLeft,
+  AppWindow,
   AudioWaveform,
   Blend,
   Briefcase,
@@ -95,6 +96,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Columns2 size={size} className={className} strokeWidth={1.8} />;
     case "share-2":
       return <Share2 size={size} className={className} strokeWidth={1.8} />;
+    case "app-window":
+      return <AppWindow size={size} className={className} strokeWidth={1.8} />;
     case "blend":
       return <Blend size={size} className={className} strokeWidth={1.8} />;
     case "volume-x":
