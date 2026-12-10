@@ -13,6 +13,7 @@ import {
   Columns2,
   Crop,
   Eraser,
+  FileStack,
   Film,
   Frame,
   Gauge,
