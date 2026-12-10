@@ -66,7 +66,7 @@ export function PasswordToolView({ onRunComplete }: PasswordToolViewProps) {
       </div>
 
       {/* Output display */}
-      <div className="overflow-hidden rounded-[12px] border border-hairline bg-surface">
+      <div className="overflow-hidden rounded-[6px] border border-hairline bg-surface">
         <div className="flex items-center justify-between border-b border-hairline px-4 py-2.5 text-[11px]">
           <span className="font-mono text-ink-muted">GENERATED KEY</span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-sage-border bg-sage-bg px-2.5 py-0.5 font-mono text-[10px] text-sage">
@@ -83,7 +83,7 @@ export function PasswordToolView({ onRunComplete }: PasswordToolViewProps) {
             <button
               type="button"
               onClick={() => regenerate(options, true)}
-              className="inline-flex items-center gap-1.5 rounded-[7px] border border-hairline bg-surface px-3 py-2 text-[12px] font-medium text-ink transition-colors hover:border-hairline-strong hover:bg-surface-hover"
+              className="inline-flex items-center gap-1.5 rounded-[4px] border border-hairline bg-surface px-3 py-2 text-[12px] font-medium text-ink transition-colors hover:border-hairline-strong hover:bg-surface-hover"
             >
               <RefreshCw size={13} />
               <span>Rotate</span>
@@ -91,7 +91,7 @@ export function PasswordToolView({ onRunComplete }: PasswordToolViewProps) {
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 rounded-[7px] bg-butter px-3.5 py-2 text-[12px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover"
+              className="inline-flex items-center gap-1.5 rounded-[4px] bg-butter px-3.5 py-2 text-[12px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover"
             >
               {copied ? <Check size={13} /> : <Copy size={13} />}
               <span>{copied ? "Copied" : "Copy"}</span>
@@ -101,7 +101,7 @@ export function PasswordToolView({ onRunComplete }: PasswordToolViewProps) {
       </div>
 
       {/* Options */}
-      <div className="rounded-[12px] border border-hairline bg-surface p-5 space-y-5">
+      <div className="rounded-[6px] border border-hairline bg-surface p-5 space-y-5">
         <div>
           <div className="mb-2 flex items-center justify-between text-[13px]">
             <span className="font-medium text-ink">Character Length</span>
@@ -117,7 +117,7 @@ export function PasswordToolView({ onRunComplete }: PasswordToolViewProps) {
             onChange={(e) =>
               setOptions({ ...options, length: Number(e.target.value) })
             }
-            className="w-full accent-[#E6D28B]"
+            className="w-full"
           />
         </div>
 
@@ -136,7 +136,7 @@ export function PasswordToolView({ onRunComplete }: PasswordToolViewProps) {
           ).map((item) => (
             <label
               key={item.key}
-              className="flex cursor-pointer items-center justify-between rounded-[8px] border border-hairline bg-canvas px-3.5 py-2.5 text-[12.5px] text-ink transition-colors hover:border-hairline-strong"
+              className="flex cursor-pointer items-center justify-between rounded-[5px] border border-hairline bg-canvas px-3.5 py-2.5 text-[12.5px] text-ink transition-colors hover:border-hairline-strong"
             >
               <span>{item.label}</span>
               <input
@@ -145,7 +145,7 @@ export function PasswordToolView({ onRunComplete }: PasswordToolViewProps) {
                 onChange={(e) =>
                   setOptions({ ...options, [item.key]: e.target.checked })
                 }
-                className="h-4 w-4 accent-[#E6D28B]"
+                className="h-4 w-4"
               />
             </label>
           ))}

@@ -27,14 +27,14 @@ export function RecentView({ recentIds, onSelectTool }: RecentViewProps) {
       </div>
 
       {recentTools.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-[12px] border border-hairline bg-surface py-14 text-center">
+        <div className="flex flex-col items-center justify-center rounded-[6px] border border-hairline bg-surface py-14 text-center">
           <Clock size={18} className="mb-2 text-ink-subtle" />
           <p className="text-[13px] text-ink-muted">
             No tools launched yet. Pick any utility from the sidebar or press ⌘K.
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[12px] border border-hairline bg-surface divide-y divide-hairline">
+        <div className="overflow-hidden rounded-[6px] border border-hairline bg-surface divide-y divide-hairline">
           {recentTools.map((tool) => (
             <button
               key={tool.id}
@@ -92,7 +92,7 @@ export function ShortcutsView({ onSelectTool }: ShortcutsViewProps) {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-[12px] border border-hairline bg-surface divide-y divide-hairline">
+      <div className="overflow-hidden rounded-[6px] border border-hairline bg-surface divide-y divide-hairline">
         {globalShortcuts.map((s) => (
           <div
             key={s.keys}
@@ -106,7 +106,7 @@ export function ShortcutsView({ onSelectTool }: ShortcutsViewProps) {
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-[12px] border border-hairline bg-surface divide-y divide-hairline">
+      <div className="overflow-hidden rounded-[6px] border border-hairline bg-surface divide-y divide-hairline">
         {TOOLS.map((tool) => (
           <button
             key={tool.id}

@@ -79,7 +79,7 @@ export function Sidebar({
           onClick={() => handleSelect("overview")}
           className="flex items-center gap-2 text-left transition-opacity hover:opacity-85"
         >
-          <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-butter text-butter-ink">
+          <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-butter text-butter-ink">
             <Sparkles size={13} strokeWidth={2.2} />
           </span>
           <span className="text-[14px] font-semibold tracking-display text-ink">
@@ -105,7 +105,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={onOpenCommand}
-          className="flex w-full items-center justify-between rounded-[7px] border border-hairline bg-surface px-2.5 py-1.5 text-[12px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
+          className="flex w-full items-center justify-between rounded-[5px] border border-hairline bg-surface px-2.5 py-1.5 text-[12px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
         >
           <span className="flex items-center gap-2">
             <Search size={13} strokeWidth={1.8} />
@@ -126,7 +126,7 @@ export function Sidebar({
               key={item.id}
               type="button"
               onClick={() => handleSelect(item.id)}
-              className={`flex w-full items-center justify-between rounded-[7px] px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+              className={`flex w-full items-center justify-between rounded-[5px] px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
                 isActive
                   ? "bg-pill-bg text-pill-ink"
                   : "text-ink-muted hover:bg-surface-hover hover:text-ink"
@@ -174,7 +174,7 @@ export function Sidebar({
                       key={tool.id}
                       type="button"
                       onClick={() => handleSelect(tool.id)}
-                      className={`group flex w-full items-center justify-between rounded-[7px] px-2 py-1.5 text-left text-[13px] transition-colors ${
+                      className={`group flex w-full items-center justify-between rounded-[5px] px-2 py-1.5 text-left text-[13px] transition-colors ${
                         isActive
                           ? "bg-surface-active text-ink font-medium"
                           : "text-ink-muted hover:bg-surface-hover hover:text-ink"
@@ -209,7 +209,7 @@ export function Sidebar({
             onQuickDrop();
             onCloseMobile();
           }}
-          className="flex w-full items-center justify-center gap-1.5 rounded-[7px] bg-butter px-3 py-2 text-[13px] font-medium text-butter-ink transition-colors hover:bg-butter-hover active:scale-[0.99]"
+          className="flex w-full items-center justify-center gap-1.5 rounded-[5px] bg-butter px-3 py-2 text-[13px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover active:scale-[0.99]"
         >
           <Plus size={14} strokeWidth={2.2} />
           <span>{strings.sidebarCta}</span>

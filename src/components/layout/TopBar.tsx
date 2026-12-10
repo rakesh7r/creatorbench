@@ -63,7 +63,7 @@ export function TopBar({
           type="button"
           onClick={onOpenMobileSidebar}
           aria-label="Open navigation"
-          className="rounded-[6px] border border-hairline p-1.5 text-ink-muted hover:bg-surface-hover hover:text-ink lg:hidden"
+          className="rounded-[4px] border border-hairline p-1.5 text-ink-muted hover:bg-surface-hover hover:text-ink lg:hidden"
         >
           <Menu size={14} />
         </button>
@@ -94,7 +94,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenCommand}
-          className="ml-2 hidden items-center gap-1.5 rounded-[6px] border border-hairline bg-surface px-2 py-1 text-[11px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink md:inline-flex"
+          className="ml-2 hidden items-center gap-1.5 rounded-[4px] border border-hairline bg-surface px-2 py-1 text-[11px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink md:inline-flex"
         >
           <span>Quick jump</span>
           <kbd className="kbd-chip rounded px-1 py-0.5 text-[10px] leading-none">
@@ -106,7 +106,7 @@ export function TopBar({
       {/* Right: Language selector, Sage-green status pill, Theme toggle, Settings */}
       <div className="flex items-center gap-2">
         {/* Language selector */}
-        <div className="relative flex items-center rounded-[6px] border border-hairline bg-surface px-2 py-1 text-[11px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink">
+        <div className="relative flex items-center rounded-[4px] border border-hairline bg-surface px-2 py-1 text-[11px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink">
           <Globe size={12} className="mr-1.5 shrink-0 text-ink-subtle" />
           <select
             aria-label="Select language"
@@ -127,7 +127,7 @@ export function TopBar({
         </div>
 
         {/* Sage-green status pill with dot */}
-        <div className="hidden items-center gap-1.5 rounded-full border border-sage-border bg-sage-bg px-2.5 py-1 text-[11px] font-medium text-sage sm:inline-flex">
+        <div className="hidden items-center gap-1.5 rounded-[4px] border border-sage-border bg-sage-bg px-2.5 py-1 text-[11px] font-medium text-sage sm:inline-flex">
           <span className="h-1.5 w-1.5 rounded-full bg-sage" />
           <span>{strings.statusPill}</span>
         </div>
@@ -140,7 +140,7 @@ export function TopBar({
             theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
           }
           title={theme === "dark" ? "Warm Light" : "Warm Dark"}
-          className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-hairline bg-surface text-ink-muted transition-colors hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
+          className="flex h-7 w-7 items-center justify-center rounded-[4px] border border-hairline bg-surface text-ink-muted transition-colors hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
         >
           {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
         </button>
@@ -151,7 +151,7 @@ export function TopBar({
           onClick={onOpenSettings}
           aria-label="Open settings"
           title="Settings"
-          className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-hairline bg-surface text-ink-muted transition-colors hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
+          className="flex h-7 w-7 items-center justify-center rounded-[4px] border border-hairline bg-surface text-ink-muted transition-colors hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
         >
           <Settings size={13} />
         </button>

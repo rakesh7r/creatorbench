@@ -46,7 +46,7 @@ export function PastelBadge({
   fg,
   size = "sm",
 }: PastelBadgeProps) {
-  const dims = size === "sm" ? "h-5 w-5 rounded-[5px]" : "h-7 w-7 rounded-[7px]";
+  const dims = size === "sm" ? "h-5 w-5 rounded-[4px]" : "h-7 w-7 rounded-[5px]";
   const iconSize = size === "sm" ? 12 : 14;
 
   return (

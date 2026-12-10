@@ -70,7 +70,7 @@ export function JwtToolView({
       </div>
 
       {/* Token Input */}
-      <div className="overflow-hidden rounded-[10px] border border-hairline bg-surface">
+      <div className="overflow-hidden rounded-[6px] border border-hairline bg-surface">
         <div className="flex items-center justify-between border-b border-hairline px-3.5 py-2 text-[11px] text-ink-muted">
           <span className="font-mono">ENCODED TOKEN</span>
           <button
@@ -91,13 +91,13 @@ export function JwtToolView({
       </div>
 
       {!decoded.ok ? (
-        <div className="rounded-[10px] border border-hairline bg-surface px-4 py-6 text-[13px] text-ink-muted">
+        <div className="rounded-[6px] border border-hairline bg-surface px-4 py-6 text-[13px] text-ink-muted">
           {decoded.error}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Header */}
-          <div className="overflow-hidden rounded-[10px] border border-hairline bg-surface">
+          <div className="overflow-hidden rounded-[6px] border border-hairline bg-surface">
             <div className="flex items-center justify-between border-b border-hairline px-3.5 py-2 text-[11px]">
               <span className="font-mono text-ink-muted">HEADER</span>
               <button
@@ -119,7 +119,7 @@ export function JwtToolView({
           </div>
 
           {/* Payload */}
-          <div className="overflow-hidden rounded-[10px] border border-hairline bg-surface">
+          <div className="overflow-hidden rounded-[6px] border border-hairline bg-surface">
             <div className="flex items-center justify-between border-b border-hairline px-3.5 py-2 text-[11px]">
               <span className="font-mono text-ink-muted">PAYLOAD CLAIMS</span>
               <button

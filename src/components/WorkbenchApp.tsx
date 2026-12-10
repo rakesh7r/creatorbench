@@ -338,7 +338,7 @@ export function WorkbenchApp() {
 
       {/* Flat micro-interaction toast */}
       {toast && (
-        <div className="fixed right-5 bottom-5 z-50 flex items-center gap-2 rounded-[8px] border border-hairline-strong bg-surface px-3.5 py-2 text-[12px] text-ink">
+        <div className="fixed right-5 bottom-5 z-50 flex items-center gap-2 rounded-[5px] border border-hairline-strong bg-surface px-3.5 py-2 text-[12px] text-ink">
           <span className="h-1.5 w-1.5 rounded-full bg-sage" />
           <span>{toast}</span>
         </div>

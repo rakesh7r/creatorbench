@@ -71,7 +71,7 @@ export function DiffToolView({ incomingPayload }: DiffToolViewProps) {
 
       {/* Inputs */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="overflow-hidden rounded-[10px] border border-hairline bg-surface">
+        <div className="overflow-hidden rounded-[6px] border border-hairline bg-surface">
           <div className="border-b border-hairline px-3.5 py-2 font-mono text-[11px] text-ink-muted">
             ORIGINAL
           </div>
@@ -83,7 +83,7 @@ export function DiffToolView({ incomingPayload }: DiffToolViewProps) {
           />
         </div>
 
-        <div className="overflow-hidden rounded-[10px] border border-hairline bg-surface">
+        <div className="overflow-hidden rounded-[6px] border border-hairline bg-surface">
           <div className="border-b border-hairline px-3.5 py-2 font-mono text-[11px] text-ink-muted">
             MODIFIED
           </div>
@@ -97,7 +97,7 @@ export function DiffToolView({ incomingPayload }: DiffToolViewProps) {
       </div>
 
       {/* Unified Diff Output */}
-      <div className="overflow-hidden rounded-[10px] border border-hairline bg-surface">
+      <div className="overflow-hidden rounded-[6px] border border-hairline bg-surface">
         <div className="border-b border-hairline px-3.5 py-2 font-mono text-[11px] text-ink-muted">
           UNIFIED DIFF
         </div>
@@ -105,7 +105,7 @@ export function DiffToolView({ incomingPayload }: DiffToolViewProps) {
           {diff.map((line, idx) => {
             const rowStyle =
               line.type === "added"
-                ? "bg-[#A8D5BA]/10 text-sage"
+                ? "bg-sage-bg text-sage"
                 : line.type === "removed"
                   ? "bg-red-500/10 text-red-300"
                   : "text-ink-muted";

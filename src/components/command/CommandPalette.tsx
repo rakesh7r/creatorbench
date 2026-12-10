@@ -131,7 +131,7 @@ export function CommandPalette({
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="relative z-10 w-full max-w-[540px] overflow-hidden rounded-[12px] border border-hairline-strong bg-surface"
+        className="relative z-10 w-full max-w-[540px] overflow-hidden rounded-[6px] border border-hairline-strong bg-surface"
       >
         <div className="flex items-center gap-2.5 border-b border-hairline px-3.5 py-3">
           <Search size={15} className="shrink-0 text-ink-muted" />
@@ -163,7 +163,7 @@ export function CommandPalette({
                   type="button"
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={item.action}
-                  className={`flex w-full items-center justify-between rounded-[7px] px-2.5 py-2 text-left transition-colors ${
+                  className={`flex w-full items-center justify-between rounded-[4px] px-2.5 py-2 text-left transition-colors ${
                     active ? "bg-surface-active text-ink" : "text-ink-muted"
                   }`}
                 >

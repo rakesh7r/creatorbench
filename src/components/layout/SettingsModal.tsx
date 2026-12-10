@@ -25,7 +25,7 @@ export function SettingsModal({
         role="dialog"
         aria-modal="true"
         aria-label="Workbench Settings"
-        className="relative z-10 w-full max-w-[440px] overflow-hidden rounded-[12px] border border-hairline-strong bg-surface"
+        className="relative z-10 w-full max-w-[440px] overflow-hidden rounded-[6px] border border-hairline-strong bg-surface"
       >
         <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
           <div>
@@ -62,7 +62,7 @@ export function SettingsModal({
               onChange={(e) =>
                 onUpdate({ ...settings, autoDetectPaste: e.target.checked })
               }
-              className="h-4 w-4 accent-[#E6D28B]"
+              className="h-4 w-4"
             />
           </label>
 
@@ -84,7 +84,7 @@ export function SettingsModal({
                   stripExifByDefault: e.target.checked,
                 })
               }
-              className="h-4 w-4 accent-[#E6D28B]"
+              className="h-4 w-4"
             />
           </label>
 
@@ -109,7 +109,7 @@ export function SettingsModal({
                   defaultImageQuality: Number(e.target.value),
                 })
               }
-              className="w-full accent-[#E6D28B]"
+              className="w-full"
             />
           </div>
         </div>
@@ -119,7 +119,7 @@ export function SettingsModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-[6px] bg-butter px-3 py-1 font-medium text-butter-ink hover:bg-butter-hover"
+            className="rounded-[4px] bg-butter px-3 py-1 font-medium text-butter-ink hover:bg-butter-hover"
           >
             Done
           </button>

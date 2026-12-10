@@ -63,7 +63,7 @@ export function JsonToolView({
           <button
             type="button"
             onClick={() => setIndent(2)}
-            className={`inline-flex items-center gap-1.5 rounded-[7px] border px-3 py-1.5 text-[12px] font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-[12px] font-medium transition-colors ${
               indent === 2
                 ? "border-butter bg-butter text-butter-ink"
                 : "border-hairline bg-surface text-ink-muted hover:text-ink"
@@ -75,7 +75,7 @@ export function JsonToolView({
           <button
             type="button"
             onClick={() => setIndent(4)}
-            className={`rounded-[7px] border px-3 py-1.5 text-[12px] font-medium transition-colors ${
+            className={`rounded-[4px] border px-3 py-1.5 text-[12px] font-medium transition-colors ${
               indent === 4
                 ? "border-butter bg-butter text-butter-ink"
                 : "border-hairline bg-surface text-ink-muted hover:text-ink"
@@ -86,7 +86,7 @@ export function JsonToolView({
           <button
             type="button"
             onClick={() => setIndent("minify")}
-            className={`inline-flex items-center gap-1.5 rounded-[7px] border px-3 py-1.5 text-[12px] font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-[12px] font-medium transition-colors ${
               indent === "minify"
                 ? "border-butter bg-butter text-butter-ink"
                 : "border-hairline bg-surface text-ink-muted hover:text-ink"
@@ -98,7 +98,7 @@ export function JsonToolView({
           <button
             type="button"
             onClick={() => setInput("")}
-            className="inline-flex items-center gap-1 rounded-[7px] border border-hairline bg-surface px-2.5 py-1.5 text-[12px] text-ink-muted hover:text-ink"
+            className="inline-flex items-center gap-1 rounded-[4px] border border-hairline bg-surface px-2.5 py-1.5 text-[12px] text-ink-muted hover:text-ink"
           >
             <Trash2 size={12} />
             <span>Clear</span>
@@ -108,7 +108,7 @@ export function JsonToolView({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Raw Input */}
-        <div className="flex flex-col overflow-hidden rounded-[10px] border border-hairline bg-surface">
+        <div className="flex flex-col overflow-hidden rounded-[6px] border border-hairline bg-surface">
           <div className="flex items-center justify-between border-b border-hairline px-3.5 py-2 text-[11px] text-ink-muted">
             <span className="font-mono">INPUT</span>
             <span className="tabular-nums font-mono">
@@ -125,7 +125,7 @@ export function JsonToolView({
         </div>
 
         {/* Formatted Output */}
-        <div className="flex flex-col overflow-hidden rounded-[10px] border border-hairline bg-surface">
+        <div className="flex flex-col overflow-hidden rounded-[6px] border border-hairline bg-surface">
           <div className="flex items-center justify-between border-b border-hairline px-3.5 py-2 text-[11px]">
             <div className="flex items-center gap-2">
               <span className="font-mono text-ink-muted">OUTPUT</span>

@@ -125,7 +125,7 @@ export function ImageToolView({
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="inline-flex items-center gap-2 rounded-[7px] border border-hairline bg-surface px-3.5 py-2 text-[12px] font-medium text-ink transition-colors hover:border-hairline-strong hover:bg-surface-hover"
+          className="inline-flex items-center gap-2 rounded-[5px] border border-hairline bg-surface px-3.5 py-2 text-[12px] font-medium text-ink transition-colors hover:border-hairline-strong hover:bg-surface-hover"
         >
           <Upload size={13} />
           <span>{file ? "Choose another image" : "Select image"}</span>
@@ -151,9 +151,9 @@ export function ImageToolView({
             if (dropped && dropped.type.startsWith("image/")) setFile(dropped);
           }}
           onClick={() => inputRef.current?.click()}
-          className="flex cursor-pointer flex-col items-center justify-center rounded-[12px] border border-dashed border-hairline-strong bg-surface px-6 py-16 text-center transition-colors hover:bg-surface-hover"
+          className="flex cursor-pointer flex-col items-center justify-center rounded-[6px] border border-dashed border-hairline-strong bg-surface bg-dot-grid px-6 py-16 text-center transition-colors hover:border-butter/60 hover:bg-surface-elevated"
         >
-          <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-[9px] border border-hairline bg-canvas text-butter">
+          <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-[5px] border border-hairline bg-canvas text-butter">
             <Upload size={18} />
           </span>
           <div className="text-[14px] font-semibold text-ink">
@@ -169,7 +169,7 @@ export function ImageToolView({
           {/* Controls & Stats */}
           <div className="space-y-4 lg:col-span-5">
             {mode === "compress" && (
-              <div className="space-y-4 rounded-[10px] border border-hairline bg-surface p-4">
+              <div className="space-y-4 rounded-[6px] border border-hairline bg-surface p-4">
                 <div>
                   <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.06em] text-ink-subtle">
                     Output Format
@@ -186,7 +186,7 @@ export function ImageToolView({
                         key={opt.id}
                         type="button"
                         onClick={() => setFormat(opt.id)}
-                        className={`rounded-[6px] border px-2.5 py-1.5 font-mono text-[12px] transition-colors ${
+                        className={`rounded-[4px] border px-2.5 py-1.5 font-mono text-[12px] transition-colors ${
                           format === opt.id
                             ? "border-butter bg-butter font-semibold text-butter-ink"
                             : "border-hairline bg-canvas text-ink-muted hover:text-ink"
@@ -213,7 +213,7 @@ export function ImageToolView({
                       step={0.05}
                       value={quality}
                       onChange={(e) => setQuality(Number(e.target.value))}
-                      className="w-full accent-[#E6D28B]"
+                      className="w-full"
                     />
                   </div>
                 )}
@@ -237,7 +237,7 @@ export function ImageToolView({
 
             {/* Metadata & Savings Summary */}
             {metadata && result && (
-              <div className="divide-y divide-hairline rounded-[10px] border border-hairline bg-surface text-[12px]">
+              <div className="divide-y divide-hairline rounded-[6px] border border-hairline bg-surface text-[12px]">
                 <div className="flex items-center justify-between px-4 py-2.5">
                   <span className="text-ink-muted">Dimensions</span>
                   <span className="tabular-nums font-mono text-ink">
@@ -288,7 +288,7 @@ export function ImageToolView({
               type="button"
               disabled={!result || processing}
               onClick={handleDownload}
-              className="flex w-full items-center justify-center gap-2 rounded-[8px] bg-butter px-4 py-2.5 text-[13px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-[5px] bg-butter px-4 py-2.5 text-[13px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover disabled:opacity-50"
             >
               {processing ? (
                 <RefreshCw size={14} className="animate-spin" />
@@ -304,7 +304,7 @@ export function ImageToolView({
           </div>
 
           {/* Preview Canvas */}
-          <div className="flex flex-col overflow-hidden rounded-[10px] border border-hairline bg-surface lg:col-span-7">
+          <div className="flex flex-col overflow-hidden rounded-[6px] border border-hairline bg-surface lg:col-span-7">
             <div className="flex items-center justify-between border-b border-hairline px-4 py-2 text-[11px] text-ink-muted">
               <span className="truncate font-mono">{file.name}</span>
               <span className="font-mono text-sage">Local preview</span>
