@@ -77,7 +77,7 @@ interface ShortcutsViewProps {
 export function ShortcutsView({ onSelectTool }: ShortcutsViewProps) {
   const globalShortcuts = [
     { keys: "⌘ K", desc: "Open Command Palette" },
-    { keys: "⌘ V", desc: "Auto-detect & route pasted image, JSON, or JWT" },
+    { keys: "⌘ V", desc: "Auto-route pasted screenshot or thread draft" },
     { keys: "ESC", desc: "Close active modal or command palette" },
   ];
 

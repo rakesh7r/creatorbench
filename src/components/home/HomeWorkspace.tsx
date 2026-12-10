@@ -12,17 +12,17 @@ interface HomeWorkspaceProps {
   onSelectTool: (id: ToolId) => void;
   onOpenCommand: () => void;
   onDropFile: (file: File) => void;
-  onPasteSample: (kind: "json" | "jwt") => void;
+  onTryCreatorSample: (kind: "thread" | "palette") => void;
 }
 
-const FORMAT_TAGS = ["PNG", "JPG", "WEBP", "JSON", "JWT", "TXT"];
+const FORMAT_TAGS = ["PNG", "JPG", "WEBP", "16:9", "9:16", "TXT"];
 
 export function HomeWorkspace({
   strings,
   onSelectTool,
   onOpenCommand,
   onDropFile,
-  onPasteSample,
+  onTryCreatorSample,
 }: HomeWorkspaceProps) {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -90,7 +90,7 @@ export function HomeWorkspace({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={() => onSelectTool("image-compress")}
+              onClick={() => onSelectTool("beautifier")}
               className="inline-flex items-center gap-2 rounded-[5px] bg-butter px-4 py-2.5 text-[13px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover active:scale-[0.99]"
             >
               <span>{strings.ctaPrimary}</span>
@@ -132,7 +132,7 @@ export function HomeWorkspace({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*,.json,.txt"
+              accept="image/*,.txt,.md"
               onChange={handleFileChange}
               className="hidden"
             />
@@ -178,20 +178,20 @@ export function HomeWorkspace({
                   className="flex items-center gap-2 text-[11px]"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <span className="text-ink-subtle">Try sample:</span>
+                  <span className="text-ink-subtle">Quick try:</span>
                   <button
                     type="button"
-                    onClick={() => onPasteSample("json")}
+                    onClick={() => onTryCreatorSample("thread")}
                     className="rounded border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
                   >
-                    JSON
+                    Thread Draft
                   </button>
                   <button
                     type="button"
-                    onClick={() => onPasteSample("jwt")}
+                    onClick={() => onTryCreatorSample("palette")}
                     className="rounded border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
                   >
-                    JWT
+                    Contrast Lab
                   </button>
                 </div>
               </div>

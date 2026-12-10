@@ -53,7 +53,7 @@ export function SettingsModal({
                 Auto-route ⌘V clipboard paste
               </div>
               <div className="text-[11px] text-ink-muted">
-                Detect pasted JSON, JWTs, or images on the home screen.
+                Detect pasted screenshots or thread drafts on the Studio screen.
               </div>
             </div>
             <input

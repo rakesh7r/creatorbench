@@ -12,12 +12,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const appName = process.env.NEXT_PUBLIC_APP_NAME || "LocalKit";
+const appName = process.env.NEXT_PUBLIC_APP_NAME || "CreatorKit";
 
 export const metadata: Metadata = {
-  title: `${appName} — Local-First Browser Utility Workbench`,
+  title: `${appName} — Local-First Creator Studio`,
   description:
-    "Fast, zero-upload browser utilities for images, JSON, JWTs, passwords, and text diffs. Everything runs locally on your device.",
+    "Zero-upload, watermark-free browser tools for creators: screenshot beautifier, social crop & resize, image optimizer, palette contrast lab, thread splitter, and EXIF guard.",
 };
 
 export default function RootLayout({

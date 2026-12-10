@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  Braces,
-  GitCompare,
+  AlignLeft,
+  Crop,
+  Frame,
   Image as ImageIcon,
-  KeyRound,
-  Lock,
-  ShieldOff,
+  Palette,
+  ShieldCheck,
 } from "lucide-react";
 import type { IconName } from "@/types/workbench";
 
@@ -18,18 +18,18 @@ interface ToolIconProps {
 
 export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
   switch (name) {
+    case "frame":
+      return <Frame size={size} className={className} strokeWidth={1.8} />;
+    case "crop":
+      return <Crop size={size} className={className} strokeWidth={1.8} />;
     case "image":
       return <ImageIcon size={size} className={className} strokeWidth={1.8} />;
-    case "shield-off":
-      return <ShieldOff size={size} className={className} strokeWidth={1.8} />;
-    case "braces":
-      return <Braces size={size} className={className} strokeWidth={1.8} />;
-    case "key-round":
-      return <KeyRound size={size} className={className} strokeWidth={1.8} />;
-    case "lock":
-      return <Lock size={size} className={className} strokeWidth={1.8} />;
-    case "git-compare":
-      return <GitCompare size={size} className={className} strokeWidth={1.8} />;
+    case "palette":
+      return <Palette size={size} className={className} strokeWidth={1.8} />;
+    case "align-left":
+      return <AlignLeft size={size} className={className} strokeWidth={1.8} />;
+    case "shield-check":
+      return <ShieldCheck size={size} className={className} strokeWidth={1.8} />;
   }
 }
 

@@ -1,26 +1,26 @@
 export type ToolId =
+  | "beautifier"
+  | "social-resize"
   | "image-compress"
-  | "exif-strip"
-  | "json-format"
-  | "jwt-decode"
-  | "password-gen"
-  | "text-diff";
+  | "palette-lab"
+  | "thread-splitter"
+  | "watermark-guard";
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
-export type ToolCategoryId = "media" | "developer" | "security";
+export type ToolCategoryId = "visuals" | "publishing" | "brand";
 
 export type LocaleCode = "en" | "es" | "de" | "ja";
 
 export type ThemeMode = "dark" | "light";
 
 export type IconName =
+  | "frame"
+  | "crop"
   | "image"
-  | "shield-off"
-  | "braces"
-  | "key-round"
-  | "lock"
-  | "git-compare";
+  | "palette"
+  | "align-left"
+  | "shield-check";
 
 export interface ToolDefinition {
   id: ToolId;
