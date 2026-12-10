@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, LayoutGrid, Moon, Search, Sun } from "lucide-react";
 import { TOOLS } from "@/data/tools";
 import type { NavSection, ThemeMode } from "@/types/workbench";
@@ -35,16 +35,22 @@ export function CommandPalette({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const handleClose = useCallback(() => {
+    setQuery("");
+    setSelectedIndex(0);
+    onClose();
+  }, [onClose]);
+
   const items = useMemo<PaletteItem[]>(() => {
     const toolItems: PaletteItem[] = TOOLS.map((tool) => ({
       id: tool.id,
       label: tool.name,
       hint: tool.shortDesc,
-      shortcut: `⌘${tool.shortcut}`,
+      shortcut: tool.shortcut ? `⌘${tool.shortcut}` : undefined,
       badge: { icon: tool.icon, bg: tool.badgeBg, fg: tool.badgeFg },
       action: () => {
         onSelectSection(tool.id);
-        onClose();
+        handleClose();
       },
     }));
 
@@ -56,7 +62,7 @@ export function CommandPalette({
         systemIcon: <LayoutGrid size={14} className="text-ink-muted" />,
         action: () => {
           onSelectSection("overview");
-          onClose();
+          handleClose();
         },
       },
       {
@@ -74,7 +80,7 @@ export function CommandPalette({
           ),
         action: () => {
           onToggleTheme();
-          onClose();
+          handleClose();
         },
       },
     ];
@@ -87,14 +93,12 @@ export function CommandPalette({
         item.label.toLowerCase().includes(q) ||
         item.hint.toLowerCase().includes(q)
     );
-  }, [query, theme, onSelectSection, onClose, onToggleTheme]);
+  }, [query, theme, onSelectSection, handleClose, onToggleTheme]);
 
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
-    }
+    if (!open) return;
+    const id = setTimeout(() => inputRef.current?.focus(), 10);
+    return () => clearTimeout(id);
   }, [open]);
 
   useEffect(() => {
@@ -102,7 +106,7 @@ export function CommandPalette({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        handleClose();
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
         setSelectedIndex((prev) =>
@@ -120,13 +124,13 @@ export function CommandPalette({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, items, selectedIndex, onClose]);
+  }, [open, items, selectedIndex, handleClose]);
 
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 px-4 pt-[14vh]">
-      <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
+      <div className="fixed inset-0" onClick={handleClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"

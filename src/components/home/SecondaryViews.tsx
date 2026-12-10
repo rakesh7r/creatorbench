@@ -123,9 +123,13 @@ export function ShortcutsView({ onSelectTool }: ShortcutsViewProps) {
               />
               <span>Open {tool.name}</span>
             </span>
-            <kbd className="kbd-chip rounded px-2 py-0.5 text-[11px]">
-              ⌘ {tool.shortcut}
-            </kbd>
+            {tool.shortcut ? (
+              <kbd className="kbd-chip rounded px-2 py-0.5 text-[11px]">
+                ⌘ {tool.shortcut}
+              </kbd>
+            ) : (
+              <span className="font-mono text-[10px] text-ink-subtle">⌘K</span>
+            )}
           </button>
         ))}
       </div>

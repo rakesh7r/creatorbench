@@ -138,6 +138,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "quote-studio",
+    name: "Social Quote & Testimonial Studio",
+    shortDesc: "Turn tweets, reviews & pull-quotes into studio-grade social cards.",
+    category: "publishing",
+    icon: "quote",
+    badgeBg: "#E6D5B8",
+    badgeFg: "#261B0A",
+    formats: ["PNG", "16:9", "4:5"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {
