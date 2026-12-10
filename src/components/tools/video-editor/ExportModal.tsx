@@ -45,10 +45,16 @@ const FORMATS: { value: ExportFormat; label: string }[] = [
   { value: "gif", label: "GIF" },
 ];
 
-const RESOLUTIONS: { value: ExportSettings["resolution"]; label: string }[] = [
-  { value: "1080p", label: "1080p" },
-  { value: "720p", label: "720p" },
-];
+const RESOLUTION_LABELS: Record<ExportSettings["resolution"], string> = {
+  "720p": "720p",
+  "1080p": "1080p",
+  "2k": "2K",
+  "4k": "4K",
+};
+
+const RESOLUTIONS: { value: ExportSettings["resolution"]; label: string }[] = (
+  ["720p", "1080p", "2k", "4k"] as const
+).map((value) => ({ value, label: RESOLUTION_LABELS[value] }));
 
 const FRAME_RATES: { value: ExportSettings["fps"]; label: string }[] = [
   { value: 30, label: "30" },
@@ -124,8 +130,14 @@ function formatExactSize(bytes: number): string {
 
 function phaseLabel(phase: string): string {
   switch (phase) {
+    case "initializing":
+      return "Preparing encoder";
     case "loading-ffmpeg":
       return "Loading FFmpeg";
+    case "encoding-audio":
+      return "Encoding audio";
+    case "finalizing":
+      return "Finalizing";
     case "rendering-frames":
       return "Rendering frames";
     case "encoding":
@@ -149,7 +161,8 @@ function outputSummary(settings: ExportSettings, totalDurationSec: number): stri
       : settings.quality === "compact"
         ? "Compact"
         : "Balanced";
-  return `${formatLabel} · ${settings.resolution} · ${settings.fps} fps · ${quality} · ${duration}`;
+  const resolution = RESOLUTION_LABELS[settings.resolution] ?? settings.resolution;
+  return `${formatLabel} · ${resolution} · ${settings.fps} fps · ${quality} · ${duration}`;
 }
 
 function ChoiceRow<T extends string | number>({
@@ -585,22 +598,20 @@ export function ExportModal({
             disabled={exporting}
             onChange={(format) => patch({ format })}
           />
-          <div className="grid grid-cols-2 gap-2.5">
-            <ChoiceRow
-              label="Resolution"
-              value={settings.resolution}
-              options={RESOLUTIONS}
-              disabled={exporting || gif}
-              onChange={(resolution) => patch({ resolution })}
-            />
-            <ChoiceRow
-              label="FPS"
-              value={settings.fps}
-              options={FRAME_RATES}
-              disabled={exporting || gif}
-              onChange={(fps) => patch({ fps })}
-            />
-          </div>
+          <ChoiceRow
+            label="Resolution"
+            value={settings.resolution}
+            options={RESOLUTIONS}
+            disabled={exporting || gif}
+            onChange={(resolution) => patch({ resolution })}
+          />
+          <ChoiceRow
+            label="FPS"
+            value={settings.fps}
+            options={FRAME_RATES}
+            disabled={exporting || gif}
+            onChange={(fps) => patch({ fps })}
+          />
           <ChoiceRow
             label="Quality"
             value={settings.quality}
