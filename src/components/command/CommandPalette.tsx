@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, LayoutGrid, Moon, Search, Sun } from "lucide-react";
 import { TOOLS } from "@/data/tools";
 import type { NavSection, ThemeMode } from "@/types/workbench";
@@ -122,7 +122,7 @@ function CommandPaletteDialog({
         item.label.toLowerCase().includes(q) ||
         item.hint.toLowerCase().includes(q)
     );
-  }, [query, theme, onSelectSection, onClose, onToggleTheme]);
+  }, [query, theme, onSelectSection, handleClose, onToggleTheme]);
 
   useEffect(() => {
     if (open) {
