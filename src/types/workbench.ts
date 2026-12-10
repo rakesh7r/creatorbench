@@ -8,7 +8,8 @@ export type ToolId =
   | "carousel-studio"
   | "teleprompter"
   | "thumbnail-studio"
-  | "audiogram-studio";
+  | "audiogram-studio"
+  | "media-kit";
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
@@ -28,7 +29,8 @@ export type IconName =
   | "layers"
   | "scroll-text"
   | "film"
-  | "audio-waveform";
+  | "audio-waveform"
+  | "briefcase";
 
 export interface ToolDefinition {
   id: ToolId;

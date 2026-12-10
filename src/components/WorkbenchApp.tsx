@@ -33,6 +33,7 @@ import { CarouselToolView } from "@/components/tools/CarouselToolView";
 import { TeleprompterToolView } from "@/components/tools/TeleprompterToolView";
 import { ThumbnailStudioToolView } from "@/components/tools/ThumbnailStudioToolView";
 import { AudiogramToolView } from "@/components/tools/AudiogramToolView";
+import { MediaKitToolView } from "@/components/tools/MediaKitToolView";
 
 const DEFAULT_SETTINGS: AppSettings = {
   autoDetectPaste: true,
@@ -175,7 +176,7 @@ export function WorkbenchApp() {
       }
 
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
-        const match = TOOLS.find((t) => t.shortcut === e.key);
+        const match = TOOLS.find((t) => t.shortcut && t.shortcut === e.key);
         if (match) {
           e.preventDefault();
           handleSelectSection(match.id);
@@ -374,6 +375,14 @@ export function WorkbenchApp() {
               key={incomingPayload?.timestamp ?? "audiogram-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("audiogram-studio")}
+            />
+          )}
+
+          {activeSection === "media-kit" && (
+            <MediaKitToolView
+              key={incomingPayload?.timestamp ?? "media-kit-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("media-kit")}
             />
           )}
         </main>

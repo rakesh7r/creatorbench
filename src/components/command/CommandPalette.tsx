@@ -31,6 +31,24 @@ export function CommandPalette({
   theme,
   onToggleTheme,
 }: CommandPaletteProps) {
+  if (!open) return null;
+
+  return (
+    <CommandPaletteDialog
+      onClose={onClose}
+      onSelectSection={onSelectSection}
+      theme={theme}
+      onToggleTheme={onToggleTheme}
+    />
+  );
+}
+
+function CommandPaletteDialog({
+  onClose,
+  onSelectSection,
+  theme,
+  onToggleTheme,
+}: Omit<CommandPaletteProps, "open">) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -40,7 +58,7 @@ export function CommandPalette({
       id: tool.id,
       label: tool.name,
       hint: tool.shortDesc,
-      shortcut: `⌘${tool.shortcut}`,
+      shortcut: tool.shortcut ? `⌘${tool.shortcut}` : undefined,
       badge: { icon: tool.icon, bg: tool.badgeBg, fg: tool.badgeFg },
       action: () => {
         onSelectSection(tool.id);
@@ -90,15 +108,11 @@ export function CommandPalette({
   }, [query, theme, onSelectSection, onClose, onToggleTheme]);
 
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
-    }
-  }, [open]);
+    const timer = setTimeout(() => inputRef.current?.focus(), 10);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -120,9 +134,7 @@ export function CommandPalette({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, items, selectedIndex, onClose]);
-
-  if (!open) return null;
+  }, [items, selectedIndex, onClose]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 px-4 pt-[14vh]">

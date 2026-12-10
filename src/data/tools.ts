@@ -138,6 +138,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "media-kit",
+    name: "Media Kit & Rate Card",
+    shortDesc: "Design 1-page creator media kits & sponsorship rate cards as print-ready PDFs.",
+    category: "publishing",
+    icon: "briefcase",
+    badgeBg: "#E3CDB8",
+    badgeFg: "#28180C",
+    formats: ["PDF", "A4", "PNG"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {
