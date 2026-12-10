@@ -28,6 +28,7 @@ import {
   SlidersHorizontal,
   Smartphone,
   Sparkles,
+  Type,
   VolumeX,
 } from "lucide-react";
 import type { IconName } from "@/types/workbench";
@@ -96,6 +97,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Clapperboard size={size} className={className} strokeWidth={1.8} />;
     case "list-video":
       return <ListVideo size={size} className={className} strokeWidth={1.8} />;
+    case "type":
+      return <Type size={size} className={className} strokeWidth={1.8} />;
   }
 }
 
