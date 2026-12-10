@@ -138,6 +138,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "caption-burner",
+    name: "Caption & Subtitle Burner",
+    shortDesc: "Edit SRT/VTT cues and burn Hormozi-style captions into local videos.",
+    category: "video-audio",
+    icon: "captions",
+    badgeBg: "#E6D2B8",
+    badgeFg: "#291A09",
+    formats: ["SRT", "VTT", "WEBM"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {

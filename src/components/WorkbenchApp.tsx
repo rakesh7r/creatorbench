@@ -33,6 +33,7 @@ import { CarouselToolView } from "@/components/tools/CarouselToolView";
 import { TeleprompterToolView } from "@/components/tools/TeleprompterToolView";
 import { ThumbnailStudioToolView } from "@/components/tools/ThumbnailStudioToolView";
 import { AudiogramToolView } from "@/components/tools/AudiogramToolView";
+import { CaptionBurnerToolView } from "@/components/tools/CaptionBurnerToolView";
 
 const DEFAULT_SETTINGS: AppSettings = {
   autoDetectPaste: true,
@@ -134,6 +135,21 @@ export function WorkbenchApp() {
         return;
       }
 
+      const lowerName = file.name.toLowerCase();
+      if (lowerName.endsWith(".srt") || lowerName.endsWith(".vtt")) {
+        file.text().then((text) => {
+          setIncomingPayload({
+            kind: "text",
+            text,
+            source: "drop",
+            timestamp: Date.now(),
+          });
+          handleSelectSection("caption-burner");
+          showToast(`Loaded ${file.name} in Caption & Subtitle Burner`);
+        });
+        return;
+      }
+
       file.text().then((text) => {
         setIncomingPayload({
           kind: "text",
@@ -175,7 +191,7 @@ export function WorkbenchApp() {
       }
 
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
-        const match = TOOLS.find((t) => t.shortcut === e.key);
+        const match = TOOLS.find((t) => Boolean(t.shortcut) && t.shortcut === e.key);
         if (match) {
           e.preventDefault();
           handleSelectSection(match.id);
@@ -374,6 +390,14 @@ export function WorkbenchApp() {
               key={incomingPayload?.timestamp ?? "audiogram-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("audiogram-studio")}
+            />
+          )}
+
+          {activeSection === "caption-burner" && (
+            <CaptionBurnerToolView
+              key={incomingPayload?.timestamp ?? "caption-burner-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("caption-burner")}
             />
           )}
         </main>
