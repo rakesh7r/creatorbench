@@ -13,6 +13,7 @@ import {
   QrCode,
   ScrollText,
   ShieldCheck,
+  Smartphone,
 } from "lucide-react";
 import type { IconName } from "@/types/workbench";
 

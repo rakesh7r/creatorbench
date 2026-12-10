@@ -24,8 +24,12 @@ interface PaletteItem {
   action: () => void;
 }
 
-export function CommandPalette({
-  open,
+export function CommandPalette(props: CommandPaletteProps) {
+  if (!props.open) return null;
+  return <CommandPaletteDialog {...props} />;
+}
+
+function CommandPaletteDialog({
   onClose,
   onSelectSection,
   theme,
@@ -109,7 +113,6 @@ export function CommandPalette({
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -133,9 +136,7 @@ export function CommandPalette({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, items, selectedIndex, onClose]);
-
-  if (!open) return null;
+  }, [items, selectedIndex, onClose]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 px-4 pt-[14vh]">
