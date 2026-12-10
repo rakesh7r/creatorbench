@@ -43,9 +43,12 @@ const FRAME_PATTERN = "frame_%05d.jpg";
 const MAX_FRAMES = 100_000;
 
 export type FfmpegExportPhase =
+  | "initializing"
   | "loading-ffmpeg"
   | "rendering-frames"
   | "encoding"
+  | "encoding-audio"
+  | "finalizing"
   | "done";
 
 export interface FfmpegExportProgress {
@@ -219,13 +222,13 @@ export async function loadFfmpegSingleThread(
   return loadPromise;
 }
 
-function throwIfAborted(signal?: AbortSignal): void {
+export function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
     throw new DOMException("Export cancelled", "AbortError");
   }
 }
 
-function isAbortError(error: unknown): boolean {
+export function isAbortError(error: unknown): boolean {
   return (
     (error instanceof DOMException && error.name === "AbortError") ||
     (error instanceof Error && error.name === "AbortError")
@@ -237,10 +240,31 @@ function evenDimension(value: number): number {
   return rounded - (rounded % 2);
 }
 
-function outputPixelSize(
+/** Long × short edge in pixels for each landscape export resolution. */
+const RESOLUTION_EDGES: Record<
+  ExportSettings["resolution"],
+  { longEdge: number; shortEdge: number }
+> = {
+  "720p": { longEdge: 1280, shortEdge: 720 },
+  "1080p": { longEdge: 1920, shortEdge: 1080 },
+  "2k": { longEdge: 2560, shortEdge: 1440 },
+  "4k": { longEdge: 3840, shortEdge: 2160 },
+};
+
+export interface OutputPixelSize {
+  width: number;
+  height: number;
+  captureFps: number;
+}
+
+/**
+ * Output canvas size and capture frame rate for an export.
+ * Shared by the FFmpeg.wasm and WebCodecs pipelines so both produce identical dimensions.
+ */
+export function outputPixelSize(
   aspect: EditorAspectRatio,
   settings: ExportSettings,
-): { width: number; height: number; captureFps: number } {
+): OutputPixelSize {
   if (settings.format === "gif") {
     const heightRatio =
       aspect === "16:9" ? 9 / 16 : aspect === "9:16" ? 16 / 9 : 1;
@@ -250,8 +274,8 @@ function outputPixelSize(
       captureFps: GIF_CAPTURE_FPS,
     };
   }
-  const shortEdge = settings.resolution === "1080p" ? 1080 : 720;
-  const longEdge = settings.resolution === "1080p" ? 1920 : 1280;
+  const { longEdge, shortEdge } =
+    RESOLUTION_EDGES[settings.resolution] ?? RESOLUTION_EDGES["1080p"];
   const captureFps = settings.fps;
   if (aspect === "16:9") {
     return { width: longEdge, height: shortEdge, captureFps };
@@ -262,12 +286,12 @@ function outputPixelSize(
   return { width: shortEdge, height: shortEdge, captureFps };
 }
 
-function exportFilename(format: ExportFormat): string {
+export function exportFilename(format: ExportFormat): string {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
   return `creatorkit-${stamp}.${format}`;
 }
 
-function mimeType(format: ExportFormat): string {
+export function mimeType(format: ExportFormat): string {
   if (format === "mp4") return "video/mp4";
   if (format === "webm") return "video/webm";
   return "image/gif";

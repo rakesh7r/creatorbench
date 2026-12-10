@@ -29,7 +29,7 @@ import { MusicPanel } from "@/components/tools/video-editor/MusicPanel";
 import { RecorderPanel } from "@/components/tools/video-editor/RecorderPanel";
 import { SubtitlePanel } from "@/components/tools/video-editor/SubtitlePanel";
 import { TimelineBar } from "@/components/tools/video-editor/TimelineBar";
-import { exportWithFfmpeg } from "@/lib/video-editor/ffmpeg-export";
+import { exportVideo } from "@/lib/video-editor/webcodecs-export";
 import { mixProjectAudioToWav } from "@/lib/video-editor/music-mixer";
 import {
   renderEditorStageFrame,
@@ -1716,7 +1716,7 @@ export function ScreenStudioToolView({
             ? subtitleStyle
             : { ...subtitleStyle, enabled: false };
 
-        const exported = await exportWithFfmpeg({
+        const exported = await exportVideo({
           settings: exportSettings,
           aspect,
           totalDurationSec: totalDuration,
