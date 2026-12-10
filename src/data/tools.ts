@@ -138,6 +138,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "annotator-studio",
+    name: "Screenshot Annotator & Redactor",
+    shortDesc: "Pixelate secrets, blur PII, and add crisp arrows, callouts & step badges.",
+    category: "brand",
+    icon: "pen-tool",
+    badgeBg: "#E6C7B2",
+    badgeFg: "#28150B",
+    formats: ["PNG", "REDACT", "CALLOUT"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {

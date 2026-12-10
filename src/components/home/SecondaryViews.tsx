@@ -107,7 +107,7 @@ export function ShortcutsView({ onSelectTool }: ShortcutsViewProps) {
       </div>
 
       <div className="overflow-hidden rounded-[6px] border border-hairline bg-surface divide-y divide-hairline">
-        {TOOLS.map((tool) => (
+        {TOOLS.filter((tool) => tool.shortcut).map((tool) => (
           <button
             key={tool.id}
             type="button"

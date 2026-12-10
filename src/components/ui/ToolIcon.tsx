@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Layers,
   Palette,
+  PenTool,
   ScrollText,
   ShieldCheck,
 } from "lucide-react";
@@ -42,6 +43,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Film size={size} className={className} strokeWidth={1.8} />;
     case "audio-waveform":
       return <AudioWaveform size={size} className={className} strokeWidth={1.8} />;
+    case "pen-tool":
+      return <PenTool size={size} className={className} strokeWidth={1.8} />;
   }
 }
 
