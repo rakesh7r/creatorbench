@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Crop, Download, ImagePlus, RefreshCw, Upload, X } from "lucide-react";
+import {
+  Crop,
+  Download,
+  ImagePlus,
+  Move,
+  RefreshCw,
+  RotateCcw,
+  Upload,
+  X,
+  ZoomIn,
+} from "lucide-react";
 import {
   renderSocialResize,
   SOCIAL_PRESETS,
@@ -25,6 +35,12 @@ export function SocialResizeToolView({
       ? incomingPayload.file
       : null
   );
+  const [sourceUrl, setSourceUrl] = useState<string | null>(null);
+  const [sourceDims, setSourceDims] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+
   const [preset, setPreset] = useState<SocialPreset>(SOCIAL_PRESETS[0]);
   const [useCustomSize, setUseCustomSize] = useState(false);
   const [customWidth, setCustomWidth] = useState(1200);
@@ -33,6 +49,8 @@ export function SocialResizeToolView({
   const [fitMode, setFitMode] = useState<"cover" | "contain">("cover");
   const [focalX, setFocalX] = useState(50);
   const [focalY, setFocalY] = useState(50);
+  const [zoom, setZoom] = useState(1);
+  const [isDraggingCrop, setIsDraggingCrop] = useState(false);
 
   const [backdropMode, setBackdropMode] =
     useState<SocialBackdropMode>("blur-self");
@@ -53,46 +71,80 @@ export function SocialResizeToolView({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const dragStartRef = useRef<{
+    clientX: number;
+    clientY: number;
+    focalX: number;
+    focalY: number;
+    stageW: number;
+    stageH: number;
+  } | null>(null);
 
   const targetW = useCustomSize ? Math.max(64, customWidth) : preset.width;
   const targetH = useCustomSize ? Math.max(64, customHeight) : preset.height;
 
+  // Load source preview URL & natural dimensions for instant 60fps interactive crop
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    let cancelled = false;
+
+    const img = new Image();
+    img.onload = () => {
+      if (cancelled) return;
+      setSourceUrl(url);
+      setSourceDims({ width: img.naturalWidth, height: img.naturalHeight });
+    };
+    img.src = url;
+
+    return () => {
+      cancelled = true;
+      URL.revokeObjectURL(url);
+    };
+  }, [file]);
+
+  // Render full-resolution export canvas (debounced slightly while dragging/zooming)
   useEffect(() => {
     if (!file) return;
 
     let cancelled = false;
     let urlToRevoke: string | null = null;
 
-    async function run() {
-      if (!file) return;
-      setRendering(true);
-      try {
-        const res = await renderSocialResize(file, {
-          width: targetW,
-          height: targetH,
-          mode: fitMode,
-          focalX: focalX / 100,
-          focalY: focalY / 100,
-          backdropMode,
-          bgFill,
-          customBackdropFile,
-          backdropBlur,
-          outputFormat,
-        });
-        if (cancelled) {
-          URL.revokeObjectURL(res.url);
-          return;
+    const timer = window.setTimeout(
+      async () => {
+        if (!file || cancelled) return;
+        setRendering(true);
+        try {
+          const res = await renderSocialResize(file, {
+            width: targetW,
+            height: targetH,
+            mode: fitMode,
+            focalX: focalX / 100,
+            focalY: focalY / 100,
+            zoom,
+            backdropMode,
+            bgFill,
+            customBackdropFile,
+            backdropBlur,
+            outputFormat,
+          });
+          if (cancelled) {
+            URL.revokeObjectURL(res.url);
+            return;
+          }
+          urlToRevoke = res.url;
+          setOutput({ url: res.url, width: res.width, height: res.height });
+        } finally {
+          if (!cancelled) setRendering(false);
         }
-        urlToRevoke = res.url;
-        setOutput({ url: res.url, width: res.width, height: res.height });
-      } finally {
-        if (!cancelled) setRendering(false);
-      }
-    }
+      },
+      isDraggingCrop ? 180 : 40
+    );
 
-    run();
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
       if (urlToRevoke) URL.revokeObjectURL(urlToRevoke);
     };
   }, [
@@ -102,12 +154,75 @@ export function SocialResizeToolView({
     fitMode,
     focalX,
     focalY,
+    zoom,
+    isDraggingCrop,
     backdropMode,
     bgFill,
     customBackdropFile,
     backdropBlur,
     outputFormat,
   ]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (fitMode !== "cover" || !stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsDraggingCrop(true);
+    dragStartRef.current = {
+      clientX: e.clientX,
+      clientY: e.clientY,
+      focalX,
+      focalY,
+      stageW: rect.width,
+      stageH: rect.height,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = dragStartRef.current;
+    if (!start || !sourceDims) return;
+
+    const baseScale = Math.max(
+      start.stageW / sourceDims.width,
+      start.stageH / sourceDims.height
+    );
+    const drawW = sourceDims.width * baseScale * zoom;
+    const drawH = sourceDims.height * baseScale * zoom;
+    const overflowX = drawW - start.stageW;
+    const overflowY = drawH - start.stageH;
+
+    const dx = e.clientX - start.clientX;
+    const dy = e.clientY - start.clientY;
+
+    if (overflowX > 1) {
+      const nextX = start.focalX - (dx / overflowX) * 100;
+      setFocalX(Math.max(0, Math.min(100, Math.round(nextX * 10) / 10)));
+    }
+    if (overflowY > 1) {
+      const nextY = start.focalY - (dy / overflowY) * 100;
+      setFocalY(Math.max(0, Math.min(100, Math.round(nextY * 10) / 10)));
+    }
+  };
+
+  const handlePointerUp = () => {
+    dragStartRef.current = null;
+    setIsDraggingCrop(false);
+  };
+
+  const handleWheelZoom = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (fitMode !== "cover") return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.12 : -0.12;
+    setZoom((z) =>
+      Math.max(1, Math.min(3, Math.round((z + delta) * 100) / 100))
+    );
+  };
+
+  const resetCrop = () => {
+    setFocalX(50);
+    setFocalY(50);
+    setZoom(1);
+  };
 
   const ext =
     outputFormat === "image/jpeg"
@@ -116,14 +231,53 @@ export function SocialResizeToolView({
         ? "webp"
         : "png";
 
-  const handleDownload = () => {
-    if (!output) return;
+  const handleDownload = async () => {
+    if (!file) return;
+    // Always export exact current state (even if user clicks immediately after dragging)
+    const fresh = await renderSocialResize(file, {
+      width: targetW,
+      height: targetH,
+      mode: fitMode,
+      focalX: focalX / 100,
+      focalY: focalY / 100,
+      zoom,
+      backdropMode,
+      bgFill,
+      customBackdropFile,
+      backdropBlur,
+      outputFormat,
+    });
     const a = document.createElement("a");
-    a.href = output.url;
+    a.href = fresh.url;
     a.download = `${useCustomSize ? "custom" : preset.id}-${targetW}x${targetH}.${ext}`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(fresh.url), 1000);
     onRunComplete();
   };
+
+  // Compute exact percentage positioning for the interactive 60fps crop preview
+  let previewImgStyle: React.CSSProperties | undefined;
+  if (fitMode === "cover" && sourceDims) {
+    const srcRatio = sourceDims.width / Math.max(1, sourceDims.height);
+    const boxRatio = targetW / Math.max(1, targetH);
+    const widthPct = (srcRatio > boxRatio ? srcRatio / boxRatio : 1) * zoom * 100;
+    const heightPct = (srcRatio < boxRatio ? boxRatio / srcRatio : 1) * zoom * 100;
+    const leftPct = (100 - widthPct) * (focalX / 100);
+    const topPct = (100 - heightPct) * (focalY / 100);
+
+    previewImgStyle = {
+      width: `${widthPct}%`,
+      height: `${heightPct}%`,
+      left: `${leftPct}%`,
+      top: `${topPct}%`,
+      maxWidth: "none",
+      maxHeight: "none",
+    };
+  }
+
+  // Fit preview box cleanly inside the preview panel while preserving exact target aspect ratio
+  const boxRatio = targetW / Math.max(1, targetH);
+  const stageMaxWidth = Math.min(540, Math.round(420 * boxRatio));
 
   return (
     <div className="mx-auto w-full max-w-[1160px] space-y-6 px-5 py-7 lg:px-9">
@@ -133,8 +287,8 @@ export function SocialResizeToolView({
             Social Crop &amp; Resize
           </h1>
           <p className="mt-1 text-[13px] text-ink-muted">
-            Repurpose one master visual with custom focal points, blurred
-            self-fill, uploaded backdrops, and custom dimensions.
+            Drag and zoom directly on the viewport to frame the exact crop, or
+            use blurred self-fill and uploaded backdrops.
           </p>
         </div>
 
@@ -152,7 +306,10 @@ export function SocialResizeToolView({
           accept="image/*"
           onChange={(e) => {
             const next = e.target.files?.[0];
-            if (next) setFile(next);
+            if (next) {
+              setFile(next);
+              resetCrop();
+            }
             e.target.value = "";
           }}
           className="hidden"
@@ -165,7 +322,10 @@ export function SocialResizeToolView({
           onDrop={(e) => {
             e.preventDefault();
             const dropped = e.dataTransfer.files?.[0];
-            if (dropped && dropped.type.startsWith("image/")) setFile(dropped);
+            if (dropped && dropped.type.startsWith("image/")) {
+              setFile(dropped);
+              resetCrop();
+            }
           }}
           onClick={() => inputRef.current?.click()}
           className="flex cursor-pointer flex-col items-center justify-center rounded-[6px] border border-dashed border-hairline-strong bg-surface bg-dot-grid px-6 py-16 text-center transition-colors hover:border-butter/60 hover:bg-surface-elevated"
@@ -174,7 +334,7 @@ export function SocialResizeToolView({
             <Crop size={18} />
           </span>
           <div className="text-[14px] font-semibold text-ink">
-            Drop an image to resize for every social channel
+            Drop an image to resize &amp; crop for every social channel
           </div>
           <p className="mt-1 text-[12px] text-ink-muted">
             YouTube 16:9 · IG 4:5 · Reels 9:16 · X/OG 1200×630 · Custom W×H
@@ -320,38 +480,71 @@ export function SocialResizeToolView({
               </div>
 
               {fitMode === "cover" && (
-                <div className="space-y-2.5 rounded-[5px] border border-hairline bg-canvas p-3">
-                  <div>
-                    <div className="mb-1 flex justify-between text-[11.5px]">
-                      <span className="text-ink-muted">Focal Point X</span>
+                <div className="space-y-3 rounded-[5px] border border-hairline bg-canvas p-3">
+                  <div className="flex items-center justify-between text-[11.5px]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                      <ZoomIn size={12} className="text-butter" />
+                      <span>Crop Zoom</span>
+                    </span>
+                    <div className="flex items-center gap-2">
                       <span className="tabular-nums font-mono text-butter">
-                        {focalX}%
+                        {Math.round(zoom * 100)}%
                       </span>
+                      {(zoom !== 1 || focalX !== 50 || focalY !== 50) && (
+                        <button
+                          type="button"
+                          onClick={resetCrop}
+                          className="inline-flex items-center gap-1 rounded border border-hairline px-1.5 py-0.5 font-mono text-[10px] text-ink-muted hover:text-ink"
+                        >
+                          <RotateCcw size={10} />
+                          <span>Reset</span>
+                        </button>
+                      )}
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={focalX}
-                      onChange={(e) => setFocalX(Number(e.target.value))}
-                      className="w-full"
-                    />
                   </div>
-                  <div>
-                    <div className="mb-1 flex justify-between text-[11.5px]">
-                      <span className="text-ink-muted">Focal Point Y</span>
-                      <span className="tabular-nums font-mono text-butter">
-                        {focalY}%
-                      </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={3}
+                    step={0.05}
+                    value={zoom}
+                    onChange={(e) => setZoom(Number(e.target.value))}
+                    className="w-full"
+                  />
+
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <div className="mb-1 flex justify-between text-[11px]">
+                        <span className="text-ink-muted">Pan X</span>
+                        <span className="tabular-nums font-mono text-butter">
+                          {Math.round(focalX)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={focalX}
+                        onChange={(e) => setFocalX(Number(e.target.value))}
+                        className="w-full"
+                      />
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={focalY}
-                      onChange={(e) => setFocalY(Number(e.target.value))}
-                      className="w-full"
-                    />
+                    <div>
+                      <div className="mb-1 flex justify-between text-[11px]">
+                        <span className="text-ink-muted">Pan Y</span>
+                        <span className="tabular-nums font-mono text-butter">
+                          {Math.round(focalY)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={focalY}
+                        onChange={(e) => setFocalY(Number(e.target.value))}
+                        className="w-full"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -460,7 +653,7 @@ export function SocialResizeToolView({
 
             <button
               type="button"
-              disabled={!output || rendering}
+              disabled={!file || rendering}
               onClick={handleDownload}
               className="flex w-full items-center justify-center gap-2 rounded-[5px] bg-butter px-4 py-2.5 text-[13px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover disabled:opacity-50"
             >
@@ -475,20 +668,75 @@ export function SocialResizeToolView({
             </button>
           </div>
 
-          {/* Preview */}
+          {/* Interactive Preview Viewport */}
           <div className="flex flex-col overflow-hidden rounded-[6px] border border-hairline bg-surface lg:col-span-7">
             <div className="flex items-center justify-between border-b border-hairline px-4 py-2 text-[11px] text-ink-muted">
-              <span className="font-mono">
-                {useCustomSize
-                  ? "Custom Canvas"
-                  : `${preset.platform} · ${preset.label}`}
+              <span className="inline-flex items-center gap-1.5 font-mono">
+                {fitMode === "cover" ? (
+                  <>
+                    <Move size={11} className="text-butter" />
+                    <span>Drag image to pan · Scroll to zoom</span>
+                  </>
+                ) : (
+                  <span>
+                    {useCustomSize
+                      ? "Custom Canvas"
+                      : `${preset.platform} · ${preset.label}`}
+                  </span>
+                )}
               </span>
               <span className="tabular-nums font-mono text-sage">
                 {targetW} × {targetH}px
               </span>
             </div>
-            <div className="flex flex-1 items-center justify-center bg-canvas bg-dot-grid p-5 min-h-[380px]">
-              {output ? (
+
+            <div className="flex flex-1 flex-col items-center justify-center bg-canvas bg-dot-grid p-5 min-h-[420px]">
+              {fitMode === "cover" && sourceUrl && previewImgStyle ? (
+                <div
+                  ref={stageRef}
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  onWheel={handleWheelZoom}
+                  style={{
+                    aspectRatio: `${targetW} / ${targetH}`,
+                    width: "100%",
+                    maxWidth: `${stageMaxWidth}px`,
+                  }}
+                  className={`relative overflow-hidden rounded-[4px] border-2 touch-none select-none shadow-lg transition-colors ${
+                    isDraggingCrop
+                      ? "cursor-grabbing border-butter"
+                      : "cursor-grab border-hairline-strong hover:border-butter/70"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={sourceUrl}
+                    alt="Interactive crop viewport"
+                    draggable={false}
+                    style={previewImgStyle}
+                    className="pointer-events-none absolute select-none"
+                  />
+
+                  {/* Rule-of-thirds overlay (always subtle on hover, crisp while dragging) */}
+                  <div
+                    className={`pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 transition-opacity ${
+                      isDraggingCrop ? "opacity-90" : "opacity-30"
+                    }`}
+                  >
+                    <div className="border-r border-b border-white/40" />
+                    <div className="border-r border-b border-white/40" />
+                    <div className="border-b border-white/40" />
+                    <div className="border-r border-b border-white/40" />
+                    <div className="border-r border-b border-white/40" />
+                    <div className="border-b border-white/40" />
+                    <div className="border-r border-white/40" />
+                    <div className="border-r border-white/40" />
+                    <div />
+                  </div>
+                </div>
+              ) : output ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={output.url}

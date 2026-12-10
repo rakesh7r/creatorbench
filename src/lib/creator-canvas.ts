@@ -80,13 +80,14 @@ export function drawCoverImage(
   targetH: number,
   focalX = 0.5,
   focalY = 0.5,
-  bleed = 0
+  bleed = 0,
+  zoom = 1
 ) {
   const srcW = "naturalWidth" in source ? source.naturalWidth : source.width;
   const srcH = "naturalHeight" in source ? source.naturalHeight : source.height;
   const outW = targetW + bleed * 2;
   const outH = targetH + bleed * 2;
-  const scale = Math.max(outW / srcW, outH / srcH);
+  const scale = Math.max(outW / srcW, outH / srcH) * Math.max(1, zoom);
   const drawW = srcW * scale;
   const drawH = srcH * scale;
   const dx = -bleed + (outW - drawW) * focalX;
@@ -294,6 +295,7 @@ export interface SocialResizeOptions {
   mode: "cover" | "contain";
   focalX?: number; // 0..1
   focalY?: number; // 0..1
+  zoom?: number; // 1..3
   backdropMode?: SocialBackdropMode;
   bgFill?: string;
   customBackdropFile?: File | null;
@@ -354,7 +356,8 @@ export async function renderSocialResize(
       targetH,
       options.focalX ?? 0.5,
       options.focalY ?? 0.5,
-      0
+      0,
+      options.zoom ?? 1
     );
   } else {
     const scale = Math.min(targetW / bitmap.width, targetH / bitmap.height);
