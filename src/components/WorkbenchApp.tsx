@@ -34,6 +34,11 @@ import { WatermarkToolView } from "@/components/tools/WatermarkToolView";
 import { CarouselToolView } from "@/components/tools/CarouselToolView";
 import { TeleprompterToolView } from "@/components/tools/TeleprompterToolView";
 import { ThumbnailStudioToolView } from "@/components/tools/ThumbnailStudioToolView";
+import { YtChannelBannerStudioToolView } from "@/components/tools/YtChannelBannerStudioToolView";
+import { YtEndscreenTemplateToolView } from "@/components/tools/YtEndscreenTemplateToolView";
+import { YtDescriptionBuilderToolView } from "@/components/tools/YtDescriptionBuilderToolView";
+import { YtShortsExtractorToolView } from "@/components/tools/YtShortsExtractorToolView";
+import { YtRetentionScriptAuditorToolView } from "@/components/tools/YtRetentionScriptAuditorToolView";
 import { YtThumbnailDesignerToolView } from "@/components/tools/YtThumbnailDesignerToolView";
 import { AudiogramToolView } from "@/components/tools/AudiogramToolView";
 import { AudioMasterToolView } from "@/components/tools/AudioMasterToolView";
@@ -437,6 +442,36 @@ export function WorkbenchApp() {
           {activeSection === "yt-thumbnail-designer" && (
             <YtThumbnailDesignerToolView
               onRunComplete={() => incrementToolCount("yt-thumbnail-designer")}
+            />
+          )}
+
+          {activeSection === "yt-channel-banner-studio" && (
+            <YtChannelBannerStudioToolView
+              onRunComplete={() => incrementToolCount("yt-channel-banner-studio")}
+            />
+          )}
+
+          {activeSection === "yt-endscreen-template" && (
+            <YtEndscreenTemplateToolView
+              onRunComplete={() => incrementToolCount("yt-endscreen-template")}
+            />
+          )}
+
+          {activeSection === "yt-description-builder" && (
+            <YtDescriptionBuilderToolView
+              onRunComplete={() => incrementToolCount("yt-description-builder")}
+            />
+          )}
+
+          {activeSection === "yt-shorts-extractor" && (
+            <YtShortsExtractorToolView
+              onRunComplete={() => incrementToolCount("yt-shorts-extractor")}
+            />
+          )}
+
+          {activeSection === "yt-retention-script-auditor" && (
+            <YtRetentionScriptAuditorToolView
+              onRunComplete={() => incrementToolCount("yt-retention-script-auditor")}
             />
           )}
 

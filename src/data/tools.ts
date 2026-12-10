@@ -8,7 +8,7 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
 ];
 
 export const TOOLS: ToolDefinition[] = [
-  // Visuals & Framing (10)
+  // Visuals & Framing (11)
   {
     id: "beautifier",
     name: "Screenshot Beautifier",
@@ -140,7 +140,21 @@ export const TOOLS: ToolDefinition[] = [
     runsCount: 0,
   },
 
-  // Video & Audio (10)
+  {
+    id: "yt-channel-banner-studio",
+    name: "YouTube Channel Banner & Safe-Zone Studio",
+    shortDesc: "Design channel banners with device previews and safe-zone guides.",
+    category: "visuals",
+    icon: "frame",
+    badgeBg: "#E8B79E",
+    badgeFg: "#26130A",
+    formats: ["PNG", "JPG", "2560×1440"],
+    shortcut: "",
+    featured: false,
+    runsCount: 0,
+  },
+
+  // Video & Audio (12)
   {
     id: "screen-studio",
     name: "Screen & Webcam Studio",
@@ -272,7 +286,35 @@ export const TOOLS: ToolDefinition[] = [
     runsCount: 0,
   },
 
-  // Publishing & Social (11)
+  {
+    id: "yt-endscreen-template",
+    name: "YouTube End-Screen & Subscribe Card Studio",
+    shortDesc: "Create end screens and subscribe cards for your YouTube videos.",
+    category: "video-audio",
+    icon: "clapperboard",
+    badgeBg: "#E8B79E",
+    badgeFg: "#26130A",
+    formats: ["MP4", "WEBM", "PNG"],
+    shortcut: "",
+    featured: false,
+    runsCount: 0,
+  },
+
+  {
+    id: "yt-shorts-extractor",
+    name: "Long-to-Short 9:16 Smart Reframer & Split-Screen",
+    shortDesc: "Reframe local videos into vertical shorts with split-screen layouts.",
+    category: "video-audio",
+    icon: "smartphone",
+    badgeBg: "#E8B79E",
+    badgeFg: "#26130A",
+    formats: ["WEBM", "PNG", "9:16"],
+    shortcut: "",
+    featured: false,
+    runsCount: 0,
+  },
+
+  // Publishing & Social (13)
   {
     id: "carousel-studio",
     name: "Carousel & Slide Studio",
@@ -412,6 +454,34 @@ export const TOOLS: ToolDefinition[] = [
     badgeBg: "#CCD8E6",
     badgeFg: "#101E2E",
     formats: ["PLAN", "CSV", "JSON"],
+    shortcut: "",
+    featured: false,
+    runsCount: 0,
+  },
+
+  {
+    id: "yt-description-builder",
+    name: "YouTube Description, Credits & CTA Packager",
+    shortDesc: "Package video descriptions, credits, links, and calls to action.",
+    category: "publishing",
+    icon: "align-left",
+    badgeBg: "#E8B79E",
+    badgeFg: "#26130A",
+    formats: ["YT", "TXT", "MD"],
+    shortcut: "",
+    featured: false,
+    runsCount: 0,
+  },
+
+  {
+    id: "yt-retention-script-auditor",
+    name: "Video Script Pacing, Hook & Retention Auditor",
+    shortDesc: "Review script pacing, opening hooks, and retention cues locally.",
+    category: "publishing",
+    icon: "gauge",
+    badgeBg: "#E8B79E",
+    badgeFg: "#26130A",
+    formats: ["SCRIPT", "MD", "PDF"],
     shortcut: "",
     featured: false,
     runsCount: 0,
