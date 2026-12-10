@@ -50,6 +50,7 @@ import { GradientStudioToolView } from "@/components/tools/GradientStudioToolVie
 import { SilenceTrimmerToolView } from "@/components/tools/SilenceTrimmerToolView";
 import { GifMakerToolView } from "@/components/tools/GifMakerToolView";
 import { ChapterBuilderToolView } from "@/components/tools/ChapterBuilderToolView";
+import { HeadlineScorerToolView } from "@/components/tools/HeadlineScorerToolView";
 
 const BgCutoutToolView = lazy(() => import("@/components/tools/BgCutoutToolView"));
 
@@ -542,6 +543,14 @@ export function WorkbenchApp() {
             <ChapterBuilderToolView
               shortcutsEnabled={!commandOpen && !settingsOpen}
               onRunComplete={() => incrementToolCount("chapter-builder")}
+            />
+          )}
+
+          {activeSection === "headline-scorer" && (
+            <HeadlineScorerToolView
+              key={incomingPayload?.timestamp ?? "headline-scorer-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("headline-scorer")}
             />
           )}
         </main>
