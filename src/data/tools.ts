@@ -138,6 +138,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "code-snapshot",
+    name: "Code Snapshot Studio",
+    shortDesc: "Turn code into high-DPI syntax-highlighted cards with diff & focus lines.",
+    category: "visuals",
+    icon: "code-2",
+    badgeBg: "#C4D9DF",
+    badgeFg: "#102229",
+    formats: ["PNG", "2X", "DIFF"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {

@@ -3,6 +3,7 @@
 import {
   AlignLeft,
   AudioWaveform,
+  Code2,
   Crop,
   Film,
   Frame,
@@ -42,6 +43,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Film size={size} className={className} strokeWidth={1.8} />;
     case "audio-waveform":
       return <AudioWaveform size={size} className={className} strokeWidth={1.8} />;
+    case "code-2":
+      return <Code2 size={size} className={className} strokeWidth={1.8} />;
   }
 }
 

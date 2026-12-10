@@ -33,14 +33,23 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [prevOpen, setPrevOpen] = useState(open);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setQuery("");
+      setSelectedIndex(0);
+    }
+  }
 
   const items = useMemo<PaletteItem[]>(() => {
     const toolItems: PaletteItem[] = TOOLS.map((tool) => ({
       id: tool.id,
       label: tool.name,
       hint: tool.shortDesc,
-      shortcut: `⌘${tool.shortcut}`,
+      shortcut: tool.shortcut ? `⌘${tool.shortcut}` : undefined,
       badge: { icon: tool.icon, bg: tool.badgeBg, fg: tool.badgeFg },
       action: () => {
         onSelectSection(tool.id);
@@ -91,9 +100,8 @@ export function CommandPalette({
 
   useEffect(() => {
     if (open) {
-      setQuery("");
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
+      const timer = setTimeout(() => inputRef.current?.focus(), 10);
+      return () => clearTimeout(timer);
     }
   }, [open]);
 
