@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
   Layers,
   ListVideo,
+  Mail,
   MonitorPlay,
   Palette,
   PenTool,
@@ -96,6 +97,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Clapperboard size={size} className={className} strokeWidth={1.8} />;
     case "list-video":
       return <ListVideo size={size} className={className} strokeWidth={1.8} />;
+    case "mail":
+      return <Mail size={size} className={className} strokeWidth={1.8} />;
   }
 }
 

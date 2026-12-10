@@ -372,6 +372,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "newsletter-studio",
+    name: "Newsletter HTML & Inbox Previewer",
+    shortDesc: "Compose table-safe email HTML, preview Gmail and iOS Mail, and check spam before you send.",
+    category: "publishing",
+    icon: "mail",
+    badgeBg: "#E7C4B0",
+    badgeFg: "#2A140E",
+    formats: ["HTML", "TXT", "INBOX"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {
