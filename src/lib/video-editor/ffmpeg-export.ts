@@ -33,6 +33,8 @@ const WEBM_BITRATE: Record<
   ExportSettings["resolution"],
   Record<ExportSettings["quality"], string>
 > = {
+  "4k": { high: "24M", balanced: "14M", compact: "8M" },
+  "2k": { high: "14M", balanced: "8M", compact: "4M" },
   "1080p": { high: "8M", balanced: "4M", compact: "2M" },
   "720p": { high: "4M", balanced: "2M", compact: "1M" },
 };

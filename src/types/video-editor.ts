@@ -119,7 +119,8 @@ export interface MusicTrackConfig {
 }
 
 export type ExportFormat = "mp4" | "webm" | "gif";
-export type ExportResolution = "1080p" | "720p";
+export type CaptureResolution = "1080p" | "2k" | "4k";
+export type ExportResolution = "720p" | "1080p" | "2k" | "4k";
 
 export interface ExportSettings {
   format: ExportFormat;
