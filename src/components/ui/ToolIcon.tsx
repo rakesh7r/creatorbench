@@ -5,6 +5,7 @@ import {
   AudioWaveform,
   Blend,
   Briefcase,
+  CalendarRange,
   Captions,
   Clapperboard,
   Code2,
@@ -96,6 +97,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Clapperboard size={size} className={className} strokeWidth={1.8} />;
     case "list-video":
       return <ListVideo size={size} className={className} strokeWidth={1.8} />;
+    case "calendar-kanban":
+      return <CalendarRange size={size} className={className} strokeWidth={1.8} />;
   }
 }
 

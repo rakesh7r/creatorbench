@@ -372,6 +372,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "launch-planner",
+    name: "Content Calendar & Launch Planner",
+    shortDesc: "Plan content, track launch checklists, and book sponsor revenue in a local calendar and pipeline.",
+    category: "publishing",
+    icon: "calendar-kanban",
+    badgeBg: "#E8D5AF",
+    badgeFg: "#2F2212",
+    formats: ["CSV", "JSON"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {
