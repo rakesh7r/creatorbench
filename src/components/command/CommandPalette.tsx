@@ -35,15 +35,23 @@ export function CommandPalette({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const handleClose = () => {
+    setQuery("");
+    setSelectedIndex(0);
+    onClose();
+  };
+
   const items = useMemo<PaletteItem[]>(() => {
     const toolItems: PaletteItem[] = TOOLS.map((tool) => ({
       id: tool.id,
       label: tool.name,
       hint: tool.shortDesc,
-      shortcut: `⌘${tool.shortcut}`,
+      shortcut: tool.shortcut ? `⌘${tool.shortcut}` : undefined,
       badge: { icon: tool.icon, bg: tool.badgeBg, fg: tool.badgeFg },
       action: () => {
         onSelectSection(tool.id);
+        setQuery("");
+        setSelectedIndex(0);
         onClose();
       },
     }));
@@ -56,6 +64,8 @@ export function CommandPalette({
         systemIcon: <LayoutGrid size={14} className="text-ink-muted" />,
         action: () => {
           onSelectSection("overview");
+          setQuery("");
+          setSelectedIndex(0);
           onClose();
         },
       },
@@ -74,6 +84,8 @@ export function CommandPalette({
           ),
         action: () => {
           onToggleTheme();
+          setQuery("");
+          setSelectedIndex(0);
           onClose();
         },
       },
@@ -91,9 +103,8 @@ export function CommandPalette({
 
   useEffect(() => {
     if (open) {
-      setQuery("");
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
+      const id = setTimeout(() => inputRef.current?.focus(), 10);
+      return () => clearTimeout(id);
     }
   }, [open]);
 
@@ -102,6 +113,8 @@ export function CommandPalette({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        setQuery("");
+        setSelectedIndex(0);
         onClose();
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -126,7 +139,7 @@ export function CommandPalette({
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 px-4 pt-[14vh]">
-      <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
+      <div className="fixed inset-0" onClick={handleClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"

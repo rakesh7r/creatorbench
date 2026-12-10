@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Layers,
   Palette,
+  QrCode,
   ScrollText,
   ShieldCheck,
 } from "lucide-react";
@@ -42,6 +43,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Film size={size} className={className} strokeWidth={1.8} />;
     case "audio-waveform":
       return <AudioWaveform size={size} className={className} strokeWidth={1.8} />;
+    case "qr-code":
+      return <QrCode size={size} className={className} strokeWidth={1.8} />;
   }
 }
 

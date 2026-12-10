@@ -138,6 +138,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "qr-studio",
+    name: "Branded QR Code Studio",
+    shortDesc: "Design custom logo QR codes with CTA frames & crisp SVG/PNG exports.",
+    category: "brand",
+    icon: "qr-code",
+    badgeBg: "#E2D6B8",
+    badgeFg: "#241D0C",
+    formats: ["SVG", "PNG", "QR"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {
