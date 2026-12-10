@@ -39,6 +39,26 @@ import { YtEndscreenTemplateToolView } from "@/components/tools/YtEndscreenTempl
 import { YtDescriptionBuilderToolView } from "@/components/tools/YtDescriptionBuilderToolView";
 import { YtShortsExtractorToolView } from "@/components/tools/YtShortsExtractorToolView";
 import { YtRetentionScriptAuditorToolView } from "@/components/tools/YtRetentionScriptAuditorToolView";
+import { YtPackagingMatrixToolView } from "@/components/tools/YtPackagingMatrixToolView";
+import { YtTitleHookFormulasToolView } from "@/components/tools/YtTitleHookFormulasToolView";
+import { YtSubscribeWatermarkToolView } from "@/components/tools/YtSubscribeWatermarkToolView";
+import { YtPlaylistCoverFactoryToolView } from "@/components/tools/YtPlaylistCoverFactoryToolView";
+import { YtPodcastCoverKitToolView } from "@/components/tools/YtPodcastCoverKitToolView";
+import { YtBrollShotlistPlannerToolView } from "@/components/tools/YtBrollShotlistPlannerToolView";
+import { YtSponsorReadStudioToolView } from "@/components/tools/YtSponsorReadStudioToolView";
+import { YtMidrollAdPlannerToolView } from "@/components/tools/YtMidrollAdPlannerToolView";
+import { YtGuestCollabPrepToolView } from "@/components/tools/YtGuestCollabPrepToolView";
+import { YtUploadChecklistToolView } from "@/components/tools/YtUploadChecklistToolView";
+import { YtCommunityPostStudioToolView } from "@/components/tools/YtCommunityPostStudioToolView";
+import { YtPinnedCommentKitToolView } from "@/components/tools/YtPinnedCommentKitToolView";
+import { YtChapterToSocialToolView } from "@/components/tools/YtChapterToSocialToolView";
+import { YtCtrRpmCalculatorToolView } from "@/components/tools/YtCtrRpmCalculatorToolView";
+import { YtPremiereCountdownSlateToolView } from "@/components/tools/YtPremiereCountdownSlateToolView";
+import { YtLowerThirdGeneratorToolView } from "@/components/tools/YtLowerThirdGeneratorToolView";
+import { YtProgressBarOverlayToolView } from "@/components/tools/YtProgressBarOverlayToolView";
+import { YtTranscriptCleanerToolView } from "@/components/tools/YtTranscriptCleanerToolView";
+import { YtTagKeywordOrganizerToolView } from "@/components/tools/YtTagKeywordOrganizerToolView";
+import { YtChannelAuditScorecardToolView } from "@/components/tools/YtChannelAuditScorecardToolView";
 import { YtThumbnailDesignerToolView } from "@/components/tools/YtThumbnailDesignerToolView";
 import { AudiogramToolView } from "@/components/tools/AudiogramToolView";
 import { AudioMasterToolView } from "@/components/tools/AudioMasterToolView";
@@ -489,6 +509,27 @@ export function WorkbenchApp() {
               onRunComplete={() => incrementToolCount("yt-retention-script-auditor")}
             />
           )}
+
+          {activeSection === "yt-packaging-matrix" && <YtPackagingMatrixToolView onRunComplete={() => incrementToolCount("yt-packaging-matrix")} />}
+          {activeSection === "yt-title-hook-formulas" && <YtTitleHookFormulasToolView onRunComplete={() => incrementToolCount("yt-title-hook-formulas")} />}
+          {activeSection === "yt-subscribe-watermark" && <YtSubscribeWatermarkToolView onRunComplete={() => incrementToolCount("yt-subscribe-watermark")} />}
+          {activeSection === "yt-playlist-cover-factory" && <YtPlaylistCoverFactoryToolView onRunComplete={() => incrementToolCount("yt-playlist-cover-factory")} />}
+          {activeSection === "yt-podcast-cover-kit" && <YtPodcastCoverKitToolView onRunComplete={() => incrementToolCount("yt-podcast-cover-kit")} />}
+          {activeSection === "yt-broll-shotlist-planner" && <YtBrollShotlistPlannerToolView onRunComplete={() => incrementToolCount("yt-broll-shotlist-planner")} />}
+          {activeSection === "yt-sponsor-read-studio" && <YtSponsorReadStudioToolView onRunComplete={() => incrementToolCount("yt-sponsor-read-studio")} />}
+          {activeSection === "yt-midroll-ad-planner" && <YtMidrollAdPlannerToolView onRunComplete={() => incrementToolCount("yt-midroll-ad-planner")} />}
+          {activeSection === "yt-guest-collab-prep" && <YtGuestCollabPrepToolView onRunComplete={() => incrementToolCount("yt-guest-collab-prep")} />}
+          {activeSection === "yt-upload-checklist" && <YtUploadChecklistToolView onRunComplete={() => incrementToolCount("yt-upload-checklist")} />}
+          {activeSection === "yt-community-post-studio" && <YtCommunityPostStudioToolView onRunComplete={() => incrementToolCount("yt-community-post-studio")} />}
+          {activeSection === "yt-pinned-comment-kit" && <YtPinnedCommentKitToolView onRunComplete={() => incrementToolCount("yt-pinned-comment-kit")} />}
+          {activeSection === "yt-chapter-to-social" && <YtChapterToSocialToolView onRunComplete={() => incrementToolCount("yt-chapter-to-social")} />}
+          {activeSection === "yt-ctr-rpm-calculator" && <YtCtrRpmCalculatorToolView onRunComplete={() => incrementToolCount("yt-ctr-rpm-calculator")} />}
+          {activeSection === "yt-premiere-countdown-slate" && <YtPremiereCountdownSlateToolView onRunComplete={() => incrementToolCount("yt-premiere-countdown-slate")} />}
+          {activeSection === "yt-lower-third-generator" && <YtLowerThirdGeneratorToolView onRunComplete={() => incrementToolCount("yt-lower-third-generator")} />}
+          {activeSection === "yt-progress-bar-overlay" && <YtProgressBarOverlayToolView onRunComplete={() => incrementToolCount("yt-progress-bar-overlay")} />}
+          {activeSection === "yt-transcript-cleaner" && <YtTranscriptCleanerToolView onRunComplete={() => incrementToolCount("yt-transcript-cleaner")} />}
+          {activeSection === "yt-tag-keyword-organizer" && <YtTagKeywordOrganizerToolView onRunComplete={() => incrementToolCount("yt-tag-keyword-organizer")} />}
+          {activeSection === "yt-channel-audit-scorecard" && <YtChannelAuditScorecardToolView onRunComplete={() => incrementToolCount("yt-channel-audit-scorecard")} />}
 
           {activeSection === "audiogram-studio" && (
             <AudiogramToolView

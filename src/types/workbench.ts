@@ -97,7 +97,10 @@ export type ToolCategoryId =
   | "social-writing"
   | "brand"
   | "business-ops"
-  | "docs-privacy";
+  | "docs-privacy"
+  | "publishing"
+  | "visuals"
+  | "video-audio";
 
 export type LocaleCode = "en" | "es" | "de" | "ja";
 
