@@ -1,8 +1,13 @@
 "use client";
 
-import { Download, X } from "lucide-react";
+import { Clock, Download, FileText, Subtitles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { ExportFormat, ExportSettings } from "@/types/video-editor";
+import type {
+  ExportFormat,
+  ExportSettings,
+  SubtitleStyleConfig,
+  SubtitleStylePreset,
+} from "@/types/video-editor";
 
 export interface ExportModalProps {
   open: boolean;
@@ -18,12 +23,18 @@ export interface ExportModalProps {
     }) => void,
     signal: AbortSignal,
   ) => Promise<{ url: string; filename: string; bytes: number }>;
+  subtitleCount?: number;
+  subtitleStyle?: SubtitleStyleConfig;
+  onDownloadSrt?: () => void;
+  onDownloadVtt?: () => void;
 }
 
 interface ExportResult {
   url: string;
   filename: string;
   bytes: number;
+  format: ExportFormat;
+  burnedSubtitles: boolean;
 }
 
 type ExportStatus = "idle" | "exporting" | "done" | "error";
@@ -49,6 +60,42 @@ const QUALITIES: { value: ExportSettings["quality"]; label: string }[] = [
   { value: "balanced", label: "Balanced" },
   { value: "compact", label: "Compact" },
 ];
+
+const SUBTITLE_PRESET_LABELS: Record<SubtitleStylePreset, string> = {
+  "bold-pop": "Bold Pop",
+  pill: "Pill",
+  minimal: "Minimal",
+  cinema: "Cinema",
+};
+
+function formatElapsedClock(totalSec: number): string {
+  const safe = Number.isFinite(totalSec) && totalSec > 0 ? Math.floor(totalSec) : 0;
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+function formatRemainingEta(
+  elapsedSec: number,
+  progressPct: number,
+): string {
+  if (progressPct >= 98) return "Almost done…";
+  if (progressPct < 3 || elapsedSec < 1.5) return "Calculating…";
+  const remainingSec = Math.max(
+    1,
+    Math.round((elapsedSec * (100 - progressPct)) / progressPct),
+  );
+  if (remainingSec < 60) {
+    return `~${remainingSec}s left`;
+  }
+  const mins = Math.floor(remainingSec / 60);
+  const secs = remainingSec % 60;
+  return secs > 0 ? `~${mins}m ${secs}s left` : `~${mins}m left`;
+}
+
+function formatCueCount(count: number): string {
+  return `${count} ${count === 1 ? "cue" : "cues"}`;
+}
 
 function formatDuration(totalSec: number): string {
   if (!Number.isFinite(totalSec) || totalSec < 0) return "0s";
@@ -202,6 +249,134 @@ function ToggleRow({
   );
 }
 
+function BurnSubtitlesCard({
+  checked,
+  disabled,
+  subtitleCount,
+  subtitleStyle,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  subtitleCount?: number;
+  subtitleStyle?: SubtitleStyleConfig;
+  onChange: (next: boolean) => void;
+}) {
+  const hasCount = subtitleCount !== undefined;
+  const safeCount = hasCount ? Math.max(0, subtitleCount) : undefined;
+  const styleHidden = subtitleStyle ? !subtitleStyle.enabled : false;
+  const willBurn = checked && !styleHidden && (safeCount === undefined || safeCount > 0);
+  const presetLabel = subtitleStyle
+    ? SUBTITLE_PRESET_LABELS[subtitleStyle.preset]
+    : null;
+
+  let badgeLabel = "Off";
+  let badgeClass = "border-hairline bg-surface text-ink-muted";
+  if (checked) {
+    if (safeCount === 0) {
+      badgeLabel = "No cues";
+    } else if (styleHidden) {
+      badgeLabel = "Hidden in style";
+      badgeClass = "border-butter/40 bg-butter/10 text-butter";
+    } else {
+      badgeLabel = "Burn-in ON";
+      badgeClass = "border-butter/45 bg-butter/18 text-butter";
+    }
+  }
+
+  let statusDescription: string;
+  if (!checked) {
+    statusDescription =
+      safeCount && safeCount > 0
+        ? `Exporting clean video without burned-in text (${formatCueCount(safeCount)} stay available as .SRT / .VTT).`
+        : "Exporting clean video without burned-in captions.";
+  } else if (safeCount === 0) {
+    statusDescription =
+      "No subtitle cues yet — transcribe or add cues in the Subtitles tab to burn them into frames.";
+  } else if (styleHidden) {
+    statusDescription =
+      "Subtitles are turned off in the Subtitles panel — enable them there to burn text into frames.";
+  } else if (safeCount !== undefined) {
+    statusDescription = `${formatCueCount(safeCount)} will be burned directly into every rendered frame.`;
+  } else {
+    statusDescription = "Cue text will be burned directly into every rendered frame.";
+  }
+
+  return (
+    <div
+      className={`rounded-[6px] border px-3 py-2.5 transition-colors ${
+        willBurn
+          ? "border-butter/45 bg-butter/[0.06]"
+          : "border-hairline bg-canvas"
+      } ${disabled ? "opacity-55" : ""}`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Subtitles
+              size={14}
+              className={willBurn ? "shrink-0 text-butter" : "shrink-0 text-ink-muted"}
+            />
+            <span className="text-[13px] font-medium text-ink">
+              Burn Subtitles into Video
+            </span>
+            <span
+              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium ${badgeClass}`}
+            >
+              {badgeLabel}
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+            {statusDescription}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={checked}
+          aria-label="Burn subtitles into video"
+          disabled={disabled}
+          onClick={() => onChange(!checked)}
+          className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-butter disabled:cursor-not-allowed ${
+            checked ? "bg-butter" : "bg-hairline-strong"
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 left-0 h-4 w-4 rounded-full transition-transform ${
+              checked
+                ? "translate-x-4 bg-butter-ink"
+                : "translate-x-0.5 bg-ink"
+            }`}
+          />
+        </button>
+      </div>
+
+      {(hasCount || presetLabel) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-hairline/70 pt-2 text-[10.5px]">
+          {safeCount !== undefined && (
+            <span className="inline-flex items-center rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono tabular-nums text-ink-muted">
+              {formatCueCount(safeCount)}
+            </span>
+          )}
+          {presetLabel && subtitleStyle && (
+            <span className="inline-flex items-center gap-1.5 rounded border border-hairline bg-surface px-1.5 py-0.5 font-mono text-ink-muted">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full border border-hairline-strong"
+                style={{ backgroundColor: subtitleStyle.accentColor }}
+              />
+              <span>Style: {presetLabel}</span>
+              <span className="text-ink-subtle">·</span>
+              <span>{subtitleStyle.fontSize}px</span>
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ExportModal({
   open,
   onClose,
@@ -209,6 +384,10 @@ export function ExportModal({
   onChangeSettings,
   totalDurationSec,
   onStartExport,
+  subtitleCount,
+  subtitleStyle,
+  onDownloadSrt,
+  onDownloadVtt,
 }: ExportModalProps) {
   const [status, setStatus] = useState<ExportStatus>("idle");
   const [phase, setPhase] = useState("");
@@ -216,6 +395,8 @@ export function ExportModal({
   const [detail, setDetail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ExportResult | null>(null);
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [prevOpen, setPrevOpen] = useState(open);
   const abortRef = useRef<AbortController | null>(null);
   const resultRef = useRef<ExportResult | null>(null);
@@ -230,6 +411,8 @@ export function ExportModal({
     setDetail("");
     setError(null);
     setResult(null);
+    setExportStartedAt(null);
+    setElapsedSec(0);
   }
 
   useEffect(() => {
@@ -265,6 +448,14 @@ export function ExportModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (status !== "exporting" || exportStartedAt === null) return;
+    const intervalId = window.setInterval(() => {
+      setElapsedSec(Math.max(0, (Date.now() - exportStartedAt) / 1000));
+    }, 500);
+    return () => window.clearInterval(intervalId);
+  }, [status, exportStartedAt]);
+
   if (!open) return null;
 
   const exporting = status === "exporting";
@@ -295,6 +486,14 @@ export function ExportModal({
     setPhase("loading-ffmpeg");
     setProgress(0);
     setDetail("Preparing export");
+    setExportStartedAt(Date.now());
+    setElapsedSec(0);
+
+    const startedFormat = settings.format;
+    const startedBurnedSubtitles =
+      settings.burnSubtitles &&
+      (subtitleCount ?? 0) > 0 &&
+      subtitleStyle?.enabled !== false;
 
     void onStartExport((info) => {
       if (!mountedRef.current || controller.signal.aborted) return;
@@ -308,10 +507,12 @@ export function ExportModal({
           URL.revokeObjectURL(next.url);
           return;
         }
-        const finished = {
+        const finished: ExportResult = {
           url: next.url,
           filename: next.filename,
           bytes: next.bytes,
+          format: startedFormat,
+          burnedSubtitles: startedBurnedSubtitles,
         };
         resultRef.current = finished;
         setResult(finished);
@@ -414,11 +615,11 @@ export function ExportModal({
             </p>
           ) : null}
 
-          <ToggleRow
-            label="Burn subtitles"
-            description="Draw cue text into every frame"
+          <BurnSubtitlesCard
             checked={settings.burnSubtitles}
             disabled={exporting}
+            subtitleCount={subtitleCount}
+            subtitleStyle={subtitleStyle}
             onChange={(burnSubtitles) => patch({ burnSubtitles })}
           />
           <ToggleRow
@@ -456,7 +657,17 @@ export function ExportModal({
                   style={{ width: `${clampedProgress}%` }}
                 />
               </div>
-              <p className="mt-2 text-[11.5px] text-ink-muted">{detail}</p>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="text-ink-muted">{detail}</span>
+                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-ink-subtle">
+                  <Clock size={11} className="shrink-0" />
+                  <span>Elapsed {formatElapsedClock(elapsedSec)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-ink-muted">
+                    {formatRemainingEta(elapsedSec, clampedProgress)}
+                  </span>
+                </span>
+              </div>
             </div>
           ) : null}
 
@@ -472,21 +683,52 @@ export function ExportModal({
 
           {result && status === "done" ? (
             <div className="rounded-[6px] border border-sage-border bg-sage-bg px-3.5 py-3">
-              <div className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-sage">
-                Ready
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-sage">
+                  Ready
+                </div>
+                {result.burnedSubtitles ? (
+                  <span className="rounded border border-sage-border bg-canvas/60 px-1.5 py-0.5 font-mono text-[10px] text-sage">
+                    Subtitles burned in
+                  </span>
+                ) : null}
               </div>
               <div className="mt-1 truncate font-mono text-[12px] text-ink">
                 {result.filename}
               </div>
-              <div className="mt-0.5 text-[12px] text-ink">{formatExactSize(result.bytes)}</div>
-              <a
-                href={result.url}
-                download={result.filename}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-[4px] bg-butter px-3.5 py-1.5 text-[12px] font-semibold text-butter-ink hover:bg-butter-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-butter"
-              >
-                <Download size={13} />
-                Download
-              </a>
+              <div className="mt-0.5 text-[12px] text-ink">
+                {formatExactSize(result.bytes)}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <a
+                  href={result.url}
+                  download={result.filename}
+                  className="inline-flex items-center gap-1.5 rounded-[4px] bg-butter px-3.5 py-1.5 text-[12px] font-semibold text-butter-ink hover:bg-butter-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-butter"
+                >
+                  <Download size={13} />
+                  Download {result.format.toUpperCase()}
+                </a>
+                {(subtitleCount ?? 0) > 0 && onDownloadSrt ? (
+                  <button
+                    type="button"
+                    onClick={onDownloadSrt}
+                    className="inline-flex items-center gap-1.5 rounded-[4px] border border-hairline-strong bg-canvas px-2.5 py-1.5 text-[12px] font-medium text-ink transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-butter"
+                  >
+                    <FileText size={12} />
+                    Download .SRT
+                  </button>
+                ) : null}
+                {(subtitleCount ?? 0) > 0 && onDownloadVtt ? (
+                  <button
+                    type="button"
+                    onClick={onDownloadVtt}
+                    className="inline-flex items-center gap-1.5 rounded-[4px] border border-hairline-strong bg-canvas px-2.5 py-1.5 text-[12px] font-medium text-ink transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-butter"
+                  >
+                    <FileText size={12} />
+                    Download .VTT
+                  </button>
+                ) : null}
+              </div>
             </div>
           ) : null}
         </div>
