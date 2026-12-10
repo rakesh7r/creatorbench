@@ -252,9 +252,11 @@ export function HomeWorkspace({
                         </span>
                       ))}
                     </div>
-                    <kbd className="kbd-chip rounded px-1.5 py-0.5 text-[10px]">
-                      ⌘{tool.shortcut}
-                    </kbd>
+                    {tool.shortcut && (
+                      <kbd className="kbd-chip rounded px-1.5 py-0.5 text-[10px]">
+                        ⌘{tool.shortcut}
+                      </kbd>
+                    )}
                   </div>
                 </button>
               ))}

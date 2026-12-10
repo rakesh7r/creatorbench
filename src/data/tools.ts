@@ -138,6 +138,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "device-mockup",
+    name: "Device Mockup Studio",
+    shortDesc: "Showcase screenshots inside iPhone 16 Pro, MacBook Pro, iPad Pro & browser frames.",
+    category: "visuals",
+    icon: "smartphone",
+    badgeBg: "#BFD7D9",
+    badgeFg: "#102426",
+    formats: ["PNG", "iOS", "MAC"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {

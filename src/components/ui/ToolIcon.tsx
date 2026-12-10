@@ -11,6 +11,7 @@ import {
   Palette,
   ScrollText,
   ShieldCheck,
+  Smartphone,
 } from "lucide-react";
 import type { IconName } from "@/types/workbench";
 
@@ -42,6 +43,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Film size={size} className={className} strokeWidth={1.8} />;
     case "audio-waveform":
       return <AudioWaveform size={size} className={className} strokeWidth={1.8} />;
+    case "smartphone":
+      return <Smartphone size={size} className={className} strokeWidth={1.8} />;
   }
 }
 
