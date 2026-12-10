@@ -18,6 +18,7 @@ import {
   Layers,
   Link2,
   ListVideo,
+  Mail,
   MonitorPlay,
   Palette,
   PenTool,
