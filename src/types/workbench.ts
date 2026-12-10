@@ -21,6 +21,7 @@ export type ToolId =
   | "qr-studio"
   | "bg-cutout"
   | "media-kit"
+  | "rate-calculator"
   | "og-studio"
   | "before-after"
   | "gradient-studio"
@@ -64,7 +65,8 @@ export type IconName =
   | "blend"
   | "volume-x"
   | "clapperboard"
-  | "list-video";
+  | "list-video"
+  | "calculator";
 
 export interface ToolDefinition {
   id: ToolId;
