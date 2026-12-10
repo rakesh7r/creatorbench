@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { LOCALES } from "@/data/locales";
 import { TOOLS } from "@/data/tools";
 import {
@@ -32,15 +32,26 @@ import { WatermarkToolView } from "@/components/tools/WatermarkToolView";
 import { CarouselToolView } from "@/components/tools/CarouselToolView";
 import { TeleprompterToolView } from "@/components/tools/TeleprompterToolView";
 import { ThumbnailStudioToolView } from "@/components/tools/ThumbnailStudioToolView";
+import { YtThumbnailDesignerToolView } from "@/components/tools/YtThumbnailDesignerToolView";
 import { AudiogramToolView } from "@/components/tools/AudiogramToolView";
+import { AudioMasterToolView } from "@/components/tools/AudioMasterToolView";
 import { ScreenStudioToolView } from "@/components/tools/ScreenStudioToolView";
 import { DeviceMockupToolView } from "@/components/tools/DeviceMockupToolView";
 import { CodeSnapshotToolView } from "@/components/tools/CodeSnapshotToolView";
 import { CaptionBurnerToolView } from "@/components/tools/CaptionBurnerToolView";
+import { VideoTrimmerToolView } from "@/components/tools/VideoTrimmerToolView";
 import { AnnotatorToolView } from "@/components/tools/AnnotatorToolView";
 import { QuoteStudioToolView } from "@/components/tools/QuoteStudioToolView";
 import { QrStudioToolView } from "@/components/tools/QrStudioToolView";
 import { MediaKitToolView } from "@/components/tools/MediaKitToolView";
+import { BeforeAfterToolView } from "@/components/tools/BeforeAfterToolView";
+import { OgStudioToolView } from "@/components/tools/OgStudioToolView";
+import { GradientStudioToolView } from "@/components/tools/GradientStudioToolView";
+import { SilenceTrimmerToolView } from "@/components/tools/SilenceTrimmerToolView";
+import { GifMakerToolView } from "@/components/tools/GifMakerToolView";
+import { ChapterBuilderToolView } from "@/components/tools/ChapterBuilderToolView";
+
+const BgCutoutToolView = lazy(() => import("@/components/tools/BgCutoutToolView"));
 
 const DEFAULT_SETTINGS: AppSettings = {
   autoDetectPaste: true,
@@ -392,6 +403,12 @@ export function WorkbenchApp() {
             />
           )}
 
+          {activeSection === "yt-thumbnail-designer" && (
+            <YtThumbnailDesignerToolView
+              onRunComplete={() => incrementToolCount("yt-thumbnail-designer")}
+            />
+          )}
+
           {activeSection === "audiogram-studio" && (
             <AudiogramToolView
               key={incomingPayload?.timestamp ?? "audiogram-default"}
@@ -400,9 +417,23 @@ export function WorkbenchApp() {
             />
           )}
 
+          {activeSection === "silence-trimmer" && (
+            <SilenceTrimmerToolView
+              key={incomingPayload?.timestamp ?? "silence-trimmer-default"}
+              initialFile={incomingPayload?.kind === "audio" ? incomingPayload.file : undefined}
+              onRunComplete={() => incrementToolCount("silence-trimmer")}
+            />
+          )}
+
           {activeSection === "screen-studio" && (
             <ScreenStudioToolView
               onRunComplete={() => incrementToolCount("screen-studio")}
+            />
+          )}
+
+          {activeSection === "audio-master" && (
+            <AudioMasterToolView
+              onRunComplete={() => incrementToolCount("audio-master")}
             />
           )}
 
@@ -430,11 +461,26 @@ export function WorkbenchApp() {
             />
           )}
 
+          {activeSection === "gif-maker" && (
+            <GifMakerToolView
+              initialFile={incomingPayload?.kind === "video" ? incomingPayload.file : undefined}
+              onRunComplete={() => incrementToolCount("gif-maker")}
+            />
+          )}
+
           {activeSection === "annotator-studio" && (
             <AnnotatorToolView
               key={incomingPayload?.timestamp ?? "annotator-studio-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("annotator-studio")}
+            />
+          )}
+
+          {activeSection === "video-trimmer" && (
+            <VideoTrimmerToolView
+              key={incomingPayload?.timestamp ?? "video-trimmer-default"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("video-trimmer")}
             />
           )}
 
@@ -459,6 +505,43 @@ export function WorkbenchApp() {
               key={incomingPayload?.timestamp ?? "media-kit-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("media-kit")}
+            />
+          )}
+
+          {activeSection === "og-studio" && (
+            <OgStudioToolView onRunComplete={() => incrementToolCount("og-studio")} />
+          )}
+
+          {activeSection === "bg-cutout" && (
+            <Suspense
+              fallback={
+                <div className="px-9 py-12 font-mono text-[12px] text-ink-muted">
+                  Loading Background Eraser Studio...
+                </div>
+              }
+            >
+              <BgCutoutToolView
+                onRunComplete={() => incrementToolCount("bg-cutout")}
+              />
+            </Suspense>
+          )}
+
+          {activeSection === "before-after" && (
+            <BeforeAfterToolView
+              onRunComplete={() => incrementToolCount("before-after")}
+            />
+          )}
+
+          {activeSection === "gradient-studio" && (
+            <GradientStudioToolView
+              onRunComplete={() => incrementToolCount("gradient-studio")}
+            />
+          )}
+
+          {activeSection === "chapter-builder" && (
+            <ChapterBuilderToolView
+              shortcutsEnabled={!commandOpen && !settingsOpen}
+              onRunComplete={() => incrementToolCount("chapter-builder")}
             />
           )}
         </main>

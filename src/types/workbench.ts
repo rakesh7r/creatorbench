@@ -8,15 +8,25 @@ export type ToolId =
   | "carousel-studio"
   | "teleprompter"
   | "thumbnail-studio"
+  | "yt-thumbnail-designer"
   | "audiogram-studio"
+  | "audio-master"
   | "screen-studio"
   | "device-mockup"
   | "code-snapshot"
   | "caption-burner"
+  | "video-trimmer"
   | "annotator-studio"
   | "quote-studio"
   | "qr-studio"
-  | "media-kit";
+  | "bg-cutout"
+  | "media-kit"
+  | "og-studio"
+  | "before-after"
+  | "gradient-studio"
+  | "silence-trimmer"
+  | "gif-maker"
+  | "chapter-builder";
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
@@ -36,15 +46,25 @@ export type IconName =
   | "layers"
   | "scroll-text"
   | "film"
+  | "sparkles"
   | "audio-waveform"
+  | "sliders-horizontal"
   | "monitor-play"
   | "smartphone"
   | "code-2"
   | "captions"
+  | "scissors"
   | "pen-tool"
   | "quote"
   | "qr-code"
-  | "briefcase";
+  | "eraser"
+  | "briefcase"
+  | "share-2"
+  | "columns-2"
+  | "blend"
+  | "volume-x"
+  | "clapperboard"
+  | "list-video";
 
 export interface ToolDefinition {
   id: ToolId;
