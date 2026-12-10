@@ -138,6 +138,19 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "screen-studio",
+    name: "Screen & Webcam Studio",
+    shortDesc: "Record styled screen + webcam demos on studio backdrops locally.",
+    category: "video-audio",
+    icon: "monitor-play",
+    badgeBg: "#E6C7B2",
+    badgeFg: "#2B1508",
+    formats: ["1080P", "CAM", "WEBM"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {

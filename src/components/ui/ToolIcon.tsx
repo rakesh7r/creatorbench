@@ -8,6 +8,7 @@ import {
   Frame,
   Image as ImageIcon,
   Layers,
+  MonitorPlay,
   Palette,
   ScrollText,
   ShieldCheck,
@@ -42,6 +43,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Film size={size} className={className} strokeWidth={1.8} />;
     case "audio-waveform":
       return <AudioWaveform size={size} className={className} strokeWidth={1.8} />;
+    case "monitor-play":
+      return <MonitorPlay size={size} className={className} strokeWidth={1.8} />;
   }
 }
 

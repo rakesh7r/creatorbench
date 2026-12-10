@@ -33,6 +33,7 @@ import { CarouselToolView } from "@/components/tools/CarouselToolView";
 import { TeleprompterToolView } from "@/components/tools/TeleprompterToolView";
 import { ThumbnailStudioToolView } from "@/components/tools/ThumbnailStudioToolView";
 import { AudiogramToolView } from "@/components/tools/AudiogramToolView";
+import { ScreenStudioToolView } from "@/components/tools/ScreenStudioToolView";
 
 const DEFAULT_SETTINGS: AppSettings = {
   autoDetectPaste: true,
@@ -374,6 +375,12 @@ export function WorkbenchApp() {
               key={incomingPayload?.timestamp ?? "audiogram-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("audiogram-studio")}
+            />
+          )}
+
+          {activeSection === "screen-studio" && (
+            <ScreenStudioToolView
+              onRunComplete={() => incrementToolCount("screen-studio")}
             />
           )}
         </main>
