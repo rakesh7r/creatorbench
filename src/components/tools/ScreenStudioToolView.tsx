@@ -44,7 +44,10 @@ import {
   splitSegmentAtOutputTime,
 } from "@/lib/video-editor/timeline";
 import { useEditorHistory } from "@/lib/video-editor/use-editor-history";
+import { extractAudioWaveformPeaks } from "@/lib/video-editor/waveform";
 import {
+  serializeSrt,
+  serializeVtt,
   transcribeAudioWithWhisper,
   type WhisperProgress,
 } from "@/lib/video-editor/whisper-subtitles";
@@ -835,6 +838,30 @@ export function ScreenStudioToolView({
     url: string;
     image: HTMLImageElement;
   } | null>(null);
+  const [loadedWaveform, setLoadedWaveform] = useState<{
+    blob: Blob;
+    peaks: number[];
+  } | null>(null);
+
+  useEffect(() => {
+    const blob = activeTake?.screenBlob ?? null;
+    if (!blob) return;
+    let cancelled = false;
+    void extractAudioWaveformPeaks(blob, 180).then((peaks) => {
+      if (!cancelled) setLoadedWaveform({ blob, peaks });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTake?.screenBlob]);
+
+  const waveformPeaks = useMemo(
+    () =>
+      activeTake?.screenBlob && loadedWaveform?.blob === activeTake.screenBlob
+        ? loadedWaveform.peaks
+        : [],
+    [activeTake, loadedWaveform],
+  );
 
   // Visual, Audio, Subtitle & Export Config
   const [aspect, setAspect] = useState<EditorAspectRatio>("16:9");
@@ -1408,6 +1435,58 @@ export function ScreenStudioToolView({
     ],
   );
 
+  const handleUpdateCueTiming = useCallback(
+    (cueId: string, startTime: number, endTime: number) => {
+      userTouchedCuesRef.current = true;
+      commitTimelineEdit("cues-timing", false, (prev) => ({
+        ...prev,
+        cues: prev.cues
+          .map((cue) =>
+            cue.id === cueId
+              ? {
+                  ...cue,
+                  startTime: Math.max(0, Math.round(startTime * 1000) / 1000),
+                  endTime: Math.max(
+                    Math.round((startTime + 0.1) * 1000) / 1000,
+                    Math.round(endTime * 1000) / 1000,
+                  ),
+                }
+              : cue,
+          )
+          .sort((a, b) => a.startTime - b.startTime || a.endTime - b.endTime),
+      }));
+    },
+    [commitTimelineEdit],
+  );
+
+  const handleSelectCue = useCallback(() => {
+    setInspectorTab("subtitles");
+  }, []);
+
+  const downloadSubtitleFile = useCallback(
+    (content: string, extension: "srt" | "vtt") => {
+      if (!content.trim()) return;
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `screen-studio-subtitles.${extension}`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+    [],
+  );
+
+  const handleDownloadSrt = useCallback(() => {
+    downloadSubtitleFile(serializeSrt(cues), "srt");
+  }, [cues, downloadSubtitleFile]);
+
+  const handleDownloadVtt = useCallback(() => {
+    downloadSubtitleFile(serializeVtt(cues), "vtt");
+  }, [cues, downloadSubtitleFile]);
+
   const handleAutoGenerateZoom = useCallback(() => {
     if (!activeTake) return;
     const generated = generateZoomKeyframesFromMouse(
@@ -1913,6 +1992,9 @@ export function ScreenStudioToolView({
               setPickingZoomTarget((prev) => !prev)
             }
             pickingZoomTarget={effectivePickingZoomTarget}
+            waveformPeaks={waveformPeaks}
+            onUpdateCueTiming={handleUpdateCueTiming}
+            onSelectCue={handleSelectCue}
           />
 
           {/* Compact Keyboard Shortcuts Strip */}
@@ -2036,6 +2118,7 @@ export function ScreenStudioToolView({
                 onChangeCues={handleChangeCues}
                 onChangeStyle={handleChangeSubtitleStyle}
                 onSeek={handleSeek}
+                onRequestBurnExport={() => setExportModalOpen(true)}
               />
             )}
 
@@ -2064,6 +2147,10 @@ export function ScreenStudioToolView({
         onChangeSettings={setExportSettings}
         totalDurationSec={totalDuration}
         onStartExport={handleStartExport}
+        subtitleCount={cues.length}
+        subtitleStyle={subtitleStyle}
+        onDownloadSrt={handleDownloadSrt}
+        onDownloadVtt={handleDownloadVtt}
       />
 
       {/* Unsaved Edits Confirmation Dialog for New Recording */}
