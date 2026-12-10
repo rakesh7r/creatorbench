@@ -13,6 +13,7 @@ import {
   Eraser,
   Film,
   Frame,
+  Gauge,
   Image as ImageIcon,
   Layers,
   ListVideo,
@@ -96,6 +97,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Clapperboard size={size} className={className} strokeWidth={1.8} />;
     case "list-video":
       return <ListVideo size={size} className={className} strokeWidth={1.8} />;
+    case "gauge":
+      return <Gauge size={size} className={className} strokeWidth={1.8} />;
   }
 }
 
