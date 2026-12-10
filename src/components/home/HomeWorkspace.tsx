@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowRight, ClipboardPaste, ShieldCheck, Upload } from "lucide-react";
 import type { LocaleStrings } from "@/data/locales";
 import { TOOLS } from "@/data/tools";
 import type { ToolId } from "@/types/workbench";
 import { PastelBadge } from "@/components/ui/ToolIcon";
+import { ToolTeaserShowcase } from "@/components/home/ToolTeaserShowcase";
 
 interface HomeWorkspaceProps {
   strings: LocaleStrings;
@@ -16,6 +17,7 @@ interface HomeWorkspaceProps {
 }
 
 const FORMAT_TAGS = ["PNG", "JPG", "WEBP", "PDF", "MP4", "MP3", "16:9", "9:16"];
+const MAX_BENTO_TOOLS = 6;
 
 export function HomeWorkspace({
   strings,
@@ -27,7 +29,14 @@ export function HomeWorkspace({
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const featuredTools = TOOLS.filter((t) => t.featured);
+  const featuredTools = useMemo(
+    () => TOOLS.filter((t) => t.featured).slice(0, MAX_BENTO_TOOLS),
+    [],
+  );
+  const featuredToolIds = useMemo(
+    () => featuredTools.map((t) => t.id),
+    [featuredTools],
+  );
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -85,16 +94,20 @@ export function HomeWorkspace({
             <button
               type="button"
               onClick={() => onSelectTool("beautifier")}
-              className="inline-flex items-center gap-2 rounded-[5px] bg-butter px-4 py-2.5 text-[13px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover active:scale-[0.99]"
+              className="group inline-flex items-center gap-2 rounded-[5px] bg-butter px-4 py-2.5 text-[13px] font-semibold text-butter-ink transition-all duration-150 hover:bg-butter-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:scale-[0.99]"
             >
               <span>{strings.ctaPrimary}</span>
-              <ArrowRight size={14} strokeWidth={2.2} />
+              <ArrowRight
+                size={14}
+                strokeWidth={2.2}
+                className="transition-transform duration-150 group-hover:translate-x-0.5"
+              />
             </button>
 
             <button
               type="button"
               onClick={onOpenCommand}
-              className="inline-flex items-center gap-2 rounded-[5px] border border-hairline bg-surface px-4 py-2.5 text-[13px] font-medium text-ink transition-colors hover:border-hairline-strong hover:bg-surface-hover"
+              className="inline-flex items-center gap-2 rounded-[5px] border border-hairline bg-surface px-4 py-2.5 text-[13px] font-medium text-ink transition-all duration-150 hover:border-hairline-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:scale-[0.99]"
             >
               <span>{strings.ctaSecondary}</span>
               <kbd className="kbd-chip rounded-[3px] px-1.5 py-0.5 text-[10px]">
@@ -117,7 +130,7 @@ export function HomeWorkspace({
                 fileInputRef.current?.click();
               }
             }}
-            className={`group cursor-pointer rounded-[6px] border bg-dot-grid transition-colors ${
+            className={`group cursor-pointer rounded-[6px] border bg-dot-grid transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
               isDragging
                 ? "border-butter bg-surface-elevated"
                 : "border-hairline bg-surface hover:border-butter/60 hover:bg-surface-elevated"
@@ -135,7 +148,7 @@ export function HomeWorkspace({
             <div className="p-5 sm:p-6">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[5px] border border-hairline bg-canvas text-butter transition-colors group-hover:border-butter/50">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[5px] border border-hairline bg-canvas text-butter transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-butter/50">
                     <Upload size={17} strokeWidth={1.8} />
                   </span>
                   <div className="space-y-1">
@@ -177,14 +190,14 @@ export function HomeWorkspace({
                   <button
                     type="button"
                     onClick={() => onTryCreatorSample("thread")}
-                    className="rounded border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
+                    className="rounded border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
                   >
                     Thread Draft
                   </button>
                   <button
                     type="button"
                     onClick={() => onTryCreatorSample("palette")}
-                    className="rounded border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
+                    className="rounded border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
                   >
                     Contrast Lab
                   </button>
@@ -205,7 +218,7 @@ export function HomeWorkspace({
             </span>
           </div>
 
-          {/* Single rounded container divided by crisp 1px inner borders */}
+          {/* Single rounded container divided by crisp 1px inner borders (3x2 flagship grid) */}
           <div className="overflow-hidden rounded-[6px] border border-hairline bg-hairline">
             <div className="grid grid-cols-1 gap-px sm:grid-cols-2">
               {featuredTools.map((tool) => (
@@ -213,25 +226,27 @@ export function HomeWorkspace({
                   key={tool.id}
                   type="button"
                   onClick={() => onSelectTool(tool.id)}
-                  className="group flex flex-col justify-between bg-surface p-4 text-left transition-colors hover:bg-surface-elevated"
+                  className="group flex flex-col justify-between bg-surface p-4 text-left transition-colors duration-150 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-butter/60"
                 >
                   <div>
                     <div className="mb-3 flex items-center justify-between">
-                      <PastelBadge
-                        icon={tool.icon}
-                        bg={tool.badgeBg}
-                        fg={tool.badgeFg}
-                        size="md"
-                      />
+                      <span className="inline-flex transition-transform duration-150 group-hover:scale-[1.05]">
+                        <PastelBadge
+                          icon={tool.icon}
+                          bg={tool.badgeBg}
+                          fg={tool.badgeFg}
+                          size="md"
+                        />
+                      </span>
                       <ArrowRight
                         size={14}
                         className="text-ink-subtle transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink"
                       />
                     </div>
-                    <h3 className="text-[13.5px] font-semibold tracking-display text-ink">
+                    <h3 className="text-[13.5px] font-semibold leading-snug tracking-display text-ink">
                       {tool.name}
                     </h3>
-                    <p className="mt-1 text-[12px] leading-[1.45] text-ink-muted">
+                    <p className="mt-1 line-clamp-2 text-[12px] leading-[1.45] text-ink-muted">
                       {tool.shortDesc}
                     </p>
                   </div>
@@ -241,7 +256,7 @@ export function HomeWorkspace({
                       {tool.formats.slice(0, 2).map((fmt) => (
                         <span
                           key={fmt}
-                          className="rounded border border-hairline px-1.5 py-0.5 font-mono text-[9.5px] text-ink-subtle"
+                          className="rounded border border-hairline bg-canvas px-1.5 py-0.5 font-mono text-[9.5px] text-ink-subtle transition-colors group-hover:border-hairline-strong group-hover:text-ink-muted"
                         >
                           {fmt}
                         </span>
@@ -267,6 +282,13 @@ export function HomeWorkspace({
           </div>
         </section>
       </div>
+
+      {/* Below-the-fold Studio Showcase */}
+      <ToolTeaserShowcase
+        excludedIds={featuredToolIds}
+        onSelectTool={onSelectTool}
+        onOpenCommand={onOpenCommand}
+      />
     </div>
   );
 }
