@@ -26,7 +26,8 @@ export type ToolId =
   | "gradient-studio"
   | "silence-trimmer"
   | "gif-maker"
-  | "chapter-builder";
+  | "chapter-builder"
+  | "utm-builder";
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
@@ -64,7 +65,8 @@ export type IconName =
   | "blend"
   | "volume-x"
   | "clapperboard"
-  | "list-video";
+  | "list-video"
+  | "link-2";
 
 export interface ToolDefinition {
   id: ToolId;

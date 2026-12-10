@@ -50,6 +50,7 @@ import { GradientStudioToolView } from "@/components/tools/GradientStudioToolVie
 import { SilenceTrimmerToolView } from "@/components/tools/SilenceTrimmerToolView";
 import { GifMakerToolView } from "@/components/tools/GifMakerToolView";
 import { ChapterBuilderToolView } from "@/components/tools/ChapterBuilderToolView";
+import { UtmBuilderToolView } from "@/components/tools/UtmBuilderToolView";
 
 const BgCutoutToolView = lazy(() => import("@/components/tools/BgCutoutToolView"));
 
@@ -542,6 +543,12 @@ export function WorkbenchApp() {
             <ChapterBuilderToolView
               shortcutsEnabled={!commandOpen && !settingsOpen}
               onRunComplete={() => incrementToolCount("chapter-builder")}
+            />
+          )}
+
+          {activeSection === "utm-builder" && (
+            <UtmBuilderToolView
+              onRunComplete={() => incrementToolCount("utm-builder")}
             />
           )}
         </main>

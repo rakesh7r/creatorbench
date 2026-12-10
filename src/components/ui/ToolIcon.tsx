@@ -15,6 +15,7 @@ import {
   Frame,
   Image as ImageIcon,
   Layers,
+  Link2,
   ListVideo,
   MonitorPlay,
   Palette,
@@ -96,6 +97,8 @@ export function ToolIcon({ name, size = 14, className }: ToolIconProps) {
       return <Clapperboard size={size} className={className} strokeWidth={1.8} />;
     case "list-video":
       return <ListVideo size={size} className={className} strokeWidth={1.8} />;
+    case "link-2":
+      return <Link2 size={size} className={className} strokeWidth={1.8} />;
   }
 }
 
