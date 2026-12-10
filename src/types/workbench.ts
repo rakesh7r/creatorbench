@@ -36,7 +36,31 @@ export type ToolId =
   | "rate-calculator"
   | "type-studio"
   | "pdf-studio"
-  | "launch-planner";
+  | "launch-planner"
+  // Batch 1 — Wave 1A (YouTube)
+  | "yt-channel-banner-studio"
+  | "yt-endscreen-template"
+  | "yt-description-builder"
+  | "yt-shorts-extractor"
+  | "yt-retention-script-auditor"
+  // Batch 1 — Wave 1B (Instagram)
+  | "ig-grid-planner"
+  | "ig-panorama-splitter"
+  | "ig-reel-cover-studio"
+  | "ig-story-highlight-studio"
+  | "ig-caption-formatter"
+  // Batch 1 — Wave 1C (TikTok / Short-Form)
+  | "shortform-safezone-checker"
+  | "tiktok-slideshow-maker"
+  | "video-compressor-social"
+  | "hook-retention-timer"
+  | "video-audio-extractor"
+  // Batch 1 — Wave 1D (X & Cross-Platform)
+  | "x-profile-banner-simulator"
+  | "x-media-grid-composer"
+  | "x-longform-formatter"
+  | "social-stat-chart-card"
+  | "crosspost-caption-adapter";
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
