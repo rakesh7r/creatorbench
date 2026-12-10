@@ -38,13 +38,13 @@ export const LOCALES: Record<LocaleCode, LocaleStrings> = {
     heroTitleHighlight: "indie creators",
     heroTitleEnd: " — strictly local.",
     heroSubtitle:
-      "Frame screenshots, resize for YouTube & Reels, extract thumbnail palettes, split threads, and scrub EXIF metadata with zero server round-trips. Your unreleased work never leaves this tab.",
+      "38 local-first tools for screenshots, background cutouts, YouTube thumbnails, video & audio editing, and PDFs — with zero server round-trips. Your unreleased work never leaves this tab.",
     ctaPrimary: "Open Beautifier",
     ctaSecondary: "All Studio Tools",
     dropzoneTitle: "Drop a screenshot, thumbnail, or paste a draft",
     dropzoneHint: "Auto-routes images to Screenshot Beautifier and text to Thread Splitter.",
     bentoTitle: "Creator Toolkit",
-    bentoSubtitle: "6 zero-upload utilities",
+    bentoSubtitle: "6 flagship picks · 38 tools total",
     sidebarCta: "New Quick Drop",
   },
   es: {
@@ -61,13 +61,13 @@ export const LOCALES: Record<LocaleCode, LocaleStrings> = {
     heroTitleHighlight: "creadores",
     heroTitleEnd: " — 100% local.",
     heroSubtitle:
-      "Enmarca capturas, redimensiona para YouTube y Reels, extrae paletas y divide hilos sin subir tus archivos a ningún servidor.",
+      "38 herramientas locales para capturas, recorte de fondos, miniaturas de YouTube, edición de video y audio, y PDFs — sin subir tus archivos a ningún servidor.",
     ctaPrimary: "Abrir Embellecedor",
     ctaSecondary: "Ver Herramientas",
     dropzoneTitle: "Suelta una captura o pega un borrador aquí",
     dropzoneHint: "Enruta imágenes al Embellecedor y texto al Divisor de Hilos.",
     bentoTitle: "Kit de Creador",
-    bentoSubtitle: "6 utilidades sin conexión",
+    bentoSubtitle: "6 destacados · 38 herramientas en total",
     sidebarCta: "Nueva Entrada",
   },
   de: {
@@ -84,13 +84,13 @@ export const LOCALES: Record<LocaleCode, LocaleStrings> = {
     heroTitleHighlight: "Creator",
     heroTitleEnd: " — rein lokal.",
     heroSubtitle:
-      "Screenshots rahmen, für YouTube & Reels zuschneiden, Farbpaletten extrahieren und Threads formatieren — ganz ohne Server.",
+      "38 lokale Tools für Screenshots, Hintergrund-Freisteller, YouTube-Thumbnails, Video- & Audiobearbeitung sowie PDFs — ganz ohne Server-Upload.",
     ctaPrimary: "Beautifier öffnen",
     ctaSecondary: "Alle Studio-Tools",
     dropzoneTitle: "Screenshot ablegen oder Entwurf einfügen",
     dropzoneHint: "Leitet Bilder und Texte automatisch an das passende Tool weiter.",
     bentoTitle: "Creator-Toolkit",
-    bentoSubtitle: "6 Offline-Utilities",
+    bentoSubtitle: "6 Highlights · 38 Tools insgesamt",
     sidebarCta: "Neuer Schnellstart",
   },
   ja: {
@@ -107,13 +107,13 @@ export const LOCALES: Record<LocaleCode, LocaleStrings> = {
     heroTitleHighlight: "完全ローカル",
     heroTitleEnd: "スタジオ。",
     heroSubtitle:
-      "スクショ装飾、YouTube/Reelsリサイズ、配色抽出、スレッド分割、EXIF削除をすべてブラウザ内で完結。未公開素材も安心です。",
+      "スクショ装飾、背景切り抜き、YouTubeサムネイル、動画・音声編集、PDF整理まで38のツールがブラウザ内で完結。未公開素材も外部送信ゼロで安心です。",
     ctaPrimary: "装飾ツールを開く",
     ctaSecondary: "ツール一覧",
     dropzoneTitle: "スクショ・画像をドロップ、または文章を貼り付け",
     dropzoneHint: "画像とテキストを自動判定して最適なツールを開きます。",
     bentoTitle: "クリエイターツール",
-    bentoSubtitle: "6つのオフラインツール",
+    bentoSubtitle: "厳選6ツール · 全38ツール",
     sidebarCta: "クイックドロップ",
   },
 };
