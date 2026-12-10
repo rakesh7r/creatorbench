@@ -5,6 +5,12 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    ignoreIssue: [
+      {
+        path: /@ffmpeg[\\/+]ffmpeg.*classes\.js$/,
+        title: /^Module not found/,
+      },
+    ],
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
