@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decodePDFRawStream, degrees, PDFDocument, PDFRawStream } from "pdf-lib";
-import { buildPdf, parsePageRange, pdfFilename, readPdf, splitPdfPages } from "../src/lib/pdf-studio.ts";
+import {
+  buildPdf, computePdfActionPreview, parsePageRange, pdfFilename, readPdf, splitPdfPages,
+} from "../src/lib/pdf-studio.ts";
+import { renderPdfPagePreview } from "../src/lib/pdf-preview.ts";
 
 const settings = { title: "Creator kit", author: "J. García", numberPages: true };
 const decoder = new TextDecoder();
@@ -90,4 +93,102 @@ test("validates ranges, extracts in organizer order, and splits consecutive grou
   assert.equal(pdfFilename(" Launch/pack.PDF ", 2), "Launch_pack-part-2.pdf");
   assert.equal(pdfFilename(""), "document.pdf");
   await assert.rejects(readPdf(new File(["bad input"], "bad.pdf")), /could not be read/);
+});
+
+const organizerPages = [false, true, true, false, true].map((selected) => ({ selected }));
+const excluded = {
+  included: false, partIndex: null, partNumber: null,
+  outputPageNumber: null, outputPageTotal: null, footerLabel: null,
+};
+
+function included(partNumber, outputPageNumber, outputPageTotal, footerLabel) {
+  return {
+    included: true, partIndex: partNumber - 1, partNumber,
+    outputPageNumber, outputPageTotal, footerLabel,
+  };
+}
+
+test("plans merge output for every organizer page with optional footers", () => {
+  const pages = organizerPages.slice(0, 2);
+  for (const numberPages of [false, true]) {
+    assert.deepEqual(computePdfActionPreview(pages, { mode: "merge", numberPages }), {
+      pages: [
+        included(1, 1, 2, numberPages ? "Page 1 of 2" : null),
+        included(1, 2, 2, numberPages ? "Page 2 of 2" : null),
+      ],
+      includedCount: 2, partCount: 1, rangeError: null,
+      partSummaries: [{ partNumber: 1, pageCount: 2 }],
+    });
+  }
+});
+
+test("plans selected pages and parsed ranges in organizer order", () => {
+  const expected = {
+    pages: [
+      excluded, included(1, 1, 3, "Page 1 of 3"), included(1, 2, 3, "Page 2 of 3"),
+      excluded, included(1, 3, 3, "Page 3 of 3"),
+    ],
+    includedCount: 3, partCount: 1, rangeError: null,
+    partSummaries: [{ partNumber: 1, pageCount: 3 }],
+  };
+  const options = { mode: "extract", extractBy: "selection", numberPages: true };
+  assert.deepEqual(computePdfActionPreview(organizerPages, options), expected);
+
+  const unselected = organizerPages.map(() => ({ selected: false }));
+  assert.deepEqual(computePdfActionPreview(unselected, options), {
+    pages: Array(5).fill(excluded), includedCount: 0, partCount: 0, rangeError: null, partSummaries: [],
+  });
+  assert.deepEqual(computePdfActionPreview(unselected, { ...options, extractBy: "range", range: "5, 2-3" }), expected);
+});
+
+test("marks all pages excluded for empty ranges, invalid ranges, and invalid chunk sizes", () => {
+  const expected = {
+    pages: Array(5).fill(excluded), includedCount: 0, partCount: 0, partSummaries: [],
+  };
+  const options = { mode: "extract", extractBy: "range", numberPages: true };
+  for (const [range, rangeError] of [
+    ["", "Enter page numbers or ranges separated by commas."],
+    ["1, 6", "Use ascending ranges between 1 and 5."],
+  ]) {
+    assert.deepEqual(computePdfActionPreview(organizerPages, { ...options, range }), { ...expected, rangeError });
+  }
+  for (const chunkSize of [0, 1.5]) {
+    assert.deepEqual(computePdfActionPreview(organizerPages, { mode: "split", chunkSize, numberPages: true }), {
+      ...expected, rangeError: "Enter a positive whole number of pages.",
+    });
+  }
+});
+
+test("plans exact and uneven splits with per-part page numbers and totals", () => {
+  const expected = {
+    pages: [
+      included(1, 1, 2, "Page 1 of 2"), included(1, 2, 2, "Page 2 of 2"),
+      included(2, 1, 2, "Page 1 of 2"), included(2, 2, 2, "Page 2 of 2"),
+    ],
+    includedCount: 4, partCount: 2, rangeError: null,
+    partSummaries: [{ partNumber: 1, pageCount: 2 }, { partNumber: 2, pageCount: 2 }],
+  };
+  const options = { mode: "split", chunkSize: 2, numberPages: true };
+  assert.deepEqual(computePdfActionPreview(organizerPages.slice(0, 4), options), expected);
+  assert.deepEqual(computePdfActionPreview(organizerPages, options), {
+    ...expected,
+    pages: [...expected.pages, included(3, 1, 1, "Page 1 of 1")],
+    includedCount: 5, partCount: 3,
+    partSummaries: [...expected.partSummaries, { partNumber: 3, pageCount: 1 }],
+  });
+});
+
+test("retains the original file bytes for previewing", async () => {
+  const document = await PDFDocument.create();
+  document.addPage();
+  const bytes = await document.save();
+  const source = await readPdf(new File([bytes], "preview.pdf", { type: "application/pdf" }));
+  assert.ok(source.data instanceof Uint8Array);
+  assert.deepEqual(source.data, bytes);
+});
+
+test("loads the preview module in Node without loading PDF.js", async () => {
+  await assert.rejects(renderPdfPagePreview({
+    sourceKey: "preview", data: new Uint8Array(), pageIndex: 0, rotation: 0, maxWidth: 100, maxHeight: 100,
+  }), /only available in the browser/);
 });

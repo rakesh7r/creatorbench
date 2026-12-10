@@ -5,6 +5,7 @@ import {
 
 export interface PdfSource {
   document: PDFDocument;
+  data: Uint8Array;
   name: string;
   bytes: number;
   pages: { width: number; height: number; rotation: number }[];
@@ -28,8 +29,10 @@ export function normalizeRotation(angle: number): number {
 
 export async function readPdf(file: File): Promise<PdfSource> {
   let document: PDFDocument;
+  let data: Uint8Array;
   try {
-    document = await PDFDocument.load(await file.arrayBuffer(), {
+    data = new Uint8Array(await file.arrayBuffer());
+    document = await PDFDocument.load(data, {
       updateMetadata: false,
       throwOnInvalidObject: true,
     });
@@ -43,7 +46,7 @@ export async function readPdf(file: File): Promise<PdfSource> {
     return { width, height, rotation: normalizeRotation(page.getRotation().angle) };
   });
   if (!pages.length) throw new Error("This PDF has no pages.");
-  return { document, name: file.name, bytes: file.size, pages };
+  return { document, data, name: file.name, bytes: file.size, pages };
 }
 
 export function parsePageRange(expression: string, pageCount: number): number[] {
@@ -70,6 +73,78 @@ export function splitPdfPages<T>(pages: readonly T[], size: number): T[][] {
     groups.push(pages.slice(start, start + size));
   }
   return groups;
+}
+
+export type PdfActionPreviewOptions = { numberPages: boolean } & (
+  | { mode: "merge" }
+  | { mode: "extract"; extractBy: "selection" }
+  | { mode: "extract"; extractBy: "range"; range: string }
+  | { mode: "split"; chunkSize: number }
+);
+
+export interface PdfActionPreviewPage {
+  included: boolean;
+  partIndex: number | null;
+  partNumber: number | null;
+  outputPageNumber: number | null;
+  outputPageTotal: number | null;
+  footerLabel: string | null;
+}
+
+export interface PdfActionPreview {
+  pages: PdfActionPreviewPage[];
+  includedCount: number;
+  partCount: number;
+  rangeError: string | null;
+  partSummaries: { partNumber: number; pageCount: number }[];
+}
+
+export function computePdfActionPreview(
+  pages: readonly { selected: boolean }[],
+  options: PdfActionPreviewOptions,
+): PdfActionPreview {
+  const indexes = pages.map((_, index) => index);
+  let parts: number[][] = [];
+  let rangeError: string | null = null;
+  try {
+    switch (options.mode) {
+      case "merge":
+        parts = [indexes];
+        break;
+      case "extract": {
+        const included = options.extractBy === "range"
+          ? parsePageRange(options.range, pages.length)
+          : indexes.filter((index) => pages[index].selected);
+        if (included.length) parts = [included];
+        break;
+      }
+      case "split":
+        parts = splitPdfPages(indexes, options.chunkSize);
+        break;
+    }
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    rangeError = error.message;
+  }
+
+  const previewPages = indexes.map<PdfActionPreviewPage>(() => ({
+    included: false, partIndex: null, partNumber: null,
+    outputPageNumber: null, outputPageTotal: null, footerLabel: null,
+  }));
+  let includedCount = 0;
+  const partSummaries = parts.map((part, partIndex) => {
+    const partNumber = partIndex + 1;
+    includedCount += part.length;
+    part.forEach((pageIndex, index) => {
+      previewPages[pageIndex] = {
+        included: true, partIndex, partNumber,
+        outputPageNumber: index + 1, outputPageTotal: part.length,
+        footerLabel: options.numberPages ? `Page ${index + 1} of ${part.length}` : null,
+      };
+    });
+    return { partNumber, pageCount: part.length };
+  });
+  return { pages: previewPages, includedCount, partCount: parts.length, rangeError, partSummaries };
 }
 
 function stampFooter(page: PDFPage, label: string, font: PDFFont) {
