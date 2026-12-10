@@ -1,4 +1,5 @@
 import type {
+  ClipSegment,
   SubtitleCue,
   SubtitleStyleConfig,
   SubtitleStylePreset,
@@ -6,20 +7,33 @@ import type {
 
 export type WhisperModelId = "Xenova/whisper-tiny.en" | "Xenova/whisper-base.en";
 
+export type WhisperProgressPhase =
+  | "decoding"
+  | "loading-model"
+  | "transcribing";
+
 export interface WhisperProgress {
   status: string;
+  phase?: WhisperProgressPhase;
   progress?: number;
   file?: string;
+  message?: string;
 }
 
 export interface TranscribeWhisperOptions {
   modelId?: WhisperModelId;
   onProgress?: (progress: WhisperProgress) => void;
+  signal?: AbortSignal;
 }
 
 const SAMPLE_RATE = 16000;
 const MIN_CUE_WORDS = 4;
 const MAX_CUE_WORDS = 6;
+const MIN_CUE_DURATION_SEC = 0.1;
+const MIN_SEGMENT_SPEED = 0.5;
+const MAX_SEGMENT_SPEED = 3.0;
+const MIN_REMAPPED_OVERLAP_SEC = 0.04;
+const CONTIGUOUS_TOLERANCE_SEC = 0.02;
 
 interface TimedWord {
   text: string;
@@ -65,12 +79,72 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-export async function decodeBlobTo16kMonoFloat32(blob: Blob): Promise<Float32Array> {
+function createAbortError(): Error {
+  if (typeof DOMException !== "undefined") {
+    return new DOMException("Transcription cancelled.", "AbortError");
+  }
+  const error = new Error("Transcription cancelled.");
+  error.name = "AbortError";
+  return error;
+}
+
+export function isWhisperAbortError(error: unknown): boolean {
+  if (typeof DOMException !== "undefined" && error instanceof DOMException) {
+    return error.name === "AbortError";
+  }
+  return error instanceof Error && error.name === "AbortError";
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
+}
+
+function raceWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) {
+    promise.catch(() => undefined);
+    return Promise.reject(createAbortError());
+  }
+
+  return new Promise<T>((resolve, reject) => {
+    const cleanup = () => {
+      signal.removeEventListener("abort", onAbort);
+    };
+
+    const onAbort = () => {
+      cleanup();
+      promise.catch(() => undefined);
+      reject(createAbortError());
+    };
+
+    signal.addEventListener("abort", onAbort, { once: true });
+
+    promise.then(
+      (value) => {
+        cleanup();
+        resolve(value);
+      },
+      (reason) => {
+        cleanup();
+        reject(reason);
+      },
+    );
+  });
+}
+
+export async function decodeBlobTo16kMonoFloat32(
+  blob: Blob,
+  signal?: AbortSignal,
+): Promise<Float32Array> {
+  throwIfAborted(signal);
   if (typeof AudioContext === "undefined" || typeof OfflineAudioContext === "undefined") {
     throw new Error("Audio decoding is only available in the browser.");
   }
 
-  const bytes = await blob.arrayBuffer();
+  const bytes = await raceWithAbort(blob.arrayBuffer(), signal);
+  throwIfAborted(signal);
   if (bytes.byteLength === 0) {
     throw new Error("This clip has no audio samples to transcribe.");
   }
@@ -78,10 +152,11 @@ export async function decodeBlobTo16kMonoFloat32(blob: Blob): Promise<Float32Arr
   const audioContext = new AudioContext();
   try {
     if (audioContext.state === "suspended") {
-      await audioContext.resume();
+      await raceWithAbort(audioContext.resume(), signal);
     }
 
-    const decoded = await audioContext.decodeAudioData(bytes.slice(0));
+    const decoded = await raceWithAbort(audioContext.decodeAudioData(bytes.slice(0)), signal);
+    throwIfAborted(signal);
     if (!Number.isFinite(decoded.duration) || decoded.duration <= 0 || decoded.length === 0) {
       throw new Error("This clip has no audio samples to transcribe.");
     }
@@ -93,9 +168,13 @@ export async function decodeBlobTo16kMonoFloat32(blob: Blob): Promise<Float32Arr
     source.connect(offline.destination);
     source.start(0);
 
-    const rendered = await offline.startRendering();
+    const rendered = await raceWithAbort(offline.startRendering(), signal);
+    throwIfAborted(signal);
     return new Float32Array(rendered.getChannelData(0));
   } catch (error) {
+    if (isWhisperAbortError(error) || signal?.aborted) {
+      throw createAbortError();
+    }
     if (error instanceof Error && error.message.startsWith("This clip")) {
       throw error;
     }
@@ -122,7 +201,9 @@ async function canUseWebGpu(): Promise<boolean> {
 function reportProgress(
   onProgress: TranscribeWhisperOptions["onProgress"],
   progress: WhisperProgress,
+  signal?: AbortSignal,
 ): void {
+  if (signal?.aborted) return;
   onProgress?.(progress);
 }
 
@@ -130,64 +211,138 @@ async function loadTranscriber(
   modelId: WhisperModelId,
   device: "webgpu" | "wasm",
   onProgress: TranscribeWhisperOptions["onProgress"],
+  signal?: AbortSignal,
 ): Promise<SpeechTranscriber> {
-  const { pipeline, env } = await import("@huggingface/transformers");
+  throwIfAborted(signal);
+  reportProgress(
+    onProgress,
+    {
+      status: "loading-model",
+      phase: "loading-model",
+      message: "Loading Whisper model…",
+    },
+    signal,
+  );
+  const { pipeline, env } = await raceWithAbort(import("@huggingface/transformers"), signal);
+  throwIfAborted(signal);
   env.allowLocalModels = false;
 
   let lastFile: string | undefined;
-  const transcriber = await pipeline("automatic-speech-recognition", modelId, {
+  const pipelinePromise = pipeline("automatic-speech-recognition", modelId, {
     device,
     progress_callback: (info) => {
+      if (signal?.aborted) return;
       if (info.status === "progress") {
         lastFile = info.file;
-        reportProgress(onProgress, {
-          status: "progress",
-          file: info.file,
-        });
+        const pct =
+          "progress" in info && typeof info.progress === "number" && Number.isFinite(info.progress)
+            ? info.progress
+            : undefined;
+        reportProgress(
+          onProgress,
+          {
+            status: "progress",
+            phase: "loading-model",
+            progress: pct,
+            file: info.file,
+            message: "Downloading Whisper model…",
+          },
+          signal,
+        );
         return;
       }
       if (info.status === "progress_total") {
-        reportProgress(onProgress, {
-          status: "progress",
-          progress: info.progress,
-          file: lastFile,
-        });
+        reportProgress(
+          onProgress,
+          {
+            status: "progress",
+            phase: "loading-model",
+            progress: info.progress,
+            file: lastFile,
+            message: "Downloading Whisper model…",
+          },
+          signal,
+        );
         return;
       }
       if (info.status === "ready") {
-        reportProgress(onProgress, { status: "ready", file: info.model });
+        reportProgress(
+          onProgress,
+          {
+            status: "ready",
+            phase: "loading-model",
+            progress: 100,
+            file: info.model,
+            message: "Whisper model ready",
+          },
+          signal,
+        );
         return;
       }
       const file = "file" in info ? info.file : lastFile;
       if (file) lastFile = file;
-      reportProgress(onProgress, { status: info.status, file });
+      reportProgress(
+        onProgress,
+        {
+          status: info.status,
+          phase: "loading-model",
+          file,
+          message: "Loading Whisper model…",
+        },
+        signal,
+      );
     },
   });
 
-  return transcriber as unknown as SpeechTranscriber;
+  try {
+    const transcriber = await raceWithAbort(pipelinePromise, signal);
+    return transcriber as unknown as SpeechTranscriber;
+  } catch (error) {
+    pipelinePromise
+      .then((loaded) => (loaded as unknown as SpeechTranscriber).dispose().catch(() => undefined))
+      .catch(() => undefined);
+    throw error;
+  }
 }
 
 async function recognizeSpeech(
   transcriber: SpeechTranscriber,
   pcm: Float32Array,
   onProgress: TranscribeWhisperOptions["onProgress"],
+  signal?: AbortSignal,
 ): Promise<unknown> {
+  throwIfAborted(signal);
   try {
-    return await transcriber(pcm, {
-      chunk_length_s: 30,
-      stride_length_s: 5,
-      return_timestamps: "word",
-    });
-  } catch {
-    reportProgress(onProgress, {
-      status: "transcribing",
-      file: "segment timestamps",
-    });
-    return transcriber(pcm, {
-      chunk_length_s: 30,
-      stride_length_s: 5,
-      return_timestamps: true,
-    });
+    return await raceWithAbort(
+      transcriber(pcm, {
+        chunk_length_s: 30,
+        stride_length_s: 5,
+        return_timestamps: "word",
+      }),
+      signal,
+    );
+  } catch (error) {
+    if (isWhisperAbortError(error) || signal?.aborted) {
+      throw createAbortError();
+    }
+    reportProgress(
+      onProgress,
+      {
+        status: "transcribing",
+        phase: "transcribing",
+        file: "segment timestamps",
+        message: "Transcribing speech on device…",
+      },
+      signal,
+    );
+    return raceWithAbort(
+      transcriber(pcm, {
+        chunk_length_s: 30,
+        stride_length_s: 5,
+        return_timestamps: true,
+      }),
+      signal,
+    );
   }
 }
 
@@ -386,29 +541,64 @@ export async function transcribeAudioWithWhisper(
   blob: Blob,
   options: TranscribeWhisperOptions = {},
 ): Promise<SubtitleCue[]> {
+  const { signal, onProgress } = options;
   const modelId = options.modelId ?? "Xenova/whisper-tiny.en";
-  reportProgress(options.onProgress, { status: "decoding" });
-  const pcm = await decodeBlobTo16kMonoFloat32(blob);
+  throwIfAborted(signal);
+
+  reportProgress(
+    onProgress,
+    {
+      status: "decoding",
+      phase: "decoding",
+      message: "Decoding clip audio…",
+    },
+    signal,
+  );
+  const pcm = await decodeBlobTo16kMonoFloat32(blob, signal);
+  throwIfAborted(signal);
   if (pcm.length === 0) {
     throw new Error("This clip has no audio samples to transcribe.");
   }
 
   const devices: Array<"webgpu" | "wasm"> = [];
-  if (await canUseWebGpu()) devices.push("webgpu");
+  if (await raceWithAbort(canUseWebGpu(), signal)) devices.push("webgpu");
   devices.push("wasm");
 
   let lastError: unknown;
   for (const device of devices) {
+    throwIfAborted(signal);
     let transcriber: SpeechTranscriber | null = null;
     try {
-      transcriber = await loadTranscriber(modelId, device, options.onProgress);
-      reportProgress(options.onProgress, { status: "transcribing" });
-      const output = await recognizeSpeech(transcriber, pcm, options.onProgress);
+      transcriber = await loadTranscriber(modelId, device, onProgress, signal);
+      throwIfAborted(signal);
+      reportProgress(
+        onProgress,
+        {
+          status: "transcribing",
+          phase: "transcribing",
+          message: "Transcribing speech on device…",
+        },
+        signal,
+      );
+      const output = await recognizeSpeech(transcriber, pcm, onProgress, signal);
+      throwIfAborted(signal);
       return wordsToCues(outputToWords(output, pcm.length / SAMPLE_RATE));
     } catch (error) {
+      if (isWhisperAbortError(error) || signal?.aborted) {
+        throw createAbortError();
+      }
       lastError = error;
       if (device === "webgpu") {
-        reportProgress(options.onProgress, { status: "fallback", file: "wasm" });
+        reportProgress(
+          onProgress,
+          {
+            status: "fallback",
+            phase: "loading-model",
+            file: "wasm",
+            message: "WebGPU unavailable, switching to WASM…",
+          },
+          signal,
+        );
       }
     } finally {
       if (transcriber) {
@@ -419,6 +609,162 @@ export async function transcribeAudioWithWhisper(
 
   if (lastError instanceof Error) throw lastError;
   throw new Error("Whisper transcription failed.");
+}
+
+interface SegmentTimelineSpan {
+  sourceStart: number;
+  sourceEnd: number;
+  speed: number;
+  outputStart: number;
+  outputEnd: number;
+}
+
+interface CueOutputSlice {
+  overlapStart: number;
+  overlapEnd: number;
+  outputStart: number;
+  outputEnd: number;
+}
+
+function sanitizeSegmentSpeed(speed: number): number {
+  if (!Number.isFinite(speed) || speed <= 0) return 1;
+  return clamp(speed, MIN_SEGMENT_SPEED, MAX_SEGMENT_SPEED);
+}
+
+function buildSegmentSpans(segments: ClipSegment[]): SegmentTimelineSpan[] {
+  const spans: SegmentTimelineSpan[] = [];
+  let cursor = 0;
+
+  for (const segment of segments) {
+    const sourceStart = Math.max(
+      0,
+      Number.isFinite(segment.sourceStart) ? segment.sourceStart : 0,
+    );
+    const sourceEnd = Math.max(
+      sourceStart,
+      Number.isFinite(segment.sourceEnd) ? segment.sourceEnd : sourceStart,
+    );
+    const sourceDuration = sourceEnd - sourceStart;
+    if (sourceDuration <= 0) continue;
+
+    const speed = sanitizeSegmentSpeed(segment.speed);
+    const outputStart = cursor;
+    const outputEnd = cursor + sourceDuration / speed;
+    spans.push({
+      sourceStart,
+      sourceEnd,
+      speed,
+      outputStart,
+      outputEnd,
+    });
+    cursor = outputEnd;
+  }
+
+  return spans;
+}
+
+/**
+ * Maps source-media subtitle cues onto an edited non-linear output timeline,
+ * accounting for trimmed/deleted segments, reordering, and per-segment playback speed.
+ */
+export function remapSubtitleCuesToTimeline(
+  sourceCues: SubtitleCue[],
+  segments: ClipSegment[],
+): SubtitleCue[] {
+  if (sourceCues.length === 0 || segments.length === 0) return [];
+
+  const spans = buildSegmentSpans(segments);
+  if (spans.length === 0) return [];
+
+  const totalOutputDuration = spans[spans.length - 1]?.outputEnd ?? 0;
+  const remapped: SubtitleCue[] = [];
+  const usedIds = new Set<string>();
+
+  for (const cue of sourceCues) {
+    if (!Number.isFinite(cue.startTime) || !Number.isFinite(cue.endTime)) continue;
+    const cueStart = Math.max(0, cue.startTime);
+    const cueEnd = cue.endTime;
+    if (cueEnd <= cueStart) continue;
+
+    const slices: CueOutputSlice[] = [];
+    for (const span of spans) {
+      const overlapStart = Math.max(cueStart, span.sourceStart);
+      const overlapEnd = Math.min(cueEnd, span.sourceEnd);
+      if (overlapEnd <= overlapStart) continue;
+
+      const outputStart = span.outputStart + (overlapStart - span.sourceStart) / span.speed;
+      const outputEnd = span.outputStart + (overlapEnd - span.sourceStart) / span.speed;
+      const previous = slices[slices.length - 1];
+
+      if (
+        previous &&
+        overlapStart >= previous.overlapEnd - CONTIGUOUS_TOLERANCE_SEC &&
+        Math.abs(outputStart - previous.outputEnd) <= CONTIGUOUS_TOLERANCE_SEC
+      ) {
+        previous.overlapEnd = Math.max(previous.overlapEnd, overlapEnd);
+        previous.outputEnd = Math.max(previous.outputEnd, outputEnd);
+      } else {
+        slices.push({
+          overlapStart,
+          overlapEnd,
+          outputStart,
+          outputEnd,
+        });
+      }
+    }
+
+    for (const slice of slices) {
+      if (slice.outputEnd - slice.outputStart < MIN_REMAPPED_OVERLAP_SEC) continue;
+      const startTime = roundSeconds(Math.max(0, slice.outputStart));
+      const desiredEnd = Math.max(startTime + MIN_CUE_DURATION_SEC, slice.outputEnd);
+      const boundedEnd =
+        totalOutputDuration > startTime ? Math.min(totalOutputDuration, desiredEnd) : desiredEnd;
+      const endTime = roundSeconds(Math.max(startTime + MIN_REMAPPED_OVERLAP_SEC, boundedEnd));
+
+      const id = usedIds.has(cue.id) ? createSubtitleCueId() : cue.id;
+      usedIds.add(id);
+
+      remapped.push({
+        id,
+        startTime,
+        endTime,
+        text: cue.text,
+      });
+    }
+  }
+
+  const sorted = sortCues(remapped);
+  for (let index = 0; index < sorted.length - 1; index += 1) {
+    const current = sorted[index];
+    const next = sorted[index + 1];
+    if (current && next && current.endTime > next.startTime) {
+      current.endTime = roundSeconds(
+        Math.max(current.startTime + MIN_REMAPPED_OVERLAP_SEC, next.startTime),
+      );
+    }
+  }
+  return sorted;
+}
+
+/**
+ * Shifts every subtitle cue timestamp by `deltaSec`, clamping timestamps >= 0
+ * and preserving a minimum positive cue duration.
+ */
+export function shiftSubtitleCues(cues: SubtitleCue[], deltaSec: number): SubtitleCue[] {
+  if (cues.length === 0) return [];
+  const safeDelta = Number.isFinite(deltaSec) ? deltaSec : 0;
+  return sortCues(
+    cues.map((cue) => {
+      const startTime = roundSeconds(Math.max(0, cue.startTime + safeDelta));
+      const rawEnd = Math.max(0, cue.endTime + safeDelta);
+      const endTime = roundSeconds(Math.max(startTime + MIN_CUE_DURATION_SEC, rawEnd));
+      return {
+        ...cue,
+        startTime,
+        endTime,
+      };
+    }),
+  );
 }
 
 function parseTimestamp(raw: string): number | null {
