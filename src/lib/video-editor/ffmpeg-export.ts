@@ -1,16 +1,22 @@
 "use client";
 
 import { FFmpeg } from "@ffmpeg/ffmpeg";
-import { fetchFile, toBlobURL } from "@ffmpeg/util";
+import { fetchFile } from "@ffmpeg/util";
 import type {
   EditorAspectRatio,
   ExportFormat,
   ExportSettings,
 } from "@/types/video-editor";
 
-/** Single-thread UMD core. No cross-origin isolation headers required. */
-const CORE_BASE_URL =
-  "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+/**
+ * Single-thread ESM core on jsDelivr. Loaded by the static worker in
+ * `/public/ffmpeg/ffmpeg-worker.mjs` (not Turbopack-bundled).
+ */
+const CORE_ESM_BASE =
+  "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm";
+
+/** Worker script served as a static asset so runtime `import(coreURL)` works. */
+const FFMPEG_CLASS_WORKER_URL = "/ffmpeg/ffmpeg-worker.mjs";
 
 /** GIF frames are captured at 15fps, then palette-filtered down to 12fps. */
 const GIF_CAPTURE_FPS = 15;
@@ -124,52 +130,18 @@ function attachListeners(instance: FFmpeg): void {
   });
 }
 
-/**
- * Blob-URL the single-thread UMD core.
- * The class worker dynamic-imports `coreURL`, and the UMD build has no ESM
- * export, so the script blob gets `export default createFFmpegCore`.
- * No SharedArrayBuffer, so the page does not need COOP/COEP.
- */
-async function blobUrlsForSingleThreadCore(): Promise<{
-  coreURL: string;
-  wasmURL: string;
-}> {
-  const rawCoreURL = await toBlobURL(
-    `${CORE_BASE_URL}/ffmpeg-core.js`,
-    "text/javascript",
-  );
-  let wasmURL: string | null = null;
-  try {
-    wasmURL = await toBlobURL(
-      `${CORE_BASE_URL}/ffmpeg-core.wasm`,
-      "application/wasm",
-    );
-    const source = await (await fetch(rawCoreURL)).text();
-    if (!source.includes("createFFmpegCore")) {
-      throw new Error("FFmpeg core download was empty");
-    }
-    const moduleSource = /\bexport\s+default\b/.test(source)
-      ? source
-      : `${source}\nexport default createFFmpegCore;\n`;
-    const coreURL = URL.createObjectURL(
-      new Blob([moduleSource], { type: "text/javascript" }),
-    );
-    return { coreURL, wasmURL };
-  } catch (error) {
-    if (wasmURL) URL.revokeObjectURL(wasmURL);
-    throw error;
-  } finally {
-    URL.revokeObjectURL(rawCoreURL);
-  }
+function singleThreadCoreUrls(): { coreURL: string; wasmURL: string } {
+  return {
+    coreURL: `${CORE_ESM_BASE}/ffmpeg-core.js`,
+    wasmURL: `${CORE_ESM_BASE}/ffmpeg-core.wasm`,
+  };
 }
 
 async function instantiate(generation: number): Promise<FFmpeg> {
   const instance = new FFmpeg();
   attachListeners(instance);
-  const { coreURL, wasmURL } = await blobUrlsForSingleThreadCore();
+  const { coreURL, wasmURL } = singleThreadCoreUrls();
   if (generation !== loadGeneration) {
-    URL.revokeObjectURL(coreURL);
-    URL.revokeObjectURL(wasmURL);
     try {
       instance.terminate();
     } catch {
@@ -177,20 +149,18 @@ async function instantiate(generation: number): Promise<FFmpeg> {
     }
     throw new DOMException("Export cancelled", "AbortError");
   }
-  ownedBlobUrls.push(coreURL, wasmURL);
   try {
-    await instance.load({ coreURL, wasmURL });
+    await instance.load({
+      classWorkerURL: FFMPEG_CLASS_WORKER_URL,
+      coreURL,
+      wasmURL,
+    });
   } catch (error) {
     try {
       instance.terminate();
     } catch {
       // The worker never became usable.
     }
-    ownedBlobUrls = ownedBlobUrls.filter(
-      (url) => url !== coreURL && url !== wasmURL,
-    );
-    URL.revokeObjectURL(coreURL);
-    URL.revokeObjectURL(wasmURL);
     throw error;
   }
   if (generation !== loadGeneration) {
