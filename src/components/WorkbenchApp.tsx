@@ -117,6 +117,13 @@ import { XProfileBannerSimulatorToolView } from "@/components/tools/XProfileBann
 
 const BgCutoutToolView = lazy(() => import("@/components/tools/BgCutoutToolView"));
 const PdfStudioToolView = lazy(() => import("@/components/tools/PdfStudioToolView"));
+const PdfEditorStudioToolView = lazy(() => import("@/components/tools/PdfEditorStudioToolView"));
+const InteractiveDemoBuilderToolView = lazy(
+  () => import("@/components/tools/InteractiveDemoBuilderToolView")
+);
+const AiVoiceoverStudioToolView = lazy(
+  () => import("@/components/tools/AiVoiceoverStudioToolView")
+);
 
 const DEFAULT_SETTINGS: AppSettings = {
   autoDetectPaste: true,
@@ -680,6 +687,54 @@ export function WorkbenchApp() {
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("text-video-editor")}
             />
+          )}
+
+          {activeSection === "pdf-editor-studio" && (
+            <Suspense
+              fallback={
+                <div className="px-9 py-12 font-mono text-[12px] text-ink-muted">
+                  Loading PDF Editor, Sign &amp; True-Redact Studio...
+                </div>
+              }
+            >
+              <PdfEditorStudioToolView
+                key={incomingPayload?.timestamp ?? "pdf-editor-studio"}
+                incomingPayload={incomingPayload}
+                onRunComplete={() => incrementToolCount("pdf-editor-studio")}
+              />
+            </Suspense>
+          )}
+
+          {activeSection === "interactive-demo-builder" && (
+            <Suspense
+              fallback={
+                <div className="px-9 py-12 font-mono text-[12px] text-ink-muted">
+                  Loading Interactive Product Demo Builder...
+                </div>
+              }
+            >
+              <InteractiveDemoBuilderToolView
+                key={incomingPayload?.timestamp ?? "interactive-demo-builder"}
+                incomingPayload={incomingPayload}
+                onRunComplete={() => incrementToolCount("interactive-demo-builder")}
+              />
+            </Suspense>
+          )}
+
+          {activeSection === "ai-voiceover-studio" && (
+            <Suspense
+              fallback={
+                <div className="px-9 py-12 font-mono text-[12px] text-ink-muted">
+                  Loading AI Voiceover &amp; Local TTS Studio...
+                </div>
+              }
+            >
+              <AiVoiceoverStudioToolView
+                key={incomingPayload?.timestamp ?? "ai-voiceover-studio"}
+                incomingPayload={incomingPayload}
+                onRunComplete={() => incrementToolCount("ai-voiceover-studio")}
+              />
+            </Suspense>
           )}
 
           {activeSection === "caption-burner" && (

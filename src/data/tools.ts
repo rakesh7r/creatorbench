@@ -64,6 +64,48 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "ai-voiceover-studio",
+    name: "AI Voiceover & Local TTS Studio",
+    shortDesc:
+      "Kokoro-82M WebGPU/WASM neural voiceovers with multi-voice script blocks, WAV/MP3 audio & synced SRT export.",
+    category: "audio",
+    icon: "audio-waveform",
+    badgeBg: "#C9D4E8",
+    badgeFg: "#121C2E",
+    formats: ["WAV", "MP3", "SRT"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
+  {
+    id: "interactive-demo-builder",
+    name: "Interactive Product Demo Builder",
+    shortDesc:
+      "Arcade-style clickable product tours with hotspots, smooth auto-zoom, animated cursor & self-contained HTML or MP4 export.",
+    category: "video-shortform",
+    icon: "monitor-play",
+    badgeBg: "#D7C9E6",
+    badgeFg: "#20142E",
+    formats: ["HTML", "MP4", "GIF"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
+  {
+    id: "pdf-editor-studio",
+    name: "PDF Editor, Sign & True-Redact Studio",
+    shortDesc:
+      "Fill, sign, annotate, merge, compress & permanently flatten-redact PDFs 100% locally with zero uploads.",
+    category: "docs-privacy",
+    icon: "file-stack",
+    badgeBg: "#E6CBC8",
+    badgeFg: "#291210",
+    formats: ["PDF", "SIGN", "REDACT"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 
   // Image & Design (9)
   {
@@ -1099,10 +1141,11 @@ export const TOOLS: ToolDefinition[] = [
 ];
 
 export const TOP_TOOL_IDS: readonly ToolId[] = [
-  // Flagship Video
+  // Flagship Video & Demos
   "auto-caption-studio",
   "text-video-editor",
   "device-mockup-3d-video",
+  "interactive-demo-builder",
   "screen-studio",
   // Video Utility
   "video-trimmer",
@@ -1112,9 +1155,12 @@ export const TOP_TOOL_IDS: readonly ToolId[] = [
   "video-audio-extractor",
   "shortform-safezone-checker",
   // Audio
+  "ai-voiceover-studio",
   "audio-master",
   "silence-trimmer",
   "audiogram-studio",
+  // Docs & Privacy
+  "pdf-editor-studio",
   // Visuals & Image
   "bg-cutout",
   "beautifier",

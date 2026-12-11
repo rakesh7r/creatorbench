@@ -46,6 +46,7 @@ const KIND_LABELS: Record<UniversalDropKind, string> = {
 const TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
   image: [
     "beautifier",
+    "interactive-demo-builder",
     "bg-cutout",
     "image-compress",
     "batch-image",
@@ -76,6 +77,7 @@ const TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
   video: [
     "text-video-editor",
     "auto-caption-studio",
+    "interactive-demo-builder",
     "video-trimmer",
     "yt-shorts-extractor",
     "video-compressor-social",
@@ -94,10 +96,10 @@ const TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
     "video-audio-extractor",
     "tiktok-slideshow-maker",
   ],
-  pdf: ["pdf-studio"],
+  pdf: ["pdf-editor-studio", "pdf-studio"],
   subtitle: ["auto-caption-studio", "teleprompter"],
   json: ["ig-grid-planner", "device-mockup-3d-video"],
-  text: ["teleprompter", "carousel-studio", "quote-studio", "code-snapshot"],
+  text: ["ai-voiceover-studio", "teleprompter", "carousel-studio", "quote-studio", "code-snapshot"],
 };
 
 const LEGACY_TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
@@ -120,6 +122,7 @@ const LEGACY_TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
 };
 
 const MULTI_IMAGE_TOOLS: ToolId[] = [
+  "interactive-demo-builder",
   "batch-image",
   "tiktok-slideshow-maker",
   "ig-grid-planner",
@@ -172,7 +175,7 @@ export function matchUniversalDropFiles(
     : [...tools];
   const multiFileToolIds: ToolId[] = kind === "image"
     ? [...MULTI_IMAGE_TOOLS, "x-media-grid-composer"]
-    : kind === "pdf" ? ["pdf-studio"] : [];
+    : kind === "pdf" ? ["pdf-editor-studio", "pdf-studio"] : [];
   const totalBytes = files.reduce(
     (sum, item) => sum + (Number.isFinite(item.size) ? item.size : 0),
     0

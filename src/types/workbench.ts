@@ -112,7 +112,10 @@ export type ToolId =
   // Flagship Subscription-Killer Tools
   | "auto-caption-studio"
   | "text-video-editor"
-  | "device-mockup-3d-video";
+  | "device-mockup-3d-video"
+  | "pdf-editor-studio"
+  | "interactive-demo-builder"
+  | "ai-voiceover-studio";
 
 export type CategorySection = `category:${ToolCategoryId}`;
 
