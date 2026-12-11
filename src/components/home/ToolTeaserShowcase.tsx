@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, Search, Sparkles } from "lucide-react";
-import { TOOL_CATEGORIES, TOOLS } from "@/data/tools";
+import { getToolsForCategory, TOOL_CATEGORIES, TOOLS } from "@/data/tools";
 import type { ToolCategoryId, ToolDefinition, ToolId } from "@/types/workbench";
 import { PastelBadge } from "@/components/ui/ToolIcon";
 
@@ -158,10 +158,7 @@ export function ToolTeaserShowcase({
   const toolsByCategory = useMemo(() => {
     const map = new Map<ToolCategoryId, ToolDefinition[]>();
     for (const cat of TOOL_CATEGORIES) {
-      map.set(
-        cat.id,
-        TOOLS.filter((tool) => tool.category === cat.id),
-      );
+      map.set(cat.id, getToolsForCategory(cat.id));
     }
     return map;
   }, []);
@@ -297,7 +294,9 @@ export function ToolTeaserShowcase({
             key={tool.id}
             tool={tool}
             categoryLabel={
-              isSpotlight ? categoryLabelById.get(tool.category) : undefined
+              isSpotlight || activeTab === "top"
+                ? categoryLabelById.get(tool.category)
+                : undefined
             }
             onSelectTool={onSelectTool}
           />
