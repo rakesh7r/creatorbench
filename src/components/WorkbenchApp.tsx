@@ -66,6 +66,7 @@ import { ScreenStudioToolView } from "@/components/tools/ScreenStudioToolView";
 import { DeviceMockupToolView } from "@/components/tools/DeviceMockupToolView";
 import { CodeSnapshotToolView } from "@/components/tools/CodeSnapshotToolView";
 import { AutoCaptionStudioToolView } from "@/components/tools/AutoCaptionStudioToolView";
+import { DeviceMockup3dVideoToolView } from "@/components/tools/DeviceMockup3dVideoToolView";
 import { CaptionBurnerToolView } from "@/components/tools/CaptionBurnerToolView";
 import { VideoTrimmerToolView } from "@/components/tools/VideoTrimmerToolView";
 import { AnnotatorToolView } from "@/components/tools/AnnotatorToolView";
@@ -579,6 +580,12 @@ export function WorkbenchApp() {
           {activeSection === "auto-caption-studio" && (
             <AutoCaptionStudioToolView
               onRunComplete={() => incrementToolCount("auto-caption-studio")}
+            />
+          )}
+
+          {activeSection === "device-mockup-3d-video" && (
+            <DeviceMockup3dVideoToolView
+              onRunComplete={() => incrementToolCount("device-mockup-3d-video")}
             />
           )}
 

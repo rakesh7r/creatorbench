@@ -36,6 +36,20 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "device-mockup-3d-video",
+    name: "3D Device Mockup Video Studio",
+    shortDesc:
+      "Rotato-style 3D iPhone, MacBook & iPad camera moves with live screen video & MP4 export.",
+    category: "video-audio",
+    icon: "clapperboard",
+    badgeBg: "#D5D9E6",
+    badgeFg: "#141926",
+    formats: ["MP4", "WEBM", "PNG"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 
   // Image & Design (9)
   {
@@ -1072,6 +1086,7 @@ export const TOOLS: ToolDefinition[] = [
 
 export const TOP_TOOL_IDS: readonly ToolId[] = [
   "auto-caption-studio",
+  "device-mockup-3d-video",
   "beautifier",
   "bg-cutout",
   "yt-thumbnail-designer",
