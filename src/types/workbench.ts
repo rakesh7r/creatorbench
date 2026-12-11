@@ -108,7 +108,11 @@ export type ToolId =
   | "ig-brand-deal-deliverables"
   | "ig-hashtag-mix-generator"
   | "ig-content-pillar-matrix"
-  | "ig-profile-conversion-audit";
+  | "ig-profile-conversion-audit"
+  // Flagship Subscription-Killer Tools
+  | "auto-caption-studio"
+  | "text-video-editor"
+  | "device-mockup-3d-video";
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
