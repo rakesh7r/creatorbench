@@ -84,7 +84,31 @@ export type ToolId =
   | "yt-progress-bar-overlay"
   | "yt-transcript-cleaner"
   | "yt-tag-keyword-organizer"
-  | "yt-channel-audit-scorecard";
+  | "yt-channel-audit-scorecard"
+  // Batch 3 — Wave 3A (Instagram Stories & Editorial Collages)
+  | "ig-story-collage-studio"
+  | "ig-story-poll-templates"
+  | "ig-film-aesthetic-grade"
+  | "ig-photo-border-framer"
+  | "ig-close-friends-cards"
+  // Batch 3 — Wave 3B (Instagram Carousels, Copy & Bio Funnel)
+  | "ig-bio-link-builder"
+  | "ig-carousel-script-architect"
+  | "ig-dm-funnel-planner"
+  | "ig-swipe-cta-footers"
+  | "ig-collab-post-planner"
+  // Batch 3 — Wave 3C (Instagram Reels Packaging & Visual Motion)
+  | "ig-reels-hook-animator"
+  | "ig-reels-pacing-script"
+  | "ig-audio-trend-vault"
+  | "ig-grid-puzzle-splitter"
+  | "ig-reel-caption-safe-preview"
+  // Batch 3 — Wave 3D (Instagram Analytics, Monetization & Audit)
+  | "ig-engagement-rate-calc"
+  | "ig-brand-deal-deliverables"
+  | "ig-hashtag-mix-generator"
+  | "ig-content-pillar-matrix"
+  | "ig-profile-conversion-audit";
 
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 

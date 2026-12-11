@@ -10,8 +10,8 @@
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | Foundation | Batch 0 | Core Visuals, Video/Audio, Publishing & Brand | 38 | **38** | Shipped |
 | Wave 1 | Batch 1 | YouTube, Instagram, X & TikTok Daily Utilities | 20 | **58** | **Shipped (`ddc137c`)** |
-| **Next Up** | **Batch 2** | **YouTube Production, Packaging & Growth Deep-Dive** | **20** | **78** | **In Progress (Detailed Below)** |
-| Wave 1 | Batch 3 | Instagram Reels, Stories, Carousels & Grid Mastery | 20 | 98 | Planned |
+| Wave 1 | Batch 2 | YouTube Production, Packaging & Growth Deep-Dive | 20 | **78** | **Shipped (`6fa8522`)** |
+| **Next Up** | **Batch 3** | **Instagram Reels, Stories, Carousels & Grid Mastery** | **20** | **98** | **In Progress (Detailed Below)** |
 | Wave 1 | Batch 4 | TikTok & Short-Form Video Velocity | 20 | 118 | Planned |
 | Wave 1 | Batch 5 | X (Twitter) & Text-First Distribution | 20 | 138 | Planned |
 | Wave 2 | Batch 6 | Video Editing, Motion & Graphic Micro-Tools | 20 | 158 | Planned |
@@ -238,3 +238,43 @@ Once approved, Batch 1 will be built in 4 clean sub-waves of 5 tools each:
   18. `yt-transcript-cleaner` — YouTube Transcript & SRT Cleaner, Timestamp Stripper & Formatter
   19. `yt-tag-keyword-organizer` — YouTube Tag, Keyword & Topic Cluster Organizer
   20. `yt-channel-audit-scorecard` — YouTube Channel Packaging & Funnel Audit Scorecard
+
+---
+
+## 7. Batch 3 Competitive & Review Research (Instagram Reels, Stories, Carousels & Grid Mastery)
+
+| Paid Competitor | Pricing / Model | Recurring User Complaints / Pain Points | How LocalKit Batch 3 Wins |
+| :--- | :--- | :--- | :--- |
+| **SCRL / Unfold** | Subscription | Export alignment drops & resolution loss; watermarked free tiers; subscription fatigue for editorial Story/Carousel layouts. | Crisp local Canvas **Story Collage Studio** (`ig-story-collage-studio`), **Photo Dump Polaroid/Mat Framer** (`ig-photo-border-framer`), and **3×1/3×2/3×3 Grid Puzzle Splitter** (`ig-grid-puzzle-splitter`) with zero watermarks. |
+| **Mojo** | Subscription + upsells | Aggressive paywalls triggered only on export; watermarks; recognizable "cookie-cutter" animated templates. | Free local **Kinetic Reels Hook & Title Card Animator** (`ig-reels-hook-animator`) with customizable typography & transparent/studio WebM export. |
+| **Tezza** | Subscription | Heavy mobile rendering lag, overheating, and app crashes when applying film grain/vintage effects; legacy pricing friction. | Fast desktop Canvas **35mm Film Grain, Vintage Dust & Color Grade Studio** (`ig-film-aesthetic-grade`) with instant batch export. |
+| **PostNitro** | Subscription | Robotic/generic AI carousel layouts requiring heavy manual rewriting; narrow single-use utility. | Human-first **Carousel Hook/Body/CTA Script Architect** (`ig-carousel-script-architect`) + **Swipe-CTA Footer Packager** (`ig-swipe-cta-footers`). |
+| **ManyChat** | Active-Contact scaling | Sudden bill spikes when a Reel goes viral; steep learning curve for mapping DM funnels. | Free local **Comment-to-DM Keyword Funnel Planner & Script Bank** (`ig-dm-funnel-planner`) + **Close Friends Promo Card Studio** (`ig-close-friends-cards`). |
+| **Flick / Linktree** | Tiered SaaS | Bloated dashboards & price hikes when creators only need clean engagement/save benchmarks, SEO/hashtag mixes, and a fast bio-link page. | Lightweight local **Engagement & Save-Rate Benchmark Lab** (`ig-engagement-rate-calc`), **3×3 Hashtag & Alt-Text SEO Mixer** (`ig-hashtag-mix-generator`), and **Bio + Self-Contained HTML Link-in-Bio Builder** (`ig-bio-link-builder`). |
+
+### Batch 3 — 20 Tools (Waves 3A–3D)
+
+- **Wave 3A — Stories & Editorial Collages (5):**
+  1. `ig-story-collage-studio` — Instagram Story Editorial Collage Studio (Film Strip & Scrapbook)
+  2. `ig-story-poll-templates` — Interactive Story Poll, Quiz, Slider & Q&A Template Builder
+  3. `ig-film-aesthetic-grade` — 35mm Film Grain, Vintage Dust & Color Grade Studio
+  4. `ig-photo-border-framer` — Instagram Photo Dump Polaroid, Gallery Mat & 4:5 Framer
+  5. `ig-close-friends-cards` — Close Friends & Broadcast Channel Promo Card Studio
+- **Wave 3B — Carousels, Copy & Bio Funnel (5):**
+  6. `ig-bio-link-builder` — Instagram Bio Optimizer & Link-in-Bio HTML Page Generator
+  7. `ig-carousel-script-architect` — High-Retention Carousel Hook, Body & CTA Script Architect
+  8. `ig-dm-funnel-planner` — Comment-to-DM Keyword Funnel & Script Bank
+  9. `ig-swipe-cta-footers` — Carousel Swipe-CTA Footer & End-Slide Card Packager
+  10. `ig-collab-post-planner` — Instagram Collab Post & Brand Tag Pitch Kit
+- **Wave 3C — Reels Packaging & Visual Motion (5):**
+  11. `ig-reels-hook-animator` — Kinetic Reels Hook & Title Card Animator
+  12. `ig-reels-pacing-script` — Instagram Reels 30s/60s Hook-Value-CTA Script & Beat Sheet
+  13. `ig-audio-trend-vault` — Reels Audio, B-Roll & Trend Swipe-File Vault
+  14. `ig-grid-puzzle-splitter` — Instagram 3×1 / 3×2 / 3×3 Profile Grid Puzzle Splitter
+  15. `ig-reel-caption-safe-preview` — Reels Subtitle & On-Screen Text Legibility Auditor
+- **Wave 3D — Analytics, Monetization & Audit (5):**
+  16. `ig-engagement-rate-calc` — Instagram Engagement Rate, Reach & Virality Benchmark Lab
+  17. `ig-brand-deal-deliverables` — Instagram Brand Deal Deliverables & Usage-Rights Packager
+  18. `ig-hashtag-mix-generator` — Instagram 3×3 Laddered Hashtag & SEO Alt-Text Mixer
+  19. `ig-content-pillar-matrix` — Weekly Instagram Content Pillar & Format Mix Planner
+  20. `ig-profile-conversion-audit` — Instagram Profile & Funnel Conversion Audit Scorecard
