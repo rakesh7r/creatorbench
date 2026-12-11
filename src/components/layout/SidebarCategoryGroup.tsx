@@ -1,13 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { getCategoryMeta } from "@/data/category-meta";
+import { categoryHref, toolHref } from "@/lib/routes";
 import {
   toCategorySection,
   type NavSection,
   type ToolCategory,
   type ToolDefinition,
-  type ToolId,
 } from "@/types/workbench";
 import { ToolIcon } from "@/components/ui/ToolIcon";
 
@@ -20,8 +21,7 @@ interface SidebarCategoryGroupProps {
   activeSection: NavSection;
   muted?: boolean;
   onToggle: (categoryId: ToolCategory["id"]) => void;
-  onSelectTool: (toolId: ToolId) => void;
-  onSelectCategory: (categoryId: ToolCategory["id"]) => void;
+  onNavigate: () => void;
 }
 
 export function SidebarCategoryGroup({
@@ -31,8 +31,7 @@ export function SidebarCategoryGroup({
   activeSection,
   muted = false,
   onToggle,
-  onSelectTool,
-  onSelectCategory,
+  onNavigate,
 }: SidebarCategoryGroupProps) {
   const panelId = `sidebar-category-${category.id}`;
   const meta = getCategoryMeta(category.id);
@@ -119,11 +118,11 @@ export function SidebarCategoryGroup({
             {previewTools.map((tool) => {
               const isActive = activeSection === tool.id;
               return (
-                <button
+                <Link
                   key={tool.id}
-                  type="button"
+                  href={toolHref(tool.id)}
                   tabIndex={isExpanded ? 0 : -1}
-                  onClick={() => onSelectTool(tool.id)}
+                  onClick={onNavigate}
                   className={`flex w-full items-center justify-between rounded-[7px] px-2.5 py-1.5 text-left text-[12.5px] transition-colors ${
                     isActive
                       ? "bg-pill-bg font-semibold text-pill-ink"
@@ -131,14 +130,14 @@ export function SidebarCategoryGroup({
                   }`}
                 >
                   <span className="truncate">{tool.name}</span>
-                </button>
+                </Link>
               );
             })}
 
-            <button
-              type="button"
+            <Link
+              href={categoryHref(category.id)}
               tabIndex={isExpanded ? 0 : -1}
-              onClick={() => onSelectCategory(category.id)}
+              onClick={onNavigate}
               className={`group flex w-full items-center gap-1 rounded-[7px] px-2.5 py-1.5 text-left text-[12px] font-medium transition-colors ${
                 isCategoryHubActive
                   ? "bg-surface-active text-ink"
@@ -150,7 +149,7 @@ export function SidebarCategoryGroup({
                 size={11}
                 className="transition-transform duration-150 group-hover:translate-x-0.5"
               />
-            </button>
+            </Link>
           </div>
         </div>
       </div>

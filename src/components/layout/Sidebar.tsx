@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import Link from "next/link";
 import {
   Clock,
   Command,
@@ -22,11 +23,11 @@ import {
 import type { LocaleStrings } from "@/data/locales";
 import {
   parseCategorySection,
-  toCategorySection,
   type NavSection,
   type ToolCategoryId,
   type ToolDefinition,
 } from "@/types/workbench";
+import { sectionToHref } from "@/lib/routes";
 import {
   expandSidebarCategory,
   getExpandedCategoriesServerSnapshot,
@@ -40,9 +41,7 @@ import { BuyMeACoffeeButton } from "@/components/support/BuyMeACoffee";
 interface SidebarProps {
   appName: string;
   activeSection: NavSection;
-  onSelect: (section: NavSection) => void;
   onOpenCommand: () => void;
-  onQuickDrop: () => void;
   recentCount: number;
   favoriteCount: number;
   strings: LocaleStrings;
@@ -55,9 +54,7 @@ interface SidebarProps {
 export function Sidebar({
   appName,
   activeSection,
-  onSelect,
   onOpenCommand,
-  onQuickDrop,
   recentCount,
   favoriteCount,
   strings,
@@ -91,16 +88,6 @@ export function Sidebar({
       expandSidebarCategory(categoryId);
     }
   }, [activeSection]);
-
-  const handleSelect = (section: NavSection) => {
-    onSelect(section);
-    onCloseMobile();
-  };
-
-  const handleSelectCategory = (categoryId: ToolCategoryId) => {
-    onSelect(toCategorySection(categoryId));
-    onCloseMobile();
-  };
 
   const primaryNav: Array<{
     id: NavSection;
@@ -137,9 +124,9 @@ export function Sidebar({
     <aside className="flex h-full w-[248px] shrink-0 flex-col border-r border-hairline bg-canvas select-none">
       {/* Brand header */}
       <div className="flex h-12 items-center justify-between border-b border-hairline px-3.5">
-        <button
-          type="button"
-          onClick={() => handleSelect("overview")}
+        <Link
+          href="/"
+          onClick={onCloseMobile}
           className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-85"
         >
           <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-butter text-butter-ink">
@@ -148,7 +135,7 @@ export function Sidebar({
           <span className="text-[14px] font-bold tracking-display text-ink">
             {appName}
           </span>
-        </button>
+        </Link>
 
         <button
           type="button"
@@ -192,10 +179,10 @@ export function Sidebar({
         {primaryNav.map((item) => {
           const isActive = activeSection === item.id;
           return (
-            <button
+            <Link
               key={item.id}
-              type="button"
-              onClick={() => handleSelect(item.id)}
+              href={sectionToHref(item.id)}
+              onClick={onCloseMobile}
               className={`flex w-full items-center justify-between rounded-[9px] px-2.5 py-2 text-[13px] font-medium transition-colors ${
                 isActive
                   ? "bg-pill-bg font-semibold text-pill-ink"
@@ -215,7 +202,7 @@ export function Sidebar({
                   {item.count}
                 </span>
               )}
-            </button>
+            </Link>
           );
         })}
       </nav>
@@ -239,8 +226,7 @@ export function Sidebar({
               activeSection={activeSection}
               muted={category.id === "deprecated"}
               onToggle={toggleSidebarCategory}
-              onSelectTool={handleSelect}
-              onSelectCategory={handleSelectCategory}
+              onNavigate={onCloseMobile}
             />
           </div>
         ))}
@@ -248,29 +234,26 @@ export function Sidebar({
 
       {/* Pinned CTA + Minimal Footer */}
       <div className="border-t border-hairline p-3 space-y-2.5">
-        <button
-          type="button"
-          onClick={() => {
-            onQuickDrop();
-            onCloseMobile();
-          }}
+        <Link
+          href="/"
+          onClick={onCloseMobile}
           className="flex w-full items-center justify-center gap-1.5 rounded-[9px] bg-butter px-3 py-2 text-[13px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover active:scale-[0.99]"
         >
           <Plus size={14} strokeWidth={2.2} />
           <span>{strings.sidebarCta}</span>
-        </button>
+        </Link>
 
         <BuyMeACoffeeButton variant="sidebar" />
 
         <div className="flex items-center justify-between px-1 text-[11px] text-ink-subtle">
-          <button
-            type="button"
-            onClick={() => handleSelect("shortcuts")}
+          <Link
+            href="/shortcuts"
+            onClick={onCloseMobile}
             className="flex items-center gap-1 transition-colors hover:text-ink"
           >
             <Command size={11} />
             <span>Shortcuts</span>
-          </button>
+          </Link>
           <span className="text-hairline-strong">·</span>
           <span className="font-mono text-[10px]">MIT · Offline</span>
         </div>

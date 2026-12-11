@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ArrowLeft,
   ChevronRight,
@@ -20,9 +21,9 @@ import {
   getToolsForCategory,
   TOOL_CATEGORIES,
 } from "@/data/tools";
+import { categoryHref, toolHref } from "@/lib/routes";
 import {
   parseCategorySection,
-  toCategorySection,
   type LocaleCode,
   type NavSection,
   type ThemeMode,
@@ -34,8 +35,6 @@ import { PastelBadge, ToolIcon } from "@/components/ui/ToolIcon";
 interface TopBarProps {
   appName: string;
   activeSection: NavSection;
-  onNavigateHome: () => void;
-  onSelectSection: (section: NavSection) => void;
   onOpenCommand: () => void;
   locale: LocaleCode;
   onChangeLocale: (locale: LocaleCode) => void;
@@ -53,8 +52,6 @@ interface TopBarProps {
 export function TopBar({
   appName,
   activeSection,
-  onNavigateHome,
-  onSelectSection,
   onOpenCommand,
   locale,
   onChangeLocale,
@@ -159,15 +156,12 @@ export function TopBar({
             </span>
 
             <div className="min-w-0 leading-tight">
-              <button
-                type="button"
-                onClick={() =>
-                  onSelectSection(toCategorySection(activeCategoryObj.id))
-                }
+              <Link
+                href={categoryHref(activeCategoryObj.id)}
                 className="block truncate text-[11px] font-medium text-ink-muted transition-colors hover:text-ink"
               >
                 {activeCategoryObj.label}
-              </button>
+              </Link>
               <div className="truncate text-[14px] font-bold tracking-display text-ink">
                 {activeTool.name}
               </div>
@@ -217,13 +211,10 @@ export function TopBar({
                     </div>
                     <div className="space-y-0.5">
                       {relatedTools.map((tool) => (
-                        <button
+                        <Link
                           key={tool.id}
-                          type="button"
-                          onClick={() => {
-                            setRelatedOpen(false);
-                            onSelectSection(tool.id);
-                          }}
+                          href={toolHref(tool.id)}
+                          onClick={() => setRelatedOpen(false)}
                           className="flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-left text-[12.5px] text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink"
                         >
                           <PastelBadge
@@ -235,7 +226,7 @@ export function TopBar({
                           <span className="truncate font-medium">
                             {tool.name}
                           </span>
-                        </button>
+                        </Link>
                       ))}
                     </div>
                   </div>
@@ -248,14 +239,13 @@ export function TopBar({
             aria-label="Category breadcrumb"
             className="flex min-w-0 items-center gap-2.5 text-[12.5px]"
           >
-            <button
-              type="button"
-              onClick={onNavigateHome}
+            <Link
+              href="/"
               className="inline-flex items-center gap-1.5 font-medium text-ink-muted transition-colors hover:text-ink"
             >
               <ArrowLeft size={13} />
               <span>{strings.navOverview}</span>
-            </button>
+            </Link>
             <span className="text-hairline-strong">|</span>
             <span className="font-mono text-[11px] text-ink-subtle">
               {activeCategoryMeta.index} / {TOOL_CATEGORIES.length}
@@ -271,13 +261,12 @@ export function TopBar({
               aria-label="Breadcrumb"
               className="flex min-w-0 items-center gap-1.5 text-[12.5px]"
             >
-              <button
-                type="button"
-                onClick={onNavigateHome}
+              <Link
+                href="/"
                 className="font-medium text-ink-muted transition-colors hover:text-ink"
               >
                 {appName}
-              </button>
+              </Link>
               <ChevronRight size={12} className="shrink-0 text-ink-subtle" />
               <span className="truncate font-semibold text-ink">
                 {sectionLabel}

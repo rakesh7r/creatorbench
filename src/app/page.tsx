@@ -1,5 +1,5 @@
-import { WorkbenchApp } from "@/components/WorkbenchApp";
+import { OverviewRouteView } from "@/components/home/RouteViews";
 
 export default function HomePage() {
-  return <WorkbenchApp />;
+  return <OverviewRouteView />;
 }

@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { BuyMeACoffeeWidget } from "@/components/support/BuyMeACoffee";
+import { WorkbenchShell } from "@/components/layout/WorkbenchShell";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -34,7 +36,13 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full bg-canvas text-ink selection:bg-butter selection:text-butter-ink">
-        {children}
+        <Suspense
+          fallback={
+            <div className="min-h-screen w-full bg-canvas text-ink" />
+          }
+        >
+          <WorkbenchShell>{children}</WorkbenchShell>
+        </Suspense>
         <BuyMeACoffeeWidget />
       </body>
     </html>
