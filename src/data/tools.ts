@@ -50,6 +50,20 @@ export const TOOLS: ToolDefinition[] = [
     featured: true,
     runsCount: 0,
   },
+  {
+    id: "text-video-editor",
+    name: "Text-Based Video Editor",
+    shortDesc:
+      "Descript-style local Whisper transcript editing: cut fillers, shorten pauses, gapless preview & stitched MP4 export.",
+    category: "video-audio",
+    icon: "scissors",
+    badgeBg: "#E8C9A8",
+    badgeFg: "#29180A",
+    formats: ["MP4", "WAV", "SRT", "EDL"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
 
   // Image & Design (9)
   {
@@ -1087,6 +1101,7 @@ export const TOOLS: ToolDefinition[] = [
 export const TOP_TOOL_IDS: readonly ToolId[] = [
   "auto-caption-studio",
   "device-mockup-3d-video",
+  "text-video-editor",
   "beautifier",
   "bg-cutout",
   "yt-thumbnail-designer",
