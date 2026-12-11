@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { BuyMeACoffeeWidget } from "@/components/support/BuyMeACoffee";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -34,6 +35,7 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-canvas text-ink selection:bg-butter selection:text-butter-ink">
         {children}
+        <BuyMeACoffeeWidget />
       </body>
     </html>
   );

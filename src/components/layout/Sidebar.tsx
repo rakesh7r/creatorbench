@@ -22,6 +22,7 @@ import {
   toggleSidebarCategory,
 } from "@/lib/sidebar-categories";
 import { SidebarCategoryGroup } from "@/components/layout/SidebarCategoryGroup";
+import { BuyMeACoffeeButton } from "@/components/support/BuyMeACoffee";
 
 interface SidebarProps {
   appName: string;
@@ -210,6 +211,8 @@ export function Sidebar({
           <Plus size={14} strokeWidth={2.2} />
           <span>{strings.sidebarCta}</span>
         </button>
+
+        <BuyMeACoffeeButton variant="sidebar" />
 
         <div className="flex items-center justify-between px-1 text-[11px] text-ink-subtle">
           <button

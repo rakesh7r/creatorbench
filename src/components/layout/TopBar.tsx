@@ -11,6 +11,7 @@ import {
 import { LOCALES, type LocaleStrings } from "@/data/locales";
 import { getToolById, TOOL_CATEGORIES } from "@/data/tools";
 import type { LocaleCode, NavSection, ThemeMode } from "@/types/workbench";
+import { BuyMeACoffeeButton } from "@/components/support/BuyMeACoffee";
 
 interface TopBarProps {
   appName: string;
@@ -131,6 +132,9 @@ export function TopBar({
           <span className="h-1.5 w-1.5 rounded-full bg-sage" />
           <span>{strings.statusPill}</span>
         </div>
+
+        {/* Buy Me a Coffee support button */}
+        <BuyMeACoffeeButton variant="topbar" />
 
         {/* Theme toggle */}
         <button
