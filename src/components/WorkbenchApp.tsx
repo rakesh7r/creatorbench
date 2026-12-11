@@ -121,9 +121,6 @@ const PdfEditorStudioToolView = lazy(() => import("@/components/tools/PdfEditorS
 const InteractiveDemoBuilderToolView = lazy(
   () => import("@/components/tools/InteractiveDemoBuilderToolView")
 );
-const AiVoiceoverStudioToolView = lazy(
-  () => import("@/components/tools/AiVoiceoverStudioToolView")
-);
 
 const DEFAULT_SETTINGS: AppSettings = {
   autoDetectPaste: true,
@@ -717,22 +714,6 @@ export function WorkbenchApp() {
                 key={incomingPayload?.timestamp ?? "interactive-demo-builder"}
                 incomingPayload={incomingPayload}
                 onRunComplete={() => incrementToolCount("interactive-demo-builder")}
-              />
-            </Suspense>
-          )}
-
-          {activeSection === "ai-voiceover-studio" && (
-            <Suspense
-              fallback={
-                <div className="px-9 py-12 font-mono text-[12px] text-ink-muted">
-                  Loading AI Voiceover &amp; Local TTS Studio...
-                </div>
-              }
-            >
-              <AiVoiceoverStudioToolView
-                key={incomingPayload?.timestamp ?? "ai-voiceover-studio"}
-                incomingPayload={incomingPayload}
-                onRunComplete={() => incrementToolCount("ai-voiceover-studio")}
               />
             </Suspense>
           )}

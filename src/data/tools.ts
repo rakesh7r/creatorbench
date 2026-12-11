@@ -65,20 +65,6 @@ export const TOOLS: ToolDefinition[] = [
     runsCount: 0,
   },
   {
-    id: "ai-voiceover-studio",
-    name: "AI Voiceover & Local TTS Studio",
-    shortDesc:
-      "Kokoro-82M WebGPU/WASM neural voiceovers with multi-voice script blocks, WAV/MP3 audio & synced SRT export.",
-    category: "audio",
-    icon: "audio-waveform",
-    badgeBg: "#C9D4E8",
-    badgeFg: "#121C2E",
-    formats: ["WAV", "MP3", "SRT"],
-    shortcut: "",
-    featured: true,
-    runsCount: 0,
-  },
-  {
     id: "interactive-demo-builder",
     name: "Interactive Product Demo Builder",
     shortDesc:
@@ -1155,7 +1141,6 @@ export const TOP_TOOL_IDS: readonly ToolId[] = [
   "video-audio-extractor",
   "shortform-safezone-checker",
   // Audio
-  "ai-voiceover-studio",
   "audio-master",
   "silence-trimmer",
   "audiogram-studio",

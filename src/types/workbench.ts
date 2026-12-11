@@ -114,8 +114,7 @@ export type ToolId =
   | "text-video-editor"
   | "device-mockup-3d-video"
   | "pdf-editor-studio"
-  | "interactive-demo-builder"
-  | "ai-voiceover-studio";
+  | "interactive-demo-builder";
 
 export type CategorySection = `category:${ToolCategoryId}`;
 
