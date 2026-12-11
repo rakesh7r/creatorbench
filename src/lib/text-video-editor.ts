@@ -266,7 +266,7 @@ function dbToAmplitude(db: number): number {
 /**
  * Finds quiet stretches in mono PCM with an adaptive threshold
  * (3× the room-noise floor, bounded by `floorDb`..`ceilingDb`), mirroring
- * the windowed-RMS approach used by LocalKit's Silence Trimmer.
+ * the windowed-RMS approach used by CreatorBench's Silence Trimmer.
  */
 export function detectSilentRanges(
   pcm: Float32Array,
@@ -967,7 +967,7 @@ export function buildCleanTranscript(
   if (options.compiled) {
     const c = options.compiled;
     lines.push(
-      `> ${formatClock(c.originalDuration, false)} → ${formatClock(c.editedDuration, false)} · saved ${c.savedSec.toFixed(1)}s (${c.savedPct}%) · edited locally with LocalKit`,
+      `> ${formatClock(c.originalDuration, false)} → ${formatClock(c.editedDuration, false)} · saved ${c.savedSec.toFixed(1)}s (${c.savedPct}%) · edited locally with CreatorBench`,
       "",
     );
   }
@@ -1005,7 +1005,7 @@ export function formatCmx3600Edl(keep: readonly TimeRange[], options: EdlOptions
   const kind = options.mediaKind ?? "video";
   const track = kind === "audio" ? "AA" : options.hasAudio === false ? "V" : "AA/V";
   const clipName = options.clipName.replace(/[\r\n]+/g, " ").trim() || "source";
-  const title = (options.title ?? "LocalKit Text Edit").replace(/[\r\n]+/g, " ").trim();
+  const title = (options.title ?? "CreatorBench Text Edit").replace(/[\r\n]+/g, " ").trim();
   const lines = [`TITLE: ${title}`, "FCM: NON-DROP FRAME", ""];
   let record = 0;
   let event = 1;
@@ -1117,7 +1117,14 @@ export function buildFfmpegCutPlan(input: FfmpegCutPlanInput): FfmpegCutPlan {
   parts.push(`${pads.join("")}concat=n=${n}:v=${wantVideo ? 1 : 0}:a=${wantAudio ? 1 : 0}${outs}`);
   const filterComplex = parts.join(";");
 
-  const args = ["-i", input.inputName, "-filter_complex", filterComplex];
+  const args = [
+    "-fflags",
+    "+genpts",
+    "-i",
+    input.inputName,
+    "-filter_complex",
+    filterComplex,
+  ];
   if (wantVideo) {
     args.push("-map", "[outv]");
     if (wantAudio) args.push("-map", "[outa]");
@@ -1159,7 +1166,14 @@ export function buildFfmpegSingleSegmentPlan(input: FfmpegSingleSegmentPlanInput
     parts.push(`[0:a]atrim=start=${start}:end=${end},asetpts=PTS-STARTPTS[a0]`);
   }
 
-  const args = ["-i", input.inputName, "-filter_complex", parts.join(";")];
+  const args = [
+    "-fflags",
+    "+genpts",
+    "-i",
+    input.inputName,
+    "-filter_complex",
+    parts.join(";"),
+  ];
   if (wantVideo) args.push("-map", "[v0]");
   if (wantAudio) args.push("-map", "[a0]");
   appendFfmpegEncodeArgs(args, input);

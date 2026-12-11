@@ -151,7 +151,7 @@ async function runStitchedExport(
     detail: "Loading FFmpeg.wasm…",
   });
 
-  const ffmpeg = await loadFfmpegSingleThread();
+  let ffmpeg = await loadFfmpegSingleThread();
   throwIfAborted(signal);
 
   const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -163,6 +163,7 @@ async function runStitchedExport(
   const targetDuration = Math.max(0.1, editedDurationSec);
 
   let lastLog = "";
+  let lastWorkerError = "";
   const tempFiles = new Set<string>([inputName, outputName]);
 
   const onLog = ({ message }: { message: string }) => {
@@ -202,11 +203,31 @@ async function runStitchedExport(
 
   attachListeners(ffmpeg);
 
+  const writeInputFile = async () => {
+    await ffmpeg.writeFile(inputName, await fetchFile(file), { signal });
+  };
+
+  const reloadFfmpeg = async () => {
+    detachListeners(ffmpeg);
+    resetFfmpegSingleThread();
+    ffmpeg = await loadFfmpegSingleThread();
+    attachListeners(ffmpeg);
+    await writeInputFile();
+  };
+
   const exec = async (args: string[]): Promise<number> => {
     try {
       return await ffmpeg.exec(args, -1, { signal });
     } catch (error) {
-      throw new Error(describeFfmpegExportError(error, lastLog || "FFmpeg worker error."));
+      lastWorkerError = describeFfmpegExportError(error, lastLog || "FFmpeg worker error.");
+      if (!ffmpeg.loaded) {
+        try {
+          await reloadFfmpeg();
+        } catch {
+          // Surface the original worker error below.
+        }
+      }
+      return -1;
     }
   };
 
@@ -245,7 +266,12 @@ async function runStitchedExport(
         hasAudio,
         audioFormat,
       });
-      const segCode = await exec(segArgs);
+      let segCode = await exec(segArgs);
+      if (segCode !== 0 && lastWorkerError) {
+        await reloadFfmpeg();
+        lastWorkerError = "";
+        segCode = await exec(segArgs);
+      }
       if (segCode !== 0) return segCode;
     }
 
@@ -276,9 +302,10 @@ async function runStitchedExport(
 
   const runExportAttempts = async (): Promise<number> => {
     let hasAudio = params.hasAudio ?? true;
+    const preferChunked = keep.length > 1;
 
-    let code = await tryMonolithic(hasAudio);
-    if (code !== 0 && mediaKind === "video" && hasAudio) {
+    let code = preferChunked ? -1 : await tryMonolithic(hasAudio);
+    if (!preferChunked && code !== 0 && mediaKind === "video" && hasAudio) {
       await scrubSegments();
       hasAudio = false;
       code = await tryMonolithic(false);
@@ -304,7 +331,7 @@ async function runStitchedExport(
       percent: 12,
       detail: "Loading media into FFmpeg memory…",
     });
-    await ffmpeg.writeFile(inputName, await fetchFile(file), { signal });
+    await writeInputFile();
     throwIfAborted(signal);
 
     report({
@@ -317,8 +344,9 @@ async function runStitchedExport(
     throwIfAborted(signal);
 
     if (code !== 0) {
-      const suffix = lastLog ? ` (${lastLog})` : "";
-      throw new Error(`FFmpeg export failed with code ${code}${suffix}`);
+      const details = lastWorkerError || lastLog;
+      const suffix = details ? ` (${details})` : "";
+      throw new Error(`FFmpeg export failed${code > 0 ? ` with code ${code}` : ""}${suffix}`);
     }
 
     report({
@@ -353,7 +381,6 @@ async function runStitchedExport(
     if (signal?.aborted || isAbortError(error)) {
       throw new DOMException("Export cancelled.", "AbortError");
     }
-    resetFfmpegSingleThread();
     throw error instanceof Error
       ? error
       : new Error(describeFfmpegExportError(error));

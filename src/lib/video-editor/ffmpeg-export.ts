@@ -214,6 +214,10 @@ export async function loadFfmpegSingleThread(
 ): Promise<FFmpeg> {
   if (onLog) logSink = onLog;
   if (ffmpeg?.loaded) return ffmpeg;
+  if (ffmpeg && !ffmpeg.loaded) {
+    ffmpeg = null;
+    loadPromise = null;
+  }
   if (!loadPromise) {
     const generation = loadGeneration;
     loadPromise = instantiate(generation).catch((error: unknown) => {
@@ -293,7 +297,7 @@ export function outputPixelSize(
 
 export function exportFilename(format: ExportFormat): string {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-  return `creatorkit-${stamp}.${format}`;
+  return `creatorbench-${stamp}.${format}`;
 }
 
 export function mimeType(format: ExportFormat): string {

@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
         path: /@ffmpeg[\\/+]ffmpeg.*classes\.js$/,
         title: /^Module not found/,
       },
+      {
+        path: /@ffmpeg[\\/+]/,
+        title: /expression is too dynamic/i,
+      },
     ],
     rules: {
       "*.css": {
