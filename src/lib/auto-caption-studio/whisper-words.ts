@@ -7,6 +7,10 @@ import {
   type WhisperProgress,
 } from "@/lib/video-editor/whisper-subtitles";
 import {
+  createWhisperProgressTracker,
+  type WhisperProgressTracker,
+} from "@/lib/video-editor/whisper-progress";
+import {
   createCaptionWordId,
   distributeWordsAcrossCue,
   roundTime,
@@ -28,12 +32,6 @@ interface SpeechTranscriber {
     },
   ): Promise<unknown>;
   dispose: () => Promise<void>;
-}
-
-interface GpuNavigator {
-  gpu?: {
-    requestAdapter: () => Promise<unknown>;
-  };
 }
 
 export interface WordTranscriptionOptions {
@@ -80,27 +78,6 @@ function raceWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T>
       },
     );
   });
-}
-
-async function canUseWebGpu(): Promise<boolean> {
-  if (typeof navigator === "undefined") return false;
-  const gpu = (navigator as GpuNavigator).gpu;
-  if (!gpu) return false;
-  try {
-    const adapter = await gpu.requestAdapter();
-    return adapter != null;
-  } catch {
-    return false;
-  }
-}
-
-function emitProgress(
-  onProgress: WordTranscriptionOptions["onProgress"],
-  progress: WhisperProgress,
-  signal?: AbortSignal,
-): void {
-  if (signal?.aborted) return;
-  onProgress?.(progress);
 }
 
 function cleanToken(raw: string): string {
@@ -214,21 +191,16 @@ function extractWordsFromWhisperOutput(
 
 async function loadWhisperPipeline(
   modelId: WhisperModelId,
-  device: "webgpu" | "wasm",
-  onProgress: WordTranscriptionOptions["onProgress"],
+  tracker: WhisperProgressTracker,
   signal?: AbortSignal,
 ): Promise<SpeechTranscriber> {
   throwIfAborted(signal);
-  emitProgress(
-    onProgress,
-    {
-      status: "loading-model",
-      phase: "loading-model",
-      progress: 0,
-      message: `Loading/caching ${modelId.replace("Xenova/", "")}…`,
-    },
-    signal,
-  );
+  tracker.emit({
+    status: "loading-model",
+    phase: "loading-model",
+    progress: 15,
+    message: `Loading/caching ${modelId.replace("Xenova/", "")}…`,
+  });
 
   const { pipeline, env } = await raceWithAbort(
     import("@huggingface/transformers"),
@@ -237,72 +209,14 @@ async function loadWhisperPipeline(
   throwIfAborted(signal);
   env.allowLocalModels = false;
 
-  let lastFile: string | undefined;
+  // Use quantized WASM execution directly. Running Whisper on ONNX Runtime
+  // WebGPU in `@huggingface/transformers` v4 triggers `GPUBuffer` `mapAsync`
+  // unmap errors and leaves its module-level `webInferenceChain` rejected.
   const pipelinePromise = pipeline("automatic-speech-recognition", modelId, {
-    device,
+    device: "wasm",
+    dtype: "q8",
     progress_callback: (info) => {
-      if (signal?.aborted) return;
-      if (info.status === "progress") {
-        lastFile = info.file;
-        const pct =
-          "progress" in info &&
-          typeof info.progress === "number" &&
-          Number.isFinite(info.progress)
-            ? Math.round(info.progress)
-            : undefined;
-        emitProgress(
-          onProgress,
-          {
-            status: "progress",
-            phase: "loading-model",
-            progress: pct,
-            file: info.file,
-            message: "Loading/caching model…",
-          },
-          signal,
-        );
-        return;
-      }
-      if (info.status === "progress_total") {
-        emitProgress(
-          onProgress,
-          {
-            status: "progress",
-            phase: "loading-model",
-            progress: Math.round(info.progress),
-            file: lastFile,
-            message: "Loading/caching model…",
-          },
-          signal,
-        );
-        return;
-      }
-      if (info.status === "ready") {
-        emitProgress(
-          onProgress,
-          {
-            status: "ready",
-            phase: "loading-model",
-            progress: 100,
-            file: info.model,
-            message: "Model cached & ready",
-          },
-          signal,
-        );
-        return;
-      }
-      const file = "file" in info ? info.file : lastFile;
-      if (file) lastFile = file;
-      emitProgress(
-        onProgress,
-        {
-          status: info.status,
-          phase: "loading-model",
-          file,
-          message: "Loading/caching model…",
-        },
-        signal,
-      );
+      tracker.handleTransformersProgress(info);
     },
   });
 
@@ -321,7 +235,7 @@ async function loadWhisperPipeline(
 
 /**
  * Transcribes a local video/audio Blob into word-level timestamped CaptionWords
- * 100% locally using `@huggingface/transformers` Whisper (WebGPU → WASM fallback).
+ * 100% locally using `@huggingface/transformers` Whisper on WASM (q8).
  */
 export async function transcribeBlobToCaptionWords(
   blob: Blob,
@@ -331,16 +245,19 @@ export async function transcribeBlobToCaptionWords(
   const modelId: WhisperModelId = options.modelId ?? "Xenova/whisper-tiny.en";
   throwIfAborted(signal);
 
-  emitProgress(
+  const tracker = createWhisperProgressTracker({
     onProgress,
-    {
-      status: "decoding",
-      phase: "decoding",
-      progress: 10,
-      message: "Decoding audio…",
-    },
     signal,
-  );
+    modelLoadingMessage: "Loading/caching model…",
+    modelReadyMessage: "Model cached & ready",
+  });
+
+  tracker.emit({
+    status: "decoding",
+    phase: "decoding",
+    progress: 5,
+    message: "Decoding audio…",
+  });
 
   const pcm = await decodeBlobTo16kMonoFloat32(blob, signal);
   throwIfAborted(signal);
@@ -348,92 +265,70 @@ export async function transcribeBlobToCaptionWords(
     throw new Error("This clip has no audio samples to transcribe.");
   }
 
+  tracker.emit({
+    status: "decoding",
+    phase: "decoding",
+    progress: 15,
+    message: "Audio decoded",
+  });
+
   const durationSec = pcm.length / SAMPLE_RATE;
-  const devices: Array<"webgpu" | "wasm"> = [];
-  if (await raceWithAbort(canUseWebGpu(), signal)) devices.push("webgpu");
-  devices.push("wasm");
+  let transcriber: SpeechTranscriber | null = null;
 
-  let lastError: unknown;
-  for (const device of devices) {
+  try {
+    transcriber = await loadWhisperPipeline(modelId, tracker, signal);
     throwIfAborted(signal);
-    let transcriber: SpeechTranscriber | null = null;
+
+    tracker.emit({
+      status: "transcribing",
+      phase: "transcribing",
+      progress: 75,
+      message: "Transcribing locally (WASM)…",
+    });
+
+    let output: unknown;
     try {
-      transcriber = await loadWhisperPipeline(modelId, device, onProgress, signal);
-      throwIfAborted(signal);
-
-      emitProgress(
-        onProgress,
-        {
-          status: "transcribing",
-          phase: "transcribing",
-          progress: 65,
-          message: `Transcribing (${device.toUpperCase()})…`,
-        },
+      output = await raceWithAbort(
+        transcriber(pcm, {
+          chunk_length_s: 30,
+          stride_length_s: 5,
+          return_timestamps: "word",
+        }),
         signal,
       );
-
-      let output: unknown;
-      try {
-        output = await raceWithAbort(
-          transcriber(pcm, {
-            chunk_length_s: 30,
-            stride_length_s: 5,
-            return_timestamps: "word",
-          }),
-          signal,
-        );
-      } catch (wordErr) {
-        if (isWhisperAbortError(wordErr) || signal?.aborted) {
-          throw createAbortError();
-        }
-        // Fallback to segment timestamps and proportional word spread
-        output = await raceWithAbort(
-          transcriber(pcm, {
-            chunk_length_s: 30,
-            stride_length_s: 5,
-            return_timestamps: true,
-          }),
-          signal,
-        );
-      }
-
-      throwIfAborted(signal);
-      emitProgress(
-        onProgress,
-        {
-          status: "done",
-          phase: "transcribing",
-          progress: 100,
-          message: "Transcription complete",
-        },
-        signal,
-      );
-
-      return extractWordsFromWhisperOutput(output, durationSec);
-    } catch (error) {
-      if (isWhisperAbortError(error) || signal?.aborted) {
+    } catch (wordErr) {
+      if (isWhisperAbortError(wordErr) || signal?.aborted) {
         throw createAbortError();
       }
-      lastError = error;
-      if (device === "webgpu") {
-        emitProgress(
-          onProgress,
-          {
-            status: "fallback",
-            phase: "loading-model",
-            progress: 15,
-            message: "WebGPU unavailable — switching to WASM…",
-          },
-          signal,
-        );
-      }
-    } finally {
-      if (transcriber) {
-        await transcriber.dispose().catch(() => undefined);
-      }
+      // Fallback to segment timestamps and proportional word spread
+      output = await raceWithAbort(
+        transcriber(pcm, {
+          chunk_length_s: 30,
+          stride_length_s: 5,
+          return_timestamps: true,
+        }),
+        signal,
+      );
+    }
+
+    throwIfAborted(signal);
+    tracker.emit({
+      status: "done",
+      phase: "transcribing",
+      progress: 100,
+      message: "Transcription complete",
+    });
+
+    return extractWordsFromWhisperOutput(output, durationSec);
+  } catch (error) {
+    if (isWhisperAbortError(error) || signal?.aborted) {
+      throw createAbortError();
+    }
+    if (error instanceof Error) throw error;
+    throw new Error("Local Whisper transcription failed.");
+  } finally {
+    if (transcriber) {
+      await transcriber.dispose().catch(() => undefined);
     }
   }
-
-  if (lastError instanceof Error) throw lastError;
-  throw new Error("Local Whisper transcription failed.");
 }

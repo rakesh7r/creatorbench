@@ -127,6 +127,81 @@ function emphasisLabel(emphasis: WordEmphasis): string {
   return "Normal";
 }
 
+function probeFiniteVideoDuration(
+  url: string,
+  signal: AbortSignal,
+): Promise<number | null> {
+  return new Promise((resolve) => {
+    if (signal.aborted || typeof document === "undefined") {
+      resolve(null);
+      return;
+    }
+
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.muted = true;
+    probe.playsInline = true;
+
+    let settled = false;
+    const finish = (value: number | null) => {
+      if (settled) return;
+      settled = true;
+      signal.removeEventListener("abort", onAbort);
+      window.clearTimeout(timeoutId);
+      probe.onloadedmetadata = null;
+      probe.ondurationchange = null;
+      probe.onseeked = null;
+      probe.onerror = null;
+      probe.removeAttribute("src");
+      probe.load();
+      resolve(value);
+    };
+
+    const readDuration = () => {
+      if (Number.isFinite(probe.duration) && probe.duration > 0) {
+        finish(probe.duration);
+        return true;
+      }
+      if (probe.seekable.length > 0) {
+        const end = probe.seekable.end(probe.seekable.length - 1);
+        if (Number.isFinite(end) && end > 0) {
+          finish(end);
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const onAbort = () => finish(null);
+    signal.addEventListener("abort", onAbort, { once: true });
+    const timeoutId = window.setTimeout(() => {
+      if (!readDuration()) finish(null);
+    }, 3000);
+
+    probe.onerror = () => finish(null);
+    probe.ondurationchange = () => {
+      readDuration();
+    };
+    probe.onseeked = () => {
+      if (!readDuration()) finish(null);
+    };
+    probe.onloadedmetadata = () => {
+      if (readDuration()) return;
+      if (probe.duration === Infinity) {
+        try {
+          probe.currentTime = 1e10;
+        } catch {
+          finish(null);
+        }
+      } else {
+        finish(null);
+      }
+    };
+
+    probe.src = url;
+  });
+}
+
 export function AutoCaptionStudioToolView({
   onRunComplete,
 }: AutoCaptionStudioToolViewProps) {
@@ -188,6 +263,7 @@ export function AutoCaptionStudioToolView({
   const subtitleInputRef = useRef<HTMLInputElement>(null);
   const whisperAbortRef = useRef<AbortController | null>(null);
   const exportAbortRef = useRef<AbortController | null>(null);
+  const durationProbeAbortRef = useRef<AbortController | null>(null);
   const wordSnapshotTakenRef = useRef<string | null>(null);
 
   // Latest values ref for zero-lag animation loop
@@ -229,6 +305,7 @@ export function AutoCaptionStudioToolView({
     return () => {
       whisperAbortRef.current?.abort();
       exportAbortRef.current?.abort();
+      durationProbeAbortRef.current?.abort();
     };
   }, []);
 
@@ -378,6 +455,7 @@ export function AutoCaptionStudioToolView({
   const loadLocalVideo = useCallback((file: File) => {
     whisperAbortRef.current?.abort();
     exportAbortRef.current?.abort();
+    durationProbeAbortRef.current?.abort();
     setIsTranscribing(false);
     setWhisperProgress(null);
     setIsExporting(false);
@@ -385,6 +463,7 @@ export function AutoCaptionStudioToolView({
     setExportedResult(null);
     setErrorMessage(null);
     setIsPlaying(false);
+    setDuration(0);
     setCurrentTime(0);
 
     const nextUrl = URL.createObjectURL(file);
@@ -483,7 +562,16 @@ export function AutoCaptionStudioToolView({
       const words = await transcribeBlobToCaptionWords(videoFile, {
         modelId: whisperModel,
         signal: controller.signal,
-        onProgress: (info) => setWhisperProgress(info),
+        onProgress: (info) =>
+          setWhisperProgress((prev) => ({
+            ...info,
+            progress: Math.max(
+              prev?.progress ?? 0,
+              typeof info.progress === "number" && Number.isFinite(info.progress)
+                ? info.progress
+                : (prev?.progress ?? 0),
+            ),
+          })),
       });
       if (controller.signal.aborted) return;
 
@@ -923,8 +1011,29 @@ export function AutoCaptionStudioToolView({
                       setVideoDims({ width: w, height: h });
                       if (Number.isFinite(v.duration) && v.duration > 0) {
                         setDuration(v.duration);
+                      } else if (v.duration === Infinity && videoUrl) {
+                        durationProbeAbortRef.current?.abort();
+                        const probeController = new AbortController();
+                        durationProbeAbortRef.current = probeController;
+                        void probeFiniteVideoDuration(videoUrl, probeController.signal).then(
+                          (probedDuration) => {
+                            if (
+                              !probeController.signal.aborted &&
+                              probedDuration !== null &&
+                              probedDuration > 0
+                            ) {
+                              setDuration(probedDuration);
+                            }
+                          },
+                        );
                       }
                       drawOverlayAtTime(v.currentTime || 0);
+                    }}
+                    onDurationChange={(event) => {
+                      const d = event.currentTarget.duration;
+                      if (Number.isFinite(d) && d > 0) {
+                        setDuration(d);
+                      }
                     }}
                     onLoadedData={() => {
                       drawOverlayAtTime(videoRef.current?.currentTime ?? 0);
@@ -1128,8 +1237,8 @@ export function AutoCaptionStudioToolView({
                     Auto-Transcribe Locally (Whisper AI)
                   </h2>
                   <p className="text-[11.5px] text-ink-muted">
-                    Word-level timestamps via WebGPU / WASM — cached locally in your
-                    browser.
+                    Word-level timestamps via local Whisper WASM — cached locally in
+                    your browser.
                   </p>
                 </div>
               </div>
@@ -1187,11 +1296,11 @@ export function AutoCaptionStudioToolView({
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface">
                   <div
-                    className="h-full bg-butter transition-all duration-150"
+                    className="h-full bg-butter transition-[width] duration-200"
                     style={{
                       width: `${Math.max(
-                        6,
-                        Math.min(100, whisperProgress.progress ?? 20),
+                        4,
+                        Math.min(100, whisperProgress.progress ?? 0),
                       )}%`,
                     }}
                   />
