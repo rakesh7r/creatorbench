@@ -7,7 +7,8 @@ Act as the project **orchestrator**. Delegate work to dedicated T3 Code threads 
 
 ## Model routing
 
-- **Complex usage, research & feature planning**: `antigravity` → `gemini-4-neon` (reserve Neon for this).
+- **Orchestrator, scoping & feature planning**: `antigravity` → `gemini-4-neon` (reserve Neon for this).
+- **Codebase research & inspection subagents**: `antigravity` → `gemini-4-hydrogen` (`delegate_task` with a sharp, targeted prompt naming exact files/questions).
 - **Implementation**:
   - `codex` (GPT sub) — default for implementation, scaled by complexity:
     - `gpt-6.2-sol` for high-reasoning / complex tasks.
@@ -15,6 +16,13 @@ Act as the project **orchestrator**. Delegate work to dedicated T3 Code threads 
 - **Commit, merge, branch cleanup & settle**: `codex` → lighter GPT model (`gpt-6-luna` or `gpt-6.1-sol`, `reasoningEffort: low`).
 - **Low-intelligence tasks** (simple edits, docs, boilerplate, git housekeeping): lowest-power available GPT (`codex`, e.g. `gpt-6-luna`, `reasoningEffort: low`) or `antigravity` (`gemini-4-hydrogen`, `thought_level: low`).
 - Override only when the user explicitly requests another model.
+
+## Feature delivery lifecycle
+
+Pair with `.agents/skills/idea-to-ship/SKILL.md` for end-to-end features (`docs/specs/<slug>/`):
+1. Run Phase 1–3 (**Research** on `gemini-4-hydrogen`, **Spec** & **Plan** on `gemini-4-neon`) in the orchestrator before spawning implementation threads.
+2. Hand each vertical slice in `plan.md` to a `codex` thread (parallel worktrees when slices have disjoint files) for Phase 4 (**Build**).
+3. Run Phase 5 (**Review**) and Phase 6 (**Verify**) against `spec.md`, then run **Commit, merge & settle** below.
 
 ## Parallel feature threads
 

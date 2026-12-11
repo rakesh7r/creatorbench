@@ -1,27 +1,45 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowRight, ClipboardPaste, ShieldCheck, Upload } from "lucide-react";
+import {
+  ArrowRight,
+  ClipboardPaste,
+  Plus,
+  ShieldCheck,
+  Star,
+} from "lucide-react";
 import type { LocaleStrings } from "@/data/locales";
-import { TOOLS } from "@/data/tools";
-import type { ToolId } from "@/types/workbench";
-import { PastelBadge } from "@/components/ui/ToolIcon";
-import { ToolTeaserShowcase } from "@/components/home/ToolTeaserShowcase";
+import { getCategoryMeta } from "@/data/category-meta";
+import {
+  ACTIVE_TOOLS,
+  getToolById,
+  getToolsForCategory,
+  TOOL_CATEGORIES,
+} from "@/data/tools";
+import type { ToolCategoryId, ToolId } from "@/types/workbench";
+import { PastelBadge, ToolIcon } from "@/components/ui/ToolIcon";
 
 interface HomeWorkspaceProps {
   strings: LocaleStrings;
+  recentIds: ToolId[];
+  favoriteIds: ToolId[];
   onSelectTool: (id: ToolId) => void;
+  onSelectCategory: (categoryId: ToolCategoryId) => void;
+  onOpenRecent: () => void;
   onOpenCommand: () => void;
   onDropFiles: (files: File[]) => void;
   onTryCreatorSample: (kind: "thread" | "palette") => void;
 }
 
 const FORMAT_TAGS = ["PNG", "JPG", "WEBP", "PDF", "MP4", "MP3", "16:9", "9:16"];
-const MAX_BENTO_TOOLS = 6;
 
 export function HomeWorkspace({
   strings,
+  recentIds,
+  favoriteIds,
   onSelectTool,
+  onSelectCategory,
+  onOpenRecent,
   onOpenCommand,
   onDropFiles,
   onTryCreatorSample,
@@ -29,23 +47,53 @@ export function HomeWorkspace({
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const featuredTools = useMemo(
-    () => TOOLS.filter((t) => t.featured).slice(0, MAX_BENTO_TOOLS),
-    [],
-  );
-  const featuredToolIds = useMemo(
-    () => featuredTools.map((t) => t.id),
-    [featuredTools],
+  const quickActionTools = useMemo(
+    () => getToolsForCategory("top").slice(0, 12),
+    []
   );
 
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
+  const mostUsedTools = useMemo(
+    () =>
+      [...ACTIVE_TOOLS]
+        .sort((a, b) => b.runsCount - a.runsCount)
+        .slice(0, 10),
+    []
+  );
 
-  const handleDragLeave = () => {
-    setIsDragging(false);
-  };
+  const browseCategories = useMemo(
+    () =>
+      TOOL_CATEGORIES.filter(
+        (c) => c.id !== "top" && c.id !== "deprecated"
+      ).map((category) => ({
+        category,
+        meta: getCategoryMeta(category.id),
+        count: getToolsForCategory(category.id).length,
+      })),
+    []
+  );
+
+  const recentTools = useMemo(
+    () =>
+      recentIds
+        .slice(0, 4)
+        .map((id) => getToolById(id))
+        .filter((t): t is NonNullable<typeof t> => Boolean(t)),
+    [recentIds]
+  );
+
+  const favoriteTools = useMemo(
+    () =>
+      favoriteIds
+        .slice(0, 4)
+        .map((id) => getToolById(id))
+        .filter((t): t is NonNullable<typeof t> => Boolean(t)),
+    [favoriteIds]
+  );
+
+  const categoryLabelMap = useMemo(
+    () => new Map(TOOL_CATEGORIES.map((c) => [c.id, c.label])),
+    []
+  );
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -59,42 +107,43 @@ export function HomeWorkspace({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1260px] px-5 py-8 lg:px-9 lg:py-11">
-      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-12 xl:gap-10">
-        {/* LEFT COLUMN (~60% -> 7 of 12 cols) */}
-        <section className="xl:col-span-7 space-y-7">
-          {/* Status Pills */}
+    <div className="mx-auto w-full max-w-[1160px] space-y-14 px-5 py-9 lg:px-9 lg:py-12">
+      {/* 1. HERO + UNIVERSAL DROP ANYTHING */}
+      <section className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="space-y-6 lg:col-span-7">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-sage-border bg-sage-bg px-2.5 py-0.5 text-[11px] font-medium text-sage">
+            <span className="inline-flex items-center gap-1.5 rounded-[7px] border border-sage-border bg-sage-bg px-2.5 py-1 text-[11.5px] font-semibold text-sage">
               <span className="h-1.5 w-1.5 rounded-full bg-sage" />
               {strings.heroPillOne}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-hairline bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 rounded-[7px] border border-hairline bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-muted">
               <ShieldCheck size={12} className="text-ink-subtle" />
               {strings.heroPillTwo}
             </span>
           </div>
 
-          {/* Display Headline with Terracotta Copper Highlighted Keyword Block */}
           <div className="space-y-4">
-            <h1 className="text-[34px] font-bold leading-[1.08] tracking-display text-ink sm:text-[42px]">
+            <h1 className="text-[38px] font-extrabold leading-[1.0] tracking-display text-ink sm:text-[52px]">
               {strings.heroTitleStart}
-              <span className="inline-block rounded-[4px] bg-butter px-2 py-0.5 text-butter-ink">
+              <span className="inline-block rounded-[8px] bg-butter px-2.5 py-0.5 text-butter-ink">
                 {strings.heroTitleHighlight}
               </span>
               {strings.heroTitleEnd}
             </h1>
-            <p className="max-w-[54ch] text-[15px] leading-[1.6] text-ink-muted">
-              {strings.heroSubtitle}
+            <p className="max-w-[54ch] text-[15.5px] leading-[1.6] text-ink-muted">
+              {ACTIVE_TOOLS.length} free local-first creator tools — screenshots,
+              thumbnails, captions, video, audio, and brand assets.{" "}
+              <strong className="font-semibold text-ink">
+                Your files never leave this device.
+              </strong>
             </p>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => onSelectTool("beautifier")}
-              className="group inline-flex items-center gap-2 rounded-[5px] bg-butter px-4 py-2.5 text-[13px] font-semibold text-butter-ink transition-all duration-150 hover:bg-butter-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:scale-[0.99]"
+              className="group inline-flex items-center gap-2 rounded-[10px] bg-butter px-5 py-2.5 text-[13.5px] font-semibold text-butter-ink transition-all duration-150 hover:bg-butter-hover active:scale-[0.99]"
             >
               <span>{strings.ctaPrimary}</span>
               <ArrowRight
@@ -107,19 +156,24 @@ export function HomeWorkspace({
             <button
               type="button"
               onClick={onOpenCommand}
-              className="inline-flex items-center gap-2 rounded-[5px] border border-hairline bg-surface px-4 py-2.5 text-[13px] font-medium text-ink transition-all duration-150 hover:border-hairline-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:scale-[0.99]"
+              className="inline-flex items-center gap-2 rounded-[10px] border border-hairline bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink transition-all duration-150 hover:border-hairline-strong hover:bg-surface-elevated active:scale-[0.99]"
             >
               <span>{strings.ctaSecondary}</span>
-              <kbd className="kbd-chip rounded-[3px] px-1.5 py-0.5 text-[10px]">
+              <kbd className="kbd-chip rounded-[4px] px-1.5 py-0.5 text-[10px]">
                 ⌘K
               </kbd>
             </button>
           </div>
+        </div>
 
-          {/* Interactive Drop & Paste Workbench Card with Dot-Grid */}
+        {/* Universal Drop Anything Card */}
+        <div className="lg:col-span-5">
           <div
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
             role="button"
@@ -130,7 +184,7 @@ export function HomeWorkspace({
                 fileInputRef.current?.click();
               }
             }}
-            className={`group cursor-pointer rounded-[6px] border bg-dot-grid transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+            className={`card-elevated bg-dot-grid group cursor-pointer border p-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60 ${
               isDragging
                 ? "border-butter bg-surface-elevated"
                 : "border-hairline bg-surface hover:border-butter/60 hover:bg-surface-elevated"
@@ -145,150 +199,300 @@ export function HomeWorkspace({
               className="hidden"
             />
 
-            <div className="p-5 sm:p-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[5px] border border-hairline bg-canvas text-butter transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-butter/50">
-                    <Upload size={17} strokeWidth={1.8} />
-                  </span>
-                  <div className="space-y-1">
-                    <div className="text-[14px] font-semibold tracking-display text-ink">
-                      {strings.dropzoneTitle}
-                    </div>
-                    <p className="text-[12px] text-ink-muted">
-                      {strings.dropzoneHint}
-                    </p>
-                  </div>
-                </div>
+            <div className="flex items-start justify-between gap-3">
+              <span className="flex h-11 w-11 -rotate-3 items-center justify-center rounded-[10px] border border-hairline bg-canvas text-butter shadow-sm transition-transform duration-200 group-hover:rotate-0">
+                <Plus size={20} strokeWidth={2.2} />
+              </span>
+              <span className="rounded-[6px] border border-hairline bg-canvas/80 px-2.5 py-1 text-[11px] font-medium text-ink-muted">
+                Universal drop
+              </span>
+            </div>
 
-                <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
-                  <kbd className="kbd-chip inline-flex items-center gap-1 rounded px-2 py-1 text-[11px]">
-                    <ClipboardPaste size={11} />
-                    <span>⌘V</span>
-                  </kbd>
-                </div>
-              </div>
+            <div className="mt-5 space-y-1">
+              <h2 className="text-[24px] font-extrabold leading-tight tracking-display text-ink">
+                Drop anything
+              </h2>
+              <p className="text-[13px] text-ink-muted">
+                Choose any compatible creator tool — or press{" "}
+                <kbd className="kbd-chip inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[10px]">
+                  <ClipboardPaste size={10} />
+                  ⌘V
+                </kbd>
+              </p>
+            </div>
 
-              {/* Compact format tags + quick sample triggers */}
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {FORMAT_TAGS.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-[3px] border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] font-medium text-ink-muted"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-
-                <div
-                  className="flex items-center gap-2 text-[11px]"
-                  onClick={(e) => e.stopPropagation()}
+            <div className="mt-5 flex flex-wrap items-center gap-1.5 border-t border-hairline pt-4">
+              {FORMAT_TAGS.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-[4px] border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] font-medium text-ink-muted"
                 >
-                  <span className="text-ink-subtle">Quick try:</span>
-                  <button
-                    type="button"
-                    onClick={() => onTryCreatorSample("thread")}
-                    className="rounded border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
-                  >
-                    Thread Draft
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onTryCreatorSample("palette")}
-                    className="rounded border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
-                  >
-                    Contrast Lab
-                  </button>
-                </div>
-              </div>
+                  {tag}
+                </span>
+              ))}
+            </div>
+
+            <div
+              className="mt-4 flex flex-wrap items-center gap-2 text-[11px]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span className="text-ink-subtle">Quick try:</span>
+              <button
+                type="button"
+                onClick={() => onTryCreatorSample("thread")}
+                className="rounded-[5px] border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10.5px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
+              >
+                Thread Draft
+              </button>
+              <button
+                type="button"
+                onClick={() => onTryCreatorSample("palette")}
+                className="rounded-[5px] border border-hairline bg-canvas px-2 py-0.5 font-mono text-[10.5px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink"
+              >
+                Contrast Lab
+              </button>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* RIGHT COLUMN (~40% -> 5 of 12 cols) — Hairline-Bordered 2-Col Bento Grid */}
-        <section className="xl:col-span-5">
-          <div className="mb-3 flex items-baseline justify-between px-0.5">
-            <h2 className="text-[13px] font-semibold tracking-display text-ink">
-              {strings.bentoTitle}
+      {/* 2. QUICK ACTIONS (compact 6x2 tile grid) */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-4">
+          <h2 className="text-[22px] font-extrabold tracking-display text-ink">
+            Quick actions
+          </h2>
+          <div className="h-px flex-1 bg-hairline" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          {quickActionTools.map((tool) => (
+            <button
+              key={tool.id}
+              type="button"
+              onClick={() => onSelectTool(tool.id)}
+              className="card-elevated group flex items-center gap-3 border border-hairline bg-surface p-3 text-left hover:border-hairline-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+            >
+              <PastelBadge
+                icon={tool.icon}
+                bg={tool.badgeBg}
+                fg={tool.badgeFg}
+                size="md"
+              />
+              <span className="line-clamp-2 text-[12.5px] font-bold leading-snug text-ink">
+                {tool.name}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. RECENT TOOLS (2/3) + YOUR TOOLS / FAVORITES (1/3) */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Recent */}
+        <div className="space-y-3 lg:col-span-8">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-[22px] font-extrabold tracking-display text-ink">
+              Recent tools
             </h2>
-            <span className="tabular-nums font-mono text-[11px] text-ink-subtle">
-              {strings.bentoSubtitle}
-            </span>
+            <div className="h-px flex-1 bg-hairline" />
+            <button
+              type="button"
+              onClick={onOpenRecent}
+              className="text-[12.5px] font-medium text-ink-muted transition-colors hover:text-ink"
+            >
+              All →
+            </button>
           </div>
 
-          {/* Single rounded container divided by crisp 1px inner borders (3x2 flagship grid) */}
-          <div className="overflow-hidden rounded-[6px] border border-hairline bg-hairline">
-            <div className="grid grid-cols-1 gap-px sm:grid-cols-2">
-              {featuredTools.map((tool) => (
+          {recentTools.length === 0 ? (
+            <div className="card-elevated bg-diag-stripes flex min-h-[156px] flex-col justify-center border border-hairline bg-surface px-6 py-8">
+              <p className="text-[15px] font-bold text-ink">Nothing here yet</p>
+              <p className="mt-1 max-w-[44ch] text-[13px] text-ink-muted">
+                Tools you open show up here so you can pick up where you left off.
+                Stored locally in this browser.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {recentTools.map((tool) => (
                 <button
                   key={tool.id}
                   type="button"
                   onClick={() => onSelectTool(tool.id)}
-                  className="group flex flex-col justify-between bg-surface p-4 text-left transition-colors duration-150 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-butter/60"
+                  className="card-elevated group flex items-center justify-between gap-3 border border-hairline bg-surface p-3.5 text-left hover:border-hairline-strong hover:bg-surface-elevated"
                 >
-                  <div>
-                    <div className="mb-3 flex items-center justify-between">
-                      <span className="inline-flex transition-transform duration-150 group-hover:scale-[1.05]">
-                        <PastelBadge
-                          icon={tool.icon}
-                          bg={tool.badgeBg}
-                          fg={tool.badgeFg}
-                          size="md"
-                        />
-                      </span>
-                      <ArrowRight
-                        size={14}
-                        className="text-ink-subtle transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink"
-                      />
+                  <div className="flex min-w-0 items-center gap-3">
+                    <PastelBadge
+                      icon={tool.icon}
+                      bg={tool.badgeBg}
+                      fg={tool.badgeFg}
+                      size="md"
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate text-[13.5px] font-bold text-ink">
+                        {tool.name}
+                      </div>
+                      <div className="truncate text-[11.5px] text-ink-muted">
+                        {categoryLabelMap.get(tool.category)}
+                      </div>
                     </div>
-                    <h3 className="text-[13.5px] font-semibold leading-snug tracking-display text-ink">
-                      {tool.name}
-                    </h3>
-                    <p className="mt-1 line-clamp-2 text-[12px] leading-[1.45] text-ink-muted">
-                      {tool.shortDesc}
-                    </p>
                   </div>
-
-                  <div className="mt-4 flex items-center justify-between pt-2">
-                    <div className="flex items-center gap-1">
-                      {tool.formats.slice(0, 2).map((fmt) => (
-                        <span
-                          key={fmt}
-                          className="rounded border border-hairline bg-canvas px-1.5 py-0.5 font-mono text-[9.5px] text-ink-subtle transition-colors group-hover:border-hairline-strong group-hover:text-ink-muted"
-                        >
-                          {fmt}
-                        </span>
-                      ))}
-                    </div>
-                    {tool.shortcut && (
-                      <kbd className="kbd-chip rounded px-1.5 py-0.5 text-[10px]">
-                        ⌘{tool.shortcut}
-                      </kbd>
-                    )}
-                  </div>
+                  <ArrowRight
+                    size={14}
+                    className="shrink-0 text-ink-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+                  />
                 </button>
               ))}
             </div>
+          )}
+        </div>
+
+        {/* Favorites */}
+        <div className="space-y-3 lg:col-span-4">
+          <div className="flex items-center gap-3">
+            <h2 className="text-[22px] font-extrabold tracking-display text-ink">
+              Your tools
+            </h2>
+            <div className="h-px flex-1 bg-hairline" />
           </div>
 
-          {/* Minimal privacy assurance bar below Bento */}
-          <div className="mt-3 flex items-center justify-between rounded-[6px] border border-hairline bg-surface px-3.5 py-2.5 text-[11px] text-ink-muted">
-            <span>Network requests during processing</span>
-            <span className="tabular-nums font-mono font-medium text-sage">
-              0 bytes sent
-            </span>
-          </div>
-        </section>
-      </div>
+          {favoriteTools.length === 0 ? (
+            <div className="card-elevated flex min-h-[156px] flex-col justify-center border border-hairline bg-surface px-5 py-6">
+              <Star size={18} className="text-ink-subtle" />
+              <p className="mt-2.5 text-[14.5px] font-bold text-ink">
+                Pin your favorites
+              </p>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-ink-muted">
+                Tap the star on any tool to keep it here. Favorites stay in this
+                browser.
+              </p>
+            </div>
+          ) : (
+            <div className="card-elevated divide-y divide-hairline overflow-hidden border border-hairline bg-surface">
+              {favoriteTools.map((tool) => (
+                <button
+                  key={tool.id}
+                  type="button"
+                  onClick={() => onSelectTool(tool.id)}
+                  className="group flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-elevated"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <PastelBadge
+                      icon={tool.icon}
+                      bg={tool.badgeBg}
+                      fg={tool.badgeFg}
+                      size="sm"
+                    />
+                    <span className="truncate text-[13px] font-semibold text-ink">
+                      {tool.name}
+                    </span>
+                  </div>
+                  <Star
+                    size={12}
+                    className="shrink-0 text-butter"
+                    fill="currentColor"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
 
-      {/* Below-the-fold Studio Showcase */}
-      <ToolTeaserShowcase
-        excludedIds={featuredToolIds}
-        onSelectTool={onSelectTool}
-        onOpenCommand={onOpenCommand}
-      />
+      {/* 4. MOST USED (Top 10 ranked list) */}
+      <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="space-y-2 lg:col-span-4">
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+            Top 10
+          </span>
+          <h2 className="text-[36px] font-extrabold leading-[1.02] tracking-display text-ink sm:text-[42px]">
+            Most used
+          </h2>
+          <p className="text-[13.5px] leading-relaxed text-ink-muted">
+            The creator tools opened most across video, thumbnails, audio, and
+            social design.
+          </p>
+        </div>
+
+        <div className="card-elevated grid grid-cols-1 divide-y divide-hairline overflow-hidden border border-hairline bg-surface sm:grid-cols-2 sm:divide-y-0 lg:col-span-8">
+          {mostUsedTools.map((tool, idx) => (
+            <button
+              key={tool.id}
+              type="button"
+              onClick={() => onSelectTool(tool.id)}
+              className="group flex items-center gap-3.5 border-b border-hairline px-4 py-3 text-left transition-colors hover:bg-surface-elevated sm:odd:border-r"
+            >
+              <span className="w-6 shrink-0 font-mono text-[13px] font-semibold text-ink-subtle tabular-nums">
+                {String(idx + 1).padStart(2, "0")}
+              </span>
+              <PastelBadge
+                icon={tool.icon}
+                bg={tool.badgeBg}
+                fg={tool.badgeFg}
+                size="md"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13.5px] font-bold text-ink">
+                  {tool.name}
+                </div>
+                <div className="truncate text-[11.5px] text-ink-muted">
+                  {categoryLabelMap.get(tool.category)}
+                </div>
+              </div>
+              <ArrowRight
+                size={13}
+                className="shrink-0 text-ink-subtle opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100"
+              />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 5. BROWSE CATEGORIES DIRECTORY */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-4">
+          <h2 className="text-[22px] font-extrabold tracking-display text-ink">
+            Browse {ACTIVE_TOOLS.length} tools
+          </h2>
+          <div className="h-px flex-1 bg-hairline" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {browseCategories.map(({ category, meta, count }) => (
+            <button
+              key={category.id}
+              type="button"
+              onClick={() => onSelectCategory(category.id)}
+              className="card-elevated group flex flex-col justify-between border border-hairline bg-surface p-4 text-left hover:border-hairline-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span
+                  style={{
+                    backgroundColor: meta.pastelBg,
+                    color: meta.pastelFg,
+                  }}
+                  className="flex h-9 w-9 items-center justify-center rounded-[9px]"
+                >
+                  <ToolIcon name={meta.icon} size={17} />
+                </span>
+                <span className="font-mono text-[16px] font-bold text-ink tabular-nums">
+                  {count}
+                </span>
+              </div>
+
+              <div className="mt-5">
+                <div className="text-[14.5px] font-bold tracking-display text-ink">
+                  {category.label}
+                </div>
+                <p className="mt-1 line-clamp-1 text-[11.5px] text-ink-muted">
+                  {meta.description}
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

@@ -2,27 +2,39 @@
 
 import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { LOCALES } from "@/data/locales";
-import { TOOLS } from "@/data/tools";
+import { getToolById, TOOLS } from "@/data/tools";
+import { incrementStoredToolCount } from "@/lib/tool-counts";
 import {
-  getToolCountsServerSnapshot,
-  getToolCountsSnapshot,
-  incrementStoredToolCount,
-  subscribeToolCounts,
-} from "@/lib/tool-counts";
-import type {
-  AppSettings,
-  IncomingPayload,
-  LocaleCode,
-  NavSection,
-  ThemeMode,
-  ToolId,
+  getFavoritesServerSnapshot,
+  getFavoritesSnapshot,
+  subscribeFavorites,
+  toggleFavoriteTool,
+} from "@/lib/tool-favorites";
+import {
+  parseCategorySection,
+  toCategorySection,
+  type AppSettings,
+  type IncomingPayload,
+  type LocaleCode,
+  type NavSection,
+  type ThemeMode,
+  type ToolDefinition,
+  type ToolId,
 } from "@/types/workbench";
+import type { UniversalDropKind } from "@/lib/universal-drop";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
+import { ToolStatusBar } from "@/components/layout/ToolStatusBar";
 import { CommandPalette } from "@/components/command/CommandPalette";
 import { SettingsModal } from "@/components/layout/SettingsModal";
 import { HomeWorkspace } from "@/components/home/HomeWorkspace";
-import { RecentView, ShortcutsView } from "@/components/home/SecondaryViews";
+import { CategoryHubView } from "@/components/home/CategoryHubView";
+import { UniversalDropPickerModal } from "@/components/home/UniversalDropPickerModal";
+import {
+  FavoritesView,
+  RecentView,
+  ShortcutsView,
+} from "@/components/home/SecondaryViews";
 import { BeautifierToolView } from "@/components/tools/BeautifierToolView";
 import { SocialResizeToolView } from "@/components/tools/SocialResizeToolView";
 import { ImageToolView } from "@/components/tools/ImageToolView";
@@ -126,16 +138,18 @@ export function WorkbenchApp() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
-  const toolCounts = useSyncExternalStore(
-    subscribeToolCounts,
-    getToolCountsSnapshot,
-    getToolCountsServerSnapshot
+  const favoriteTools = useSyncExternalStore(
+    subscribeFavorites,
+    getFavoritesSnapshot,
+    getFavoritesServerSnapshot
   );
   const [recentTools, setRecentTools] = useState<ToolId[]>([]);
   const [incomingPayload, setIncomingPayload] =
     useState<IncomingPayload | null>(null);
   const [initialPdfFiles, setInitialPdfFiles] = useState<File[]>([]);
+  const [pendingDropFiles, setPendingDropFiles] = useState<File[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((message: string) => {
@@ -170,64 +184,33 @@ export function WorkbenchApp() {
     [recordToolOpen]
   );
 
-  const handleDropFiles = useCallback(
-    (files: File[]) => {
+  const handleDropFiles = useCallback((files: File[]) => {
+    if (!files || files.length === 0) return;
+    setPendingDropFiles(files);
+  }, []);
+
+  const handleSelectDroppedTool = useCallback(
+    (tool: ToolDefinition, files: File[], kind: UniversalDropKind) => {
       const [file] = files;
+      setPendingDropFiles(null);
       if (!file) return;
-      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+
+      if (kind === "pdf" || tool.id === "pdf-studio") {
         setInitialPdfFiles(files);
-        handleSelectSection("pdf-studio");
+        handleSelectSection(tool.id);
+        showToast(`Loaded ${file.name} in ${tool.name}`);
         return;
       }
 
-      if (file.type.startsWith("image/")) {
+      if (kind === "image" || kind === "video" || kind === "audio") {
         setIncomingPayload({
-          kind: "image",
+          kind,
           file,
           source: "drop",
           timestamp: Date.now(),
         });
-        handleSelectSection("beautifier");
-        showToast(`Loaded ${file.name} locally in Screenshot Beautifier`);
-        return;
-      }
-
-      if (file.type.startsWith("video/")) {
-        setIncomingPayload({
-          kind: "video",
-          file,
-          source: "drop",
-          timestamp: Date.now(),
-        });
-        handleSelectSection("thumbnail-studio");
-        showToast(`Loaded ${file.name} in Frame Grab & Thumbnail A/B`);
-        return;
-      }
-
-      if (file.type.startsWith("audio/")) {
-        setIncomingPayload({
-          kind: "audio",
-          file,
-          source: "drop",
-          timestamp: Date.now(),
-        });
-        handleSelectSection("audiogram-studio");
-        showToast(`Loaded ${file.name} in Audiogram & Waveform Studio`);
-        return;
-      }
-
-      const lowerName = file.name.toLowerCase();
-      if (lowerName.endsWith(".srt") || lowerName.endsWith(".vtt")) {
-        file.text().then((text) => {
-          setIncomingPayload({
-            kind: "text",
-            text,
-            source: "drop",
-            timestamp: Date.now(),
-          });
-          handleSelectSection("caption-burner");
-          showToast(`Loaded ${file.name} in Caption & Subtitle Burner`);
-        });
+        handleSelectSection(tool.id);
+        showToast(`Loaded ${file.name} locally in ${tool.name}`);
         return;
       }
 
@@ -238,8 +221,8 @@ export function WorkbenchApp() {
           source: "drop",
           timestamp: Date.now(),
         });
-        handleSelectSection("thread-splitter");
-        showToast(`Loaded ${file.name} into Thread & Hook Splitter`);
+        handleSelectSection(tool.id);
+        showToast(`Loaded ${file.name} in ${tool.name}`);
       });
     },
     [handleSelectSection, showToast]
@@ -337,6 +320,27 @@ export function WorkbenchApp() {
   ]);
 
   const strings = LOCALES[locale];
+  const activeTool = getToolById(activeSection);
+  const activeCategoryHubId = parseCategorySection(activeSection);
+  const isFavoriteActiveTool = activeTool
+    ? favoriteTools.includes(activeTool.id)
+    : false;
+
+  const handleToggleFavorite = useCallback(
+    (id: ToolId) => {
+      const next = toggleFavoriteTool(id);
+      const added = next.includes(id);
+      const tool = getToolById(id);
+      if (tool) {
+        showToast(
+          added
+            ? `Pinned ${tool.name} to Favorites`
+            : `Removed ${tool.name} from Favorites`
+        );
+      }
+    },
+    [showToast]
+  );
 
   return (
     <div className="flex min-h-screen w-full bg-canvas text-ink">
@@ -346,11 +350,13 @@ export function WorkbenchApp() {
         onSelect={handleSelectSection}
         onOpenCommand={() => setCommandOpen(true)}
         onQuickDrop={() => handleSelectSection("overview")}
-        toolCounts={toolCounts}
         recentCount={recentTools.length}
+        favoriteCount={favoriteTools.length}
         strings={strings}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
+        desktopCollapsed={desktopSidebarCollapsed}
+        onToggleDesktopCollapse={() => setDesktopSidebarCollapsed(true)}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -358,6 +364,7 @@ export function WorkbenchApp() {
           appName={APP_NAME}
           activeSection={activeSection}
           onNavigateHome={() => handleSelectSection("overview")}
+          onSelectSection={handleSelectSection}
           onOpenCommand={() => setCommandOpen(true)}
           locale={locale}
           onChangeLocale={setLocale}
@@ -367,6 +374,10 @@ export function WorkbenchApp() {
           }
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+          desktopSidebarCollapsed={desktopSidebarCollapsed}
+          onExpandDesktopSidebar={() => setDesktopSidebarCollapsed(false)}
+          isFavoriteActiveTool={isFavoriteActiveTool}
+          onToggleFavoriteTool={handleToggleFavorite}
           strings={strings}
         />
 
@@ -374,7 +385,13 @@ export function WorkbenchApp() {
           {activeSection === "overview" && (
             <HomeWorkspace
               strings={strings}
+              recentIds={recentTools}
+              favoriteIds={favoriteTools}
               onSelectTool={(id) => handleSelectSection(id)}
+              onSelectCategory={(catId) =>
+                handleSelectSection(toCategorySection(catId))
+              }
+              onOpenRecent={() => handleSelectSection("recent")}
               onOpenCommand={() => setCommandOpen(true)}
               onDropFiles={handleDropFiles}
               onTryCreatorSample={handleTryCreatorSample}
@@ -384,6 +401,23 @@ export function WorkbenchApp() {
           {activeSection === "recent" && (
             <RecentView
               recentIds={recentTools}
+              onSelectTool={(id) => handleSelectSection(id)}
+            />
+          )}
+
+          {activeSection === "favorites" && (
+            <FavoritesView
+              favoriteIds={favoriteTools}
+              onToggleFavorite={handleToggleFavorite}
+              onSelectTool={(id) => handleSelectSection(id)}
+            />
+          )}
+
+          {activeCategoryHubId && (
+            <CategoryHubView
+              categoryId={activeCategoryHubId}
+              favoriteIds={favoriteTools}
+              onToggleFavorite={handleToggleFavorite}
               onSelectTool={(id) => handleSelectSection(id)}
             />
           )}
@@ -761,6 +795,8 @@ export function WorkbenchApp() {
           {activeSection === "social-stat-chart-card" && <SocialStatChartCardToolView onRunComplete={() => incrementToolCount("social-stat-chart-card")} />}
           {activeSection === "crosspost-caption-adapter" && <CrosspostCaptionAdapterToolView onRunComplete={() => incrementToolCount("crosspost-caption-adapter")} />}
         </main>
+
+        {activeTool && <ToolStatusBar tool={activeTool} />}
       </div>
 
       <CommandPalette
@@ -778,6 +814,13 @@ export function WorkbenchApp() {
         onClose={() => setSettingsOpen(false)}
         settings={settings}
         onUpdate={setSettings}
+      />
+
+      <UniversalDropPickerModal
+        files={pendingDropFiles}
+        onSelectTool={handleSelectDroppedTool}
+        onReplaceFiles={setPendingDropFiles}
+        onClose={() => setPendingDropFiles(null)}
       />
 
       {toast && (

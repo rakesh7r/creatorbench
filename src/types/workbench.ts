@@ -114,7 +114,32 @@ export type ToolId =
   | "text-video-editor"
   | "device-mockup-3d-video";
 
-export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
+export type CategorySection = `category:${ToolCategoryId}`;
+
+export type NavSection =
+  | "overview"
+  | "recent"
+  | "favorites"
+  | "shortcuts"
+  | CategorySection
+  | ToolId;
+
+export function toCategorySection(id: ToolCategoryId): CategorySection {
+  return `category:${id}`;
+}
+
+export function isCategorySection(
+  section: NavSection
+): section is CategorySection {
+  return typeof section === "string" && section.startsWith("category:");
+}
+
+export function parseCategorySection(
+  section: NavSection
+): ToolCategoryId | null {
+  if (!isCategorySection(section)) return null;
+  return section.slice("category:".length) as ToolCategoryId;
+}
 
 export type ToolCategoryId =
   | "top"

@@ -5,6 +5,7 @@ export interface LocaleStrings {
   label: string;
   navOverview: string;
   navRecent: string;
+  navFavorites: string;
   navShortcuts: string;
   searchPlaceholder: string;
   statusPill: string;
@@ -27,8 +28,9 @@ export const LOCALES: Record<LocaleCode, LocaleStrings> = {
   en: {
     code: "en",
     label: "EN",
-    navOverview: "Studio",
+    navOverview: "Home",
     navRecent: "Recent",
+    navFavorites: "Favorites",
     navShortcuts: "Shortcuts",
     searchPlaceholder: "Search creator tools...",
     statusPill: "Local · Zero Watermark",
@@ -50,8 +52,9 @@ export const LOCALES: Record<LocaleCode, LocaleStrings> = {
   es: {
     code: "es",
     label: "ES",
-    navOverview: "Estudio",
+    navOverview: "Inicio",
     navRecent: "Recientes",
+    navFavorites: "Favoritos",
     navShortcuts: "Atajos",
     searchPlaceholder: "Buscar herramientas...",
     statusPill: "Local · Sin Marcas",
@@ -73,8 +76,9 @@ export const LOCALES: Record<LocaleCode, LocaleStrings> = {
   de: {
     code: "de",
     label: "DE",
-    navOverview: "Studio",
+    navOverview: "Start",
     navRecent: "Verlauf",
+    navFavorites: "Favoriten",
     navShortcuts: "Kürzel",
     searchPlaceholder: "Creator-Tools suchen...",
     statusPill: "Lokal · Kein Upload",
@@ -96,8 +100,9 @@ export const LOCALES: Record<LocaleCode, LocaleStrings> = {
   ja: {
     code: "ja",
     label: "JA",
-    navOverview: "スタジオ",
+    navOverview: "ホーム",
     navRecent: "履歴",
+    navFavorites: "お気に入り",
     navShortcuts: "ショートカット",
     searchPlaceholder: "ツールを検索...",
     statusPill: "ローカル · 透かしなし",
