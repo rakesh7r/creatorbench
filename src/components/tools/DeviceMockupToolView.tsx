@@ -79,7 +79,7 @@ export function DeviceMockupToolView({
     "Studio hardware frames rendered 100% locally in your browser."
   );
   const [textTone, setTextTone] = useState<MockupTextTone>("auto");
-  const [browserUrl, setBrowserUrl] = useState("app.creatorkit.local");
+  const [browserUrl, setBrowserUrl] = useState("app.creatorbench.local");
 
   const [isDragging, setIsDragging] = useState(false);
   const [rendering, setRendering] = useState(false);
@@ -193,7 +193,7 @@ export function DeviceMockupToolView({
     if (!output) return;
     const a = document.createElement("a");
     a.href = output.url;
-    a.download = `creatorkit-${device}-${aspect.replace(":", "x")}.png`;
+    a.download = `creatorbench-${device}-${aspect.replace(":", "x")}.png`;
     a.click();
     onRunComplete();
   };
@@ -217,7 +217,7 @@ export function DeviceMockupToolView({
     setHeadline("Ship sharper product launches");
     setSubtitle("Studio hardware frames rendered 100% locally in your browser.");
     setTextTone("auto");
-    setBrowserUrl("app.creatorkit.local");
+    setBrowserUrl("app.creatorbench.local");
   };
 
   return (

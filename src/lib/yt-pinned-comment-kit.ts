@@ -1,4 +1,4 @@
-export const PINNED_COMMENT_VAULT_KEY = "localkit:yt-pinned-comment-kit:vault:v1";
+export const PINNED_COMMENT_VAULT_KEY = "creatorbench:yt-pinned-comment-kit:vault:v1";
 
 export const PINNED_COMMENT_GOALS = [
   { template: "debate", label: "Spark Replies" },

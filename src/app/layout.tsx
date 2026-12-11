@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const appName = process.env.NEXT_PUBLIC_APP_NAME || "CreatorKit";
+const appName = process.env.NEXT_PUBLIC_APP_NAME || "CreatorBench";
 
 export const metadata: Metadata = {
   title: `${appName} — Local-First Creator Studio`,

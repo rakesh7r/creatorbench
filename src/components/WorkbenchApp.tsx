@@ -113,7 +113,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   compactDensity: false,
 };
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "CreatorKit";
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "CreatorBench";
 const ENV_LOCALE =
   (process.env.NEXT_PUBLIC_DEFAULT_LOCALE as LocaleCode) || "en";
 

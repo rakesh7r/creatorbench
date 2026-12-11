@@ -9,7 +9,7 @@ import {
   type Shot, type ShotDetails, type ShotStatus, type ShotType,
 } from "@/lib/yt-broll-shotlist-planner";
 
-const storageKey = "localkit:yt-broll-shotlist-planner:v1";
+const storageKey = "creatorbench:yt-broll-shotlist-planner:v1";
 const panel = "rounded-xl border border-hairline bg-surface p-4 sm:p-5";
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-butter";
 const field = `min-h-9 min-w-0 rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm text-ink ${focus}`;

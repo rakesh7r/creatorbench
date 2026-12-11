@@ -124,7 +124,7 @@ function renderDemoFrame(
   ctx.font = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillStyle = "rgba(244, 239, 234, 0.72)";
   ctx.textAlign = "center";
-  ctx.fillText("LOCALKIT · AUTO-CAPTION DEMO (9:16)", width / 2, height * 0.145);
+  ctx.fillText("CREATORBENCH · AUTO-CAPTION DEMO (9:16)", width / 2, height * 0.145);
   ctx.restore();
 }
 

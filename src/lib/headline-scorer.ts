@@ -111,8 +111,8 @@ export const SCORE_WEIGHTS = {
 
 export const HEADLINE_MAX = 400;
 export const HISTORY_LIMIT = 24;
-const STORAGE_KEY = "creatorkit:headline-scorer";
-const CHANGE_EVENT = "creatorkit:headline-scorer-change";
+const STORAGE_KEY = "creatorbench:headline-scorer";
+const CHANGE_EVENT = "creatorbench:headline-scorer-change";
 
 const POWER = new Set(
   [

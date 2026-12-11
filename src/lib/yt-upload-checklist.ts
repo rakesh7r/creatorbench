@@ -100,7 +100,7 @@ export function getReadiness(entries: readonly ChecklistEntry[]) {
   return { complete, total, percentage, blockers: pending.filter(({ required }) => required) };
 }
 
-const STORAGE_KEY = "localkit:yt-upload-checklist:v1";
+const STORAGE_KEY = "creatorbench:yt-upload-checklist:v1";
 
 export interface ChecklistData {
   customChecks: ChecklistItem[];

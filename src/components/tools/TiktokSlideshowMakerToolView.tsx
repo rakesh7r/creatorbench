@@ -28,7 +28,7 @@ const panel = "space-y-3 rounded-xl border border-hairline bg-surface p-4";
 const field = "mt-1.5 block min-h-9 w-full min-w-0 rounded-md border border-hairline bg-canvas px-2.5 text-sm text-ink";
 const button = "inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-hairline px-3 text-xs font-semibold text-ink hover:bg-surface-hover disabled:opacity-50";
 const primary = `${button} border-butter bg-butter text-butter-ink hover:bg-butter/85`;
-const dragType = "application/x-localkit-slide";
+const dragType = "application/x-creatorbench-slide";
 
 function canvasContext(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");

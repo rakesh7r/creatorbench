@@ -9,7 +9,7 @@ import {
   type ChannelPreset, type DescriptionBlock,
 } from "@/lib/yt-description-builder";
 
-const STORAGE_KEY = "localkit:yt-description-builder:presets:v1";
+const STORAGE_KEY = "creatorbench:yt-description-builder:presets:v1";
 const panel = "min-w-0 rounded-2xl border border-hairline bg-surface p-4 sm:p-5";
 const field = "min-w-0 w-full rounded-lg border border-hairline bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-butter";
 const button = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-hairline px-3 py-2 text-xs font-semibold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-butter disabled:opacity-40";

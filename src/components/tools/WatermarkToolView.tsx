@@ -123,7 +123,7 @@ export function WatermarkToolView({
     if (!output) return;
     const a = document.createElement("a");
     a.href = output.url;
-    a.download = "creatorkit-protected.png";
+    a.download = "creatorbench-protected.png";
     a.click();
     onRunComplete();
   };

@@ -512,7 +512,7 @@ export function UtmBuilderToolView({ onRunComplete }: { onRunComplete: () => voi
             </button>
             {showOptional && (
               <div className="mt-3 grid gap-4 sm:grid-cols-3">
-                <TextField id="utm-term" label="Term" value={term} onChange={setTerm} placeholder="creator-kit" rules={naming} />
+                <TextField id="utm-term" label="Term" value={term} onChange={setTerm} placeholder="creator-bench" rules={naming} />
                 <TextField id="utm-content" label="Content" value={content} onChange={setContent} placeholder="bio-link" rules={naming} />
                 <TextField id="utm-id" label="Campaign ID" value={utmId} onChange={setUtmId} placeholder="camp-042" rules={naming} />
               </div>

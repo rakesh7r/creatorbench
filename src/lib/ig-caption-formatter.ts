@@ -1,6 +1,6 @@
 export const BRAILLE_BLANK = "\u2800";
 export const CAPTION_LIMIT = 2200;
-export const HASHTAG_VAULT_KEY = "localkit:ig-caption-formatter:vault:v1";
+export const HASHTAG_VAULT_KEY = "creatorbench:ig-caption-formatter:vault:v1";
 export type IgPlacement = "feed" | "reels";
 export interface HashtagGroup { id: string; name: string; tags: string[] }
 

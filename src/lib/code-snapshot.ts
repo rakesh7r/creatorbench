@@ -127,7 +127,7 @@ const normalize = (str) => str.trim().toLowerCase();
 const slugify = (str) => str.replace(/[^a-z0-9]+/g, "-");
 
 export const toHandle = pipeline(normalize, slugify);
-console.log(toHandle("  CreatorKit Studio 2026! "));`,
+console.log(toHandle("  CreatorBench Studio 2026! "));`,
   },
   {
     id: "python",

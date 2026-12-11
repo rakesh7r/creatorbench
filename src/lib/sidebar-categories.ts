@@ -1,8 +1,8 @@
 import { TOOL_CATEGORIES } from "@/data/tools";
 import type { ToolCategoryId } from "@/types/workbench";
 
-const STORAGE_KEY = "creatorkit:sidebar-expanded-categories";
-const CHANGE_EVENT = "creatorkit:sidebar-categories-change";
+const STORAGE_KEY = "creatorbench:sidebar-expanded-categories";
+const CHANGE_EVENT = "creatorbench:sidebar-categories-change";
 
 export type ExpandedCategoriesMap = Record<ToolCategoryId, boolean>;
 

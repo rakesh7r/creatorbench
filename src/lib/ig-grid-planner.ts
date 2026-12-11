@@ -4,7 +4,7 @@ export const GRID_ASPECTS = {
 } as const;
 
 export const MAX_PINS = 3;
-export const GRID_STORAGE_KEY = "localkit:ig-grid-planner:v1";
+export const GRID_STORAGE_KEY = "creatorbench:ig-grid-planner:v1";
 
 export type GridAspect = keyof typeof GRID_ASPECTS;
 export type GridTheme = "light" | "dark";

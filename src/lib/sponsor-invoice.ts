@@ -109,7 +109,7 @@ export interface DeliverableTemplate {
   rate: number;
 }
 
-export const CREATOR_PROFILE_STORAGE_KEY = "localkit.sponsor-invoice.creator-profile.v1";
+export const CREATOR_PROFILE_STORAGE_KEY = "creatorbench.sponsor-invoice.creator-profile.v1";
 export const MAX_LINE_ITEMS = 12;
 export const INVOICE_EXPORT_SCALE = 2;
 
@@ -504,7 +504,7 @@ function isCreatorProfile(value: unknown): value is CreatorProfile {
   );
 }
 
-const CREATOR_PROFILE_EVENT = "localkit-sponsor-profile";
+const CREATOR_PROFILE_EVENT = "creatorbench-sponsor-profile";
 
 function notifyStoredCreatorProfile() {
   window.dispatchEvent(new Event(CREATOR_PROFILE_EVENT));

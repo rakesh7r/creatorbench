@@ -641,7 +641,7 @@ function drawDemoDesktopUI(ctx: CanvasRenderingContext2D, rect: Rect) {
   ctx.font = `700 ${Math.round(w * 0.017)}px -apple-system, BlinkMacSystemFont, sans-serif`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("CreatorKit", x + pad * 0.85 + w * 0.032, brandY + w * 0.012);
+  ctx.fillText("CreatorBench", x + pad * 0.85 + w * 0.032, brandY + w * 0.012);
 
   // Sidebar nav rows
   const navItems = [
@@ -1223,7 +1223,7 @@ function drawCleanBrowser(
   ctx.font = `500 ${Math.round(chromeH * 0.28)}px ui-monospace, SFMono-Regular, monospace`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const urlLabel = options.browserUrl.trim() || "app.creatorkit.local";
+  const urlLabel = options.browserUrl.trim() || "app.creatorbench.local";
   ctx.fillText(urlLabel, x + w / 2, y + chromeH / 2 + 0.5);
 
   // Divider line

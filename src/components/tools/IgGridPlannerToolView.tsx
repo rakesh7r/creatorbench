@@ -16,7 +16,7 @@ const panel = "min-w-0 rounded-2xl border border-hairline bg-surface p-4 sm:p-5"
 const field = "min-w-0 w-full rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-butter";
 const button = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-hairline-strong px-3 py-2 text-xs font-semibold hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-butter disabled:opacity-45";
 const primary = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-butter px-3 py-2 text-xs font-semibold text-butter-ink hover:bg-butter-hover focus-visible:outline-2 focus-visible:outline-butter disabled:opacity-45";
-const dragType = "application/x-localkit-grid-post";
+const dragType = "application/x-creatorbench-grid-post";
 const themes = {
   light: { background: "#ffffff", foreground: "#151515", divider: "#dedede", muted: "#606060", link: "#245a83", empty: "#eceef0" },
   dark: { background: "#111214", foreground: "#f7f7f7", divider: "#3a3c41", muted: "#b7b9bf", link: "#9dcaff", empty: "#292b30" },

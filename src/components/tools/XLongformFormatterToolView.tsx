@@ -7,7 +7,7 @@ import {
   formatXBullets, splitXFold, stripTrailingSpaces, type XPostMode,
 } from "@/lib/x-longform-formatter";
 
-const STORAGE_KEY = "localkit:x-longform-formatter:v1";
+const STORAGE_KEY = "creatorbench:x-longform-formatter:v1";
 const templates = {
   "Build-in-Public Breakdown": "I shipped [milestone] in [time]. Here’s what actually moved the needle.\n\nThe goal: [goal]\n\n- What worked: [lesson]\n- What failed: [mistake]\n- What I’m changing: [next step]\n\nThe numbers: [results]\n\nWhat would you try next?",
   "Contrarian Take": "Unpopular opinion: [common advice] is holding you back.\n\nEveryone says [conventional wisdom].\n\nBut when I tried [alternative], [result].\n\n- The evidence: [example]\n- The tradeoff: [cost]\n- The better approach: [action]\n\nWhere do you disagree?",

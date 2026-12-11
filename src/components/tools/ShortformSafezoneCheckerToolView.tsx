@@ -27,7 +27,7 @@ function drawDemo(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = "#27231b"; ctx.font = "bold 34px sans-serif";
   ctx.fillText("Does this callout survive all 3 apps?", 470, 1423, 660);
   ctx.fillStyle = "#fff"; ctx.font = "30px sans-serif";
-  ctx.fillText("DEMO FRAME · LocalKit", 540, 1850);
+  ctx.fillText("DEMO FRAME · CreatorBench", 540, 1850);
   ctx.textAlign = "left";
 }
 
@@ -141,7 +141,7 @@ export function ShortformSafezoneCheckerToolView({ onRunComplete }: { onRunCompl
       }
       ctx.fillStyle = "rgba(0,0,0,.85)"; ctx.fillRect(0, 0, FRAME_WIDTH, 48);
       ctx.fillStyle = "#fff"; ctx.font = "24px sans-serif";
-      ctx.fillText(`LocalKit audit · ${MODE_LABELS[mode]} · ${source?.kind === "video" ? clock(videoRef.current?.currentTime ?? time) : "Still frame"} · guide preset`, 24, 33, 1030);
+      ctx.fillText(`CreatorBench audit · ${MODE_LABELS[mode]} · ${source?.kind === "video" ? clock(videoRef.current?.currentTime ?? time) : "Still frame"} · guide preset`, 24, 33, 1030);
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("PNG encoding failed.")), "image/png"));
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");

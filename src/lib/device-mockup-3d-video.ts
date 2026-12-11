@@ -1262,7 +1262,7 @@ export const DEFAULT_STUDIO_PRESET_STATE: StudioPresetState = {
   sheenIntensity: 0.65,
   filmGrain: 0.14,
   screenFit: "cover",
-  browserUrl: "localkit.studio/launch",
+  browserUrl: "creatorbench.app/launch",
   overlay: {
     enabled: false,
     kicker: "INTRODUCING V2.0",

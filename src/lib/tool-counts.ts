@@ -1,8 +1,8 @@
 import { TOOLS } from "@/data/tools";
 import type { ToolId } from "@/types/workbench";
 
-const STORAGE_KEY = "creatorkit:tool-counts";
-const CHANGE_EVENT = "creatorkit:tool-counts-change";
+const STORAGE_KEY = "creatorbench:tool-counts";
+const CHANGE_EVENT = "creatorbench:tool-counts-change";
 
 export const ZERO_TOOL_COUNTS: Record<ToolId, number> = TOOLS.reduce(
   (acc, tool) => {

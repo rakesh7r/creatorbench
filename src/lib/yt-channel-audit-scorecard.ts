@@ -64,7 +64,7 @@ export type ChannelAudit = {
 export type AuditSnapshot = { id: string; savedAt: string; audit: ChannelAudit };
 
 export const AUDIT_CRITERIA_COUNT = AUDIT_PILLARS.reduce((count, pillar) => count + pillar.criteria.length, 0);
-export const AUDIT_HISTORY_KEY = "localkit:yt-channel-audit-scorecard:history:v1";
+export const AUDIT_HISTORY_KEY = "creatorbench:yt-channel-audit-scorecard:history:v1";
 
 export function getAuditGrade(score: number): AuditGrade {
   if (score >= 95) return "A+";

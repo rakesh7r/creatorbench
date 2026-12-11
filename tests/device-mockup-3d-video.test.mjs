@@ -334,7 +334,7 @@ test("JSON preset serialization round-trips cleanly and sanitizes malformed/out-
     sheenIntensity: 0.45,
     filmGrain: 0.22,
     screenFit: "contain",
-    browserUrl: "demo.localkit.app",
+    browserUrl: "demo.creatorbench.app",
     overlay: {
       enabled: true,
       kicker: "LAUNCH DAY",

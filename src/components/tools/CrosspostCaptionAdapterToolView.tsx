@@ -11,7 +11,7 @@ import {
 const panel = "min-w-0 rounded-2xl border border-hairline bg-surface p-4 sm:p-5";
 const field = "min-w-0 w-full rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-butter";
 const button = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-hairline-strong px-3 py-2 text-xs font-semibold hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-butter disabled:opacity-45";
-const STORAGE_KEY = "localkit:crosspost-caption-adapter:v1";
+const STORAGE_KEY = "creatorbench:crosspost-caption-adapter:v1";
 
 const presets = [
   { name: "Video Launch", topic: "A faster creator workflow", hook: "Make more time to create. Start with these three changes.", keyPoints: "Batch your video packaging\nTurn one brief into four platform drafts\nKeep your launch assets in one place", cta: "Watch the full walkthrough and subscribe for weekly tips.", link: "https://example.com/watch", hashtags: "CreatorWorkflow, VideoTips, ContentCreation, CreatorTools, Productivity" },

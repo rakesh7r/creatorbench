@@ -825,7 +825,7 @@ export function TextVideoEditorToolView({
     if (compiled.keep.length === 0) return;
     try {
       const content = formatCmx3600Edl(compiled.keep, {
-        title: media ? baseName(media.name) : "LocalKit Text Edit",
+        title: media ? baseName(media.name) : "CreatorBench Text Edit",
         clipName: media?.name ?? "source.mp4",
         fps: edlFps,
         mediaKind: media?.kind ?? "video",

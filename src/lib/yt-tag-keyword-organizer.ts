@@ -1,5 +1,5 @@
 export const YOUTUBE_TAG_LIMIT = 500;
-export const TAG_PACKS_STORAGE_KEY = "localkit:yt-tag-keyword-organizer:packs";
+export const TAG_PACKS_STORAGE_KEY = "creatorbench:yt-tag-keyword-organizer:packs";
 
 export type TagPack = { name: string; tags: string[] };
 

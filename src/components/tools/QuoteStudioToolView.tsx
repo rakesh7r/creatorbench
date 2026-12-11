@@ -125,7 +125,7 @@ export function QuoteStudioToolView({
       );
       const a = document.createElement("a");
       a.href = res.url;
-      a.download = `creatorkit-quote-${config.template}-${config.aspect.replace(":", "x")}.png`;
+      a.download = `creatorbench-quote-${config.template}-${config.aspect.replace(":", "x")}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(res.url), 1000);
       onRunComplete();

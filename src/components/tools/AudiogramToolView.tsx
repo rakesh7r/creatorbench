@@ -54,7 +54,7 @@ export function AudiogramToolView({
     "Why local-first tools are replacing $100/mo creator stacks"
   );
   const [subtitle, setSubtitle] = useState("EPISODE 42 · HIGHLIGHT");
-  const [handle, setHandle] = useState("@creatorkit");
+  const [handle, setHandle] = useState("@creatorbench");
   const [coverImage, setCoverImage] = useState<HTMLImageElement | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -436,7 +436,7 @@ export function AudiogramToolView({
           {exportedUrl && (
             <a
               href={exportedUrl}
-              download={`creatorkit-audiogram-${aspect.replace(":", "x")}.webm`}
+              download={`creatorbench-audiogram-${aspect.replace(":", "x")}.webm`}
               className="inline-flex items-center gap-1.5 rounded-[4px] bg-sage-bg px-2.5 py-1 font-semibold text-sage hover:opacity-90"
             >
               <Download size={12} />

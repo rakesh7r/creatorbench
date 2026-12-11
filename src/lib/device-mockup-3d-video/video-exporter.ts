@@ -105,7 +105,7 @@ function buildFilename(
   ext: string,
 ): string {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-  return `localkit-3d-${device}-${aspect.replace(":", "x")}-${stamp}.${ext}`;
+  return `creatorbench-3d-${device}-${aspect.replace(":", "x")}-${stamp}.${ext}`;
 }
 
 function bitrateForExport(

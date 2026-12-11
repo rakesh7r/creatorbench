@@ -167,7 +167,7 @@ function drawMacosBrowserTitlebar(
   ctx.stroke();
 
   // Lock dot + URL text
-  const urlText = browserUrl.trim() || "localkit.studio/launch";
+  const urlText = browserUrl.trim() || "creatorbench.app/launch";
   ctx.font = `500 ${Math.round(barH * 0.28)}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
   ctx.fillStyle = dark ? "rgba(244,239,234,0.82)" : "rgba(26,23,20,0.78)";
   ctx.textAlign = "center";
@@ -257,7 +257,7 @@ function drawAnimatedDemoMobileUI(
 
   ctx.fillStyle = "#F0B18D";
   ctx.font = `600 ${Math.round(w * 0.027)}px ui-monospace, SFMono-Regular, monospace`;
-  ctx.fillText("LOCALKIT 3D LIVE", pad + pillH * 0.85, pillY + pillH / 2 + 1);
+  ctx.fillText("CREATORBENCH 3D LIVE", pad + pillH * 0.85, pillY + pillH / 2 + 1);
 
   // Hero Headline
   ctx.fillStyle = "#FAF6F1";
@@ -478,7 +478,7 @@ function drawAnimatedDemoDesktopUI(
   ctx.font = `700 ${Math.round(w * 0.017)}px -apple-system, BlinkMacSystemFont, sans-serif`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("LocalKit", x + pad * 0.85 + w * 0.032, brandY + w * 0.012);
+  ctx.fillText("CreatorBench", x + pad * 0.85 + w * 0.032, brandY + w * 0.012);
 
   // Sidebar items
   const nav = [

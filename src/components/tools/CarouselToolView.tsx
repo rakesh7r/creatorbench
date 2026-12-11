@@ -190,7 +190,7 @@ export function CarouselToolView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `creatorkit-carousel-${slides.length}slides.pdf`;
+    a.download = `creatorbench-carousel-${slides.length}slides.pdf`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setExportStatus(`Exported ${slides.length}-page LinkedIn PDF`);

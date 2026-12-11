@@ -99,7 +99,7 @@ export const QR_BRAND_PRESETS: QrBrandPreset[] = [
 
 export const DEFAULT_QR_PAYLOAD: QrPayloadState = {
   preset: "url",
-  url: "https://creatorkit.local/subscribe",
+  url: "https://creatorbench.local/subscribe",
   wifiSsid: "StudioGuest5G",
   wifiPassword: "",
   wifiEncryption: "WPA",
@@ -107,7 +107,7 @@ export const DEFAULT_QR_PAYLOAD: QrPayloadState = {
   emailTo: "hello@creatorstudio.co",
   emailSubject: "Sponsorship Inquiry",
   emailBody: "Hi! Reaching out after scanning your QR code.",
-  plainText: "Thanks for scanning! Follow @creatorkit for weekly tools.",
+  plainText: "Thanks for scanning! Follow @creatorbench for weekly tools.",
 };
 
 export const DEFAULT_QR_STYLE: QrStyleConfig = {

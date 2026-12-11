@@ -34,8 +34,8 @@ export function seedChecklist(platform: Platform): ChecklistTask[] {
   return CHECKLISTS[platform].map((label) => ({ label, done: false }));
 }
 
-const STORAGE_KEY = "creatorkit:launch-planner";
-const CHANGE_EVENT = "creatorkit:launch-planner-change";
+const STORAGE_KEY = "creatorbench:launch-planner";
+const CHANGE_EVENT = "creatorbench:launch-planner-change";
 const EMPTY: readonly ContentPiece[] = [];
 let cachedRaw: string | null = null;
 let cachedSnapshot = EMPTY;

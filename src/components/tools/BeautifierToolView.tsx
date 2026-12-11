@@ -43,7 +43,7 @@ export function BeautifierToolView({
   const [windowFrame, setWindowFrame] =
     useState<BeautifierWindowFrame>("macos");
   const [aspect, setAspect] = useState<BeautifierAspect>("16:9");
-  const [caption, setCaption] = useState("creatorkit.local");
+  const [caption, setCaption] = useState("creatorbench.local");
   const [rendering, setRendering] = useState(false);
   const [output, setOutput] = useState<{
     url: string;
@@ -120,7 +120,7 @@ export function BeautifierToolView({
     if (!output) return;
     const a = document.createElement("a");
     a.href = output.url;
-    a.download = `creatorkit-framed-${aspect.replace(":", "x")}.png`;
+    a.download = `creatorbench-framed-${aspect.replace(":", "x")}.png`;
     a.click();
     onRunComplete();
   };

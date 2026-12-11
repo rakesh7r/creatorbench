@@ -73,7 +73,7 @@ test("persists edits, merges by ID, and leaves saved state intact if storage rej
       raw = value;
     },
   };
-  browser.addEventListener("creatorkit:launch-planner-change", () => changes++);
+  browser.addEventListener("creatorbench:launch-planner-change", () => changes++);
   globalThis.window = browser;
   try {
     savePiece(piece, true);

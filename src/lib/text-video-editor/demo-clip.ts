@@ -80,7 +80,7 @@ function renderDemoFrame(
   ctx.font = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillStyle = "rgba(244, 239, 234, 0.68)";
   ctx.textAlign = "left";
-  ctx.fillText("LOCALKIT STUDIO · DEMO TALKING-HEAD", 36, 44);
+  ctx.fillText("CREATORBENCH STUDIO · DEMO TALKING-HEAD", 36, 44);
 
   const badgeText = isFiller
     ? "FILLER WORD"

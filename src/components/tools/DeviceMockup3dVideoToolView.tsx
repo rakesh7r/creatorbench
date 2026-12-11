@@ -783,7 +783,7 @@ export function DeviceMockup3dVideoToolView({
     const json = serializeStudioPreset(studio);
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    triggerDownload(url, `localkit-3d-preset-${studio.device}.json`);
+    triggerDownload(url, `creatorbench-3d-preset-${studio.device}.json`);
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setStatusMessage("Saved 3D Studio preset JSON.");
   };

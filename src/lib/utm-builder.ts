@@ -123,8 +123,8 @@ export interface SavedUtmLink extends UtmLinkRecord {
   savedAt: number;
 }
 
-const STORAGE_KEY = "creatorkit:utm-builder";
-const CHANGE_EVENT = "creatorkit:utm-builder-change";
+const STORAGE_KEY = "creatorbench:utm-builder";
+const CHANGE_EVENT = "creatorbench:utm-builder-change";
 const LIBRARY_LIMIT = 200;
 const EMPTY_LIBRARY: SavedUtmLink[] = [];
 

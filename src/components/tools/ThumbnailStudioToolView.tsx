@@ -55,7 +55,7 @@ export function ThumbnailStudioToolView({
   const [frames, setFrames] = useState<CapturedFrame[]>([]);
 
   // A/B Tester State
-  const [channelName, setChannelName] = useState("CreatorKit Studio");
+  const [channelName, setChannelName] = useState("CreatorBench Studio");
   const [channelAvatarUrl, setChannelAvatarUrl] = useState<string | null>(null);
   const [feedMode, setFeedMode] = useState<FeedPreviewMode>("home");
   const [ytDark, setYtDark] = useState(true);

@@ -1,4 +1,4 @@
-export const SHOW_PRESETS_KEY = "localkit:yt-guest-collab-prep:presets:v1";
+export const SHOW_PRESETS_KEY = "creatorbench:yt-guest-collab-prep:presets:v1";
 
 export const TECH_CHECKLIST = {
   headphones: "Wear headphones to prevent echo.",
