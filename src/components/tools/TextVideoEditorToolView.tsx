@@ -78,6 +78,7 @@ import {
   type WhisperProgress,
 } from "@/lib/text-video-editor/whisper";
 import {
+  describeFfmpegExportError,
   exportStitchedMedia,
   isAbortError,
   type CutExportProgress,
@@ -763,9 +764,7 @@ export function TextVideoEditorToolView({
       if (isAbortError(err) || controller.signal.aborted) {
         setStatusMessage("Export cancelled.");
       } else {
-        setErrorMessage(
-          err instanceof Error ? err.message : "FFmpeg export failed.",
-        );
+        setErrorMessage(describeFfmpegExportError(err));
       }
     } finally {
       if (exportAbortRef.current === controller) {

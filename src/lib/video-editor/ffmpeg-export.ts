@@ -108,6 +108,11 @@ function resetFfmpegSingleton(): void {
   revokeOwnedBlobUrls();
 }
 
+/** Terminates the shared FFmpeg worker so the next export loads a fresh core. */
+export function resetFfmpegSingleThread(): void {
+  resetFfmpegSingleton();
+}
+
 function attachListeners(instance: FFmpeg): void {
   instance.on("log", ({ message }) => {
     if (message) logSink?.(message);
