@@ -1,6 +1,7 @@
 "use client";
 
 import type { ToolDefinition } from "@/types/workbench";
+import { XContactLink } from "@/components/support/XContactLink";
 
 interface ToolStatusBarProps {
   tool: ToolDefinition;
@@ -13,9 +14,13 @@ export function ToolStatusBar({ tool }: ToolStatusBarProps) {
         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sage" />
         <span className="truncate">{tool.shortDesc}</span>
       </span>
-      <span className="ml-4 hidden shrink-0 font-mono text-[10.5px] sm:inline">
-        Runs in this browser · nothing uploaded
-      </span>
+      <div className="ml-4 flex shrink-0 items-center gap-2.5 text-[10.5px]">
+        <span className="hidden font-mono sm:inline">
+          Runs in this browser · nothing uploaded
+        </span>
+        <span className="hidden text-hairline-strong sm:inline">·</span>
+        <XContactLink variant="inline" label="Queries or complaints?" />
+      </div>
     </footer>
   );
 }

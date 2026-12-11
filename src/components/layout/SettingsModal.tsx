@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { AppLogo } from "@/components/ui/AppLogo";
+import { XContactLink } from "@/components/support/XContactLink";
 import type { AppSettings } from "@/types/workbench";
 
 interface SettingsModalProps {
@@ -119,7 +120,11 @@ export function SettingsModal({
         </div>
 
         <div className="flex items-center justify-between border-t border-hairline bg-canvas px-4 py-2.5 text-[11px] text-ink-muted">
-          <span>Zero telemetry · Zero cookies</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span>Zero telemetry · Zero cookies</span>
+            <span className="text-hairline-strong">·</span>
+            <XContactLink variant="inline" label="Queries?" />
+          </div>
           <button
             type="button"
             onClick={onClose}

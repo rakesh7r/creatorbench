@@ -11,6 +11,7 @@ import {
   APP_THEME_LIGHT,
   getMetadataBase,
 } from "@/lib/brand";
+import { X_HANDLE } from "@/lib/contact";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -52,6 +53,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
+    creator: `@${X_HANDLE}`,
     title: APP_DEFAULT_TITLE,
     description: APP_DESCRIPTION,
     images: ["/icon-512.png"],

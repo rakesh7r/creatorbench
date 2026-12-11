@@ -30,6 +30,7 @@ import {
   type ToolId,
 } from "@/types/workbench";
 import { BuyMeACoffeeButton } from "@/components/support/BuyMeACoffee";
+import { XContactLink } from "@/components/support/XContactLink";
 import { AppLogo } from "@/components/ui/AppLogo";
 import { PastelBadge, ToolIcon } from "@/components/ui/ToolIcon";
 
@@ -319,6 +320,7 @@ export function TopBar({
           <span>{activeTool ? "Local" : strings.statusPill}</span>
         </div>
 
+        {!activeTool && <XContactLink variant="topbar" />}
         {!activeTool && <BuyMeACoffeeButton variant="topbar" />}
 
         <button

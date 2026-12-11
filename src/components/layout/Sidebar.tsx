@@ -36,6 +36,7 @@ import {
 } from "@/lib/sidebar-categories";
 import { SidebarCategoryGroup } from "@/components/layout/SidebarCategoryGroup";
 import { BuyMeACoffeeButton } from "@/components/support/BuyMeACoffee";
+import { XContactLink } from "@/components/support/XContactLink";
 import { AppLogo } from "@/components/ui/AppLogo";
 
 interface SidebarProps {
@@ -245,6 +246,7 @@ export function Sidebar({
         </Link>
 
         <BuyMeACoffeeButton variant="sidebar" />
+        <XContactLink variant="sidebar" />
 
         <div className="flex items-center justify-between px-1 text-[11px] text-ink-subtle">
           <Link
