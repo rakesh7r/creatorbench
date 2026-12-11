@@ -1,71 +1,104 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { TOOLS } from "../src/data/tools.ts";
 import {
   detectUniversalDropKind,
   extractFileExtension,
   formatFileSize,
+  getIncomingFiles,
   matchUniversalDropFiles,
 } from "../src/lib/universal-drop.ts";
 
-test("detects all 6 universal drop kinds from MIME type and extension", () => {
-  assert.equal(
-    detectUniversalDropKind({ name: "shot.png", type: "image/png", size: 100 }),
-    "image"
-  );
-  assert.equal(
-    detectUniversalDropKind({ name: "photo.WEBP", type: "", size: 100 }),
-    "image"
-  );
-  assert.equal(
-    detectUniversalDropKind({ name: "clip.mp4", type: "video/mp4", size: 100 }),
-    "video"
-  );
-  assert.equal(
-    detectUniversalDropKind({ name: "episode.wav", type: "audio/wav", size: 100 }),
-    "audio"
-  );
-  assert.equal(
-    detectUniversalDropKind({ name: "deck.pdf", type: "application/pdf", size: 100 }),
-    "pdf"
-  );
-  assert.equal(
-    detectUniversalDropKind({ name: "captions.srt", type: "", size: 100 }),
-    "subtitle"
-  );
-  assert.equal(
-    detectUniversalDropKind({ name: "script.md", type: "text/markdown", size: 100 }),
-    "text"
-  );
-});
+function file(name, type = "", size = 100) {
+  return { name, type, size };
+}
 
-test("matches compatible tools and aggregates multi-file metadata", () => {
+const kinds = [
+  { name: "clip.webm", kind: "video", firstTool: "text-video-editor" },
+  { name: "clip.mp4", type: "video/mp4", kind: "video", firstTool: "text-video-editor" },
+  { name: "clip", type: "video/webm", kind: "video", firstTool: "text-video-editor" },
+  { name: "episode.mp3", kind: "audio", firstTool: "audio-master" },
+  { name: "episode.wav", type: "audio/wav", kind: "audio", firstTool: "audio-master" },
+  { name: "episode", type: "audio/mpeg", kind: "audio", firstTool: "audio-master" },
+  { name: "hero.png", kind: "image", firstTool: "beautifier" },
+  { name: "hero", type: "image/png", kind: "image", firstTool: "beautifier" },
+  { name: "captions.srt", kind: "subtitle", firstTool: "auto-caption-studio" },
+  { name: "captions.vtt", kind: "subtitle", firstTool: "auto-caption-studio" },
+  { name: "captions", type: "text/vtt; charset=utf-8", kind: "subtitle", firstTool: "auto-caption-studio" },
+  { name: "captions", type: "application/x-subrip", kind: "subtitle", firstTool: "auto-caption-studio" },
+  { name: "project.JSON", kind: "json", firstTool: "ig-grid-planner" },
+  { name: "project", type: "application/json", kind: "json", firstTool: "ig-grid-planner" },
+  { name: "deck.pdf", kind: "pdf", firstTool: "pdf-studio" },
+  { name: "deck", type: "application/pdf", kind: "pdf", firstTool: "pdf-studio" },
+  { name: "script.txt", type: "text/plain", kind: "text", firstTool: "teleprompter" },
+  { name: "README", kind: "text", firstTool: "teleprompter" },
+];
+
+for (const { name, type, kind, firstTool } of kinds) {
+  test(`detects ${name}${type ? ` (${type})` : ""} and recommends a ${kind} tool`, () => {
+    const dropped = file(name, type);
+    assert.equal(detectUniversalDropKind(dropped), kind);
+    const match = matchUniversalDropFiles([dropped]);
+    assert.equal(match.kind, kind);
+    assert.equal(match.toolIds[0], firstTool);
+    assert.equal(match.fileCount, 1);
+  });
+}
+
+test("prioritizes multi-image tools in order and keeps every compatible tool", () => {
   assert.equal(matchUniversalDropFiles([]), null);
 
-  const imgMatch = matchUniversalDropFiles([
-    { name: "hero.png", type: "image/png", size: 1024 * 512 },
-    { name: "thumb.jpg", type: "image/jpeg", size: 1024 * 512 },
-  ]);
-  assert.ok(imgMatch);
-  assert.equal(imgMatch.kind, "image");
-  assert.equal(imgMatch.fileCount, 2);
-  assert.equal(imgMatch.extension, "PNG");
-  assert.equal(imgMatch.formattedSize, "1.00 MB");
-  assert.ok(imgMatch.toolIds.length >= 4);
-  assert.equal(imgMatch.toolIds[0], "beautifier");
+  const images = [file("hero.png", "image/png", 512 * 1024), file("thumb.png", "", 512 * 1024)];
+  const single = matchUniversalDropFiles(images.slice(0, 1));
+  const batch = matchUniversalDropFiles(images);
+  const priority = ["batch-image", "tiktok-slideshow-maker", "ig-grid-planner", "before-after"];
 
-  const videoMatch = matchUniversalDropFiles([
-    { name: "reel.mov", type: "video/quicktime", size: 5_242_880 },
+  assert.equal(batch.kind, "image");
+  assert.equal(batch.fileCount, 2);
+  assert.equal(batch.extension, "PNG");
+  assert.equal(batch.formattedSize, "1.00 MB");
+  assert.deepEqual(batch.toolIds, [
+    ...priority,
+    ...single.toolIds.filter((id) => !priority.includes(id)),
   ]);
-  assert.ok(videoMatch);
-  assert.equal(videoMatch.kind, "video");
-  assert.ok(videoMatch.toolIds.includes("video-trimmer"));
-  assert.ok(videoMatch.toolIds.includes("gif-maker"));
+  assert.ok(priority.every((id) => batch.multiFileToolIds.includes(id)));
+  assert.deepEqual(batch.legacyToolIds, single.legacyToolIds);
+});
 
-  const pdfMatch = matchUniversalDropFiles([
-    { name: "invoice.pdf", type: "application/pdf", size: 2048 },
-  ]);
-  assert.ok(pdfMatch);
-  assert.equal(pdfMatch.toolIds[0], "pdf-studio");
+test("keeps legacy tools separate and resolves every listed tool in the catalog", () => {
+  const expectedLegacy = {
+    image: ["social-resize", "device-mockup", "thumbnail-studio", "ig-panorama-splitter", "ig-reel-cover-studio", "x-media-grid-composer", "og-studio", "favicon-studio"],
+    video: ["caption-burner", "thumbnail-studio", "ig-reel-cover-studio", "yt-midroll-ad-planner"],
+    audio: ["yt-midroll-ad-planner"],
+    subtitle: ["caption-burner", "yt-transcript-cleaner"],
+    json: ["launch-planner"],
+    text: ["thread-splitter", "headline-scorer", "yt-transcript-cleaner", "qr-studio"],
+    pdf: [],
+  };
+  const catalog = new Map(TOOLS.map((tool) => [tool.id, tool]));
+  for (const kind of Object.keys(expectedLegacy)) {
+    const { name, type } = kinds.find((entry) => entry.kind === kind);
+    const { toolIds, legacyToolIds, multiFileToolIds } = matchUniversalDropFiles([file(name, type)]);
+    assert.deepEqual(legacyToolIds, expectedLegacy[kind]);
+
+    const compatible = [...toolIds, ...legacyToolIds];
+    assert.equal(new Set(compatible).size, compatible.length, kind);
+    for (const id of compatible) assert.ok(catalog.has(id), `Missing tool ${id}`);
+    for (const id of legacyToolIds) assert.equal(catalog.get(id).category, "deprecated", id);
+    for (const id of toolIds) {
+      if (id !== "pdf-studio") assert.notEqual(catalog.get(id).category, "deprecated", id);
+    }
+    for (const id of multiFileToolIds) assert.ok(compatible.includes(id), `Unexpected multi-file tool ${id}`);
+    if (kind === "pdf") assert.deepEqual(toolIds, ["pdf-studio"]);
+  }
+});
+
+test("uses the full incoming file list and supports older single-file payloads", () => {
+  const first = new File(["image"], "before.png");
+  const second = new File(["image"], "after.png");
+  assert.deepEqual(getIncomingFiles({ file: first, files: [first, second] }), [first, second]);
+  assert.deepEqual(getIncomingFiles({ file: first }), [first]);
+  assert.deepEqual(getIncomingFiles({}), []);
 });
 
 test("extracts extensions and formats byte sizes cleanly", () => {

@@ -1,12 +1,11 @@
-import type { ToolId } from "@/types/workbench";
+import type { IncomingPayload, ToolId, UniversalDropKind } from "@/types/workbench";
 
-export type UniversalDropKind =
-  | "image"
-  | "video"
-  | "audio"
-  | "pdf"
-  | "subtitle"
-  | "text";
+export type { UniversalDropKind } from "@/types/workbench";
+
+export function getIncomingFiles({ files, file }: IncomingPayload): File[] {
+  if (files?.length) return files;
+  return file ? [file] : [];
+}
 
 export interface UniversalDropMatch {
   kind: UniversalDropKind;
@@ -17,6 +16,8 @@ export interface UniversalDropMatch {
   fileCount: number;
   primaryName: string;
   toolIds: ToolId[];
+  legacyToolIds: ToolId[];
+  multiFileToolIds: ToolId[];
 }
 
 export interface FileLike {
@@ -37,6 +38,7 @@ const KIND_LABELS: Record<UniversalDropKind, string> = {
   audio: "Audio",
   pdf: "PDF Document",
   subtitle: "Subtitles",
+  json: "JSON",
   text: "Text & Script",
 };
 
@@ -44,39 +46,93 @@ const KIND_LABELS: Record<UniversalDropKind, string> = {
 const TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
   image: [
     "beautifier",
+    "bg-cutout",
     "image-compress",
+    "batch-image",
     "watermark-guard",
     "annotator-studio",
+    "yt-thumbnail-designer",
+    "before-after",
+    "device-mockup-3d-video",
     "palette-lab",
+    "tiktok-slideshow-maker",
+    "ig-grid-planner",
+    "shortform-safezone-checker",
     "carousel-studio",
     "quote-studio",
     "media-kit",
+    "ig-story-highlight-studio",
+    "yt-channel-banner-studio",
+    "yt-endscreen-template",
+    "yt-subscribe-watermark",
+    "yt-playlist-cover-factory",
+    "yt-podcast-cover-kit",
+    "yt-community-post-studio",
+    "yt-premiere-countdown-slate",
+    "x-profile-banner-simulator",
+    "screen-studio",
+    "sponsor-invoice",
   ],
   video: [
+    "text-video-editor",
+    "auto-caption-studio",
     "video-trimmer",
+    "yt-shorts-extractor",
+    "video-compressor-social",
+    "device-mockup-3d-video",
+    "video-audio-extractor",
     "gif-maker",
-    "caption-burner",
-    "thumbnail-studio",
+    "shortform-safezone-checker",
+    "hook-retention-timer",
+    "chapter-builder",
   ],
-  audio: ["audiogram-studio", "silence-trimmer"],
+  audio: [
+    "audio-master",
+    "text-video-editor",
+    "audiogram-studio",
+    "silence-trimmer",
+    "video-audio-extractor",
+    "tiktok-slideshow-maker",
+  ],
   pdf: ["pdf-studio"],
-  subtitle: ["caption-burner", "teleprompter"],
-  text: [
-    "teleprompter",
-    "carousel-studio",
-    "quote-studio",
-    "code-snapshot",
-    "thread-splitter",
-    "headline-scorer",
-  ],
+  subtitle: ["auto-caption-studio", "teleprompter"],
+  json: ["ig-grid-planner", "device-mockup-3d-video"],
+  text: ["teleprompter", "carousel-studio", "quote-studio", "code-snapshot"],
 };
 
+const LEGACY_TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
+  image: [
+    "social-resize",
+    "device-mockup",
+    "thumbnail-studio",
+    "ig-panorama-splitter",
+    "ig-reel-cover-studio",
+    "x-media-grid-composer",
+    "og-studio",
+    "favicon-studio",
+  ],
+  video: ["caption-burner", "thumbnail-studio", "ig-reel-cover-studio", "yt-midroll-ad-planner"],
+  audio: ["yt-midroll-ad-planner"],
+  pdf: [],
+  subtitle: ["caption-burner", "yt-transcript-cleaner"],
+  json: ["launch-planner"],
+  text: ["thread-splitter", "headline-scorer", "yt-transcript-cleaner", "qr-studio"],
+};
+
+const MULTI_IMAGE_TOOLS: ToolId[] = [
+  "batch-image",
+  "tiktok-slideshow-maker",
+  "ig-grid-planner",
+  "before-after",
+];
+
 export function detectUniversalDropKind(file: FileLike): UniversalDropKind {
-  const mime = (file.type || "").toLowerCase();
+  const mime = file.type.split(";", 1)[0].trim().toLowerCase();
   const name = file.name || "";
 
   if (mime === "application/pdf" || PDF_EXT_RE.test(name)) return "pdf";
-  if (SUBTITLE_EXT_RE.test(name)) return "subtitle";
+  if (mime === "text/vtt" || mime === "application/x-subrip" || SUBTITLE_EXT_RE.test(name)) return "subtitle";
+  if (mime === "application/json" || /\.json$/i.test(name)) return "json";
   if (mime.startsWith("image/") || IMAGE_EXT_RE.test(name)) return "image";
   if (mime.startsWith("video/") || VIDEO_EXT_RE.test(name)) return "video";
   if (mime.startsWith("audio/") || AUDIO_EXT_RE.test(name)) return "audio";
@@ -110,6 +166,13 @@ export function matchUniversalDropFiles(
   if (!first) return null;
 
   const kind = detectUniversalDropKind(first);
+  const tools = TOOLS_BY_KIND[kind];
+  const toolIds = kind === "image" && files.length > 1
+    ? [...MULTI_IMAGE_TOOLS, ...tools.filter((id) => !MULTI_IMAGE_TOOLS.includes(id))]
+    : [...tools];
+  const multiFileToolIds: ToolId[] = kind === "image"
+    ? [...MULTI_IMAGE_TOOLS, "x-media-grid-composer"]
+    : kind === "pdf" ? ["pdf-studio"] : [];
   const totalBytes = files.reduce(
     (sum, item) => sum + (Number.isFinite(item.size) ? item.size : 0),
     0
@@ -123,6 +186,8 @@ export function matchUniversalDropFiles(
     formattedSize: formatFileSize(totalBytes),
     fileCount: files.length,
     primaryName: first.name,
-    toolIds: [...TOOLS_BY_KIND[kind]],
+    toolIds,
+    legacyToolIds: [...LEGACY_TOOLS_BY_KIND[kind]],
+    multiFileToolIds,
   };
 }

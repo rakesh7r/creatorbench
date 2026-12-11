@@ -7,6 +7,8 @@ import {
   PANORAMA_COUNT, PANORAMA_SLIDE_HEIGHTS, PANORAMA_ZOOM,
   type PanoramaAspect, type PanoramaFit, type PanoramaFormat,
 } from "@/lib/ig-panorama-splitter";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 interface Source {
   image: HTMLImageElement | HTMLCanvasElement;
@@ -71,7 +73,10 @@ function download(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export function IgPanoramaSplitterToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function IgPanoramaSplitterToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [source, setSource] = useState<Source | null>(null);
   const [count, setCount] = useState(4);
   const [aspect, setAspect] = useState<PanoramaAspect>("4:5");
@@ -161,6 +166,10 @@ export function IgPanoramaSplitterToolView({ onRunComplete }: { onRunComplete?: 
       }
     });
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) loadImage(file);
+  });
 
   function loadDemo() {
     void run("Creating demo…", async () => replaceSource(makeDemo()));

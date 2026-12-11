@@ -29,6 +29,7 @@ import {
   type QuoteFontStyle,
   type QuoteTemplate,
 } from "@/lib/quote-studio";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
 import type { IncomingPayload } from "@/types/workbench";
 
 interface QuoteStudioToolViewProps {
@@ -113,6 +114,10 @@ export function QuoteStudioToolView({
       setStatusMessage("Could not decode backdrop image.");
     }
   };
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) void handleBackdropUpload(file);
+  });
 
   const handleExportPng = async () => {
     setExporting(true);

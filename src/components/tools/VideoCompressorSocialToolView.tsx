@@ -14,6 +14,8 @@ import {
   type CompressionResolution,
   type SocialCompressionPreset,
 } from "@/lib/video-compressor-social";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const PRESETS = Object.keys(SOCIAL_COMPRESSION_PRESETS) as SocialCompressionPreset[];
 const PANEL = "min-w-0 space-y-3 rounded-lg border border-hairline bg-surface p-4";
@@ -81,7 +83,10 @@ async function probeVideo(file: File): Promise<VideoMetadata> {
   }
 }
 
-export function VideoCompressorSocialToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [source, setSource] = useState<{ file: File; url: string } | null>(null);
   const [metadata, setMetadata] = useState<VideoMetadata | null>(null);
   const [previewUnavailable, setPreviewUnavailable] = useState(false);
@@ -131,6 +136,10 @@ export function VideoCompressorSocialToolView({ onRunComplete }: { onRunComplete
     setResult(null);
     setError("");
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "video" && file) selectFile(file);
+  });
 
   function selectPreset(id: SocialCompressionPreset) {
     const preset = SOCIAL_COMPRESSION_PRESETS[id];

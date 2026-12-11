@@ -8,6 +8,8 @@ import {
   encodeXBanner, parseXProfileLink, renderXBanner, scoreXProfileFunnel, validateXBio,
   type XBannerDesign, type XPreviewDevice,
 } from "@/lib/x-profile-banner-simulator";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const panel = "min-w-0 rounded-2xl border border-hairline bg-surface p-4 sm:p-5";
 const field = "min-w-0 w-full rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-butter";
@@ -39,9 +41,10 @@ const initialProfile = {
   pinnedPost: "Shipping your first tool this week? Start with these five decisions. My launch checklist walks you through each one.",
 };
 
-function ImageField({ title, image, onChange, onError }: {
+function ImageField({ title, image, incomingPayload, onChange, onError }: {
   title: string;
   image?: HTMLImageElement;
+  incomingPayload?: IncomingPayload | null;
   onChange: (image?: HTMLImageElement) => void;
   onError: (message: string) => void;
 }) {
@@ -68,6 +71,10 @@ function ImageField({ title, image, onChange, onError }: {
     }
   }
 
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) void load(file);
+  });
+
   return (
     <div className="flex flex-wrap items-end gap-2">
       <label className={`${label} flex-1`}>
@@ -92,9 +99,15 @@ function ImageField({ title, image, onChange, onError }: {
   );
 }
 
-export function XProfileBannerSimulatorToolView({ onRunComplete }: { onRunComplete?: () => void }) {
-  const [design, setDesign] = useState<XBannerDesign>(X_BANNER_PRESETS[0]);
-  const [preset, setPreset] = useState<string>(X_BANNER_PRESETS[0].name);
+export function XProfileBannerSimulatorToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
+  const hasDroppedBackground = incomingPayload?.kind === "image" && !!incomingPayload.file;
+  const [design, setDesign] = useState<XBannerDesign>(() =>
+    hasDroppedBackground ? { ...X_BANNER_PRESETS[0], background: "image" } : X_BANNER_PRESETS[0]
+  );
+  const [preset, setPreset] = useState<string>(hasDroppedBackground ? "" : X_BANNER_PRESETS[0].name);
   const [profile, setProfile] = useState(initialProfile);
   const [backgroundImage, setBackgroundImage] = useState<HTMLImageElement>();
   const [avatarImage, setAvatarImage] = useState<HTMLImageElement>();
@@ -221,11 +234,10 @@ export function XProfileBannerSimulatorToolView({ onRunComplete }: { onRunComple
                   <option value="image">Image</option>
                 </select>
               </label>
-              {design.background === "image" ? (
-                <div className="sm:col-span-2">
-                  <ImageField title="Background image" image={backgroundImage} onChange={setBackgroundImage} onError={setStatus} />
-                </div>
-              ) : (
+              <div className="sm:col-span-2" hidden={design.background !== "image"}>
+                <ImageField title="Background image" image={backgroundImage} incomingPayload={incomingPayload} onChange={setBackgroundImage} onError={setStatus} />
+              </div>
+              {design.background !== "image" && (
                 <>
                   <label className={label}>
                     {design.background === "gradient" ? "Gradient start" : "Background color"}

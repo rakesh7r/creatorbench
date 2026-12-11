@@ -15,6 +15,8 @@ import {
   type PremiereSlate,
   type PremiereTheme,
 } from "@/lib/yt-premiere-countdown-slate";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const panel = "min-w-0 rounded-xl border border-hairline bg-surface";
 const field = "min-h-9 w-full rounded-md border border-hairline bg-canvas px-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-butter";
@@ -113,7 +115,10 @@ async function recordWebm(ctx: CanvasRenderingContext2D, slate: PremiereSlate, s
   }
 }
 
-export function YtPremiereCountdownSlateToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function YtPremiereCountdownSlateToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(0);
   const playbackStart = useRef(0);
@@ -171,6 +176,10 @@ export function YtPremiereCountdownSlateToolView({ onRunComplete }: { onRunCompl
   }
 
   const pending = Object.values(pendingAssets).some(Boolean);
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) void changeAsset(assetFields[0], file);
+  });
 
   async function exportFile(format: Format) {
     if (activeExport.current || pending) return;

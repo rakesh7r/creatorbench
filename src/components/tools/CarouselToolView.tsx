@@ -27,6 +27,7 @@ import {
   type CarouselTheme,
   type SlideLayout,
 } from "@/lib/carousel-studio";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
 import type { IncomingPayload } from "@/types/workbench";
 
 interface CarouselToolViewProps {
@@ -69,8 +70,21 @@ export function CarouselToolView({
   ) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => onLoaded(img);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      onLoaded(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setExportStatus("Could not decode image.");
+    };
     img.src = url;
+  };
+
+  const loadBackground = (file: File) => {
+    loadImageFile(file, (image) =>
+      setBrand((current) => ({ ...current, backgroundImage: image }))
+    );
   };
 
   const safeIndex = Math.min(activeIndex, Math.max(0, slides.length - 1));
@@ -104,6 +118,10 @@ export function CarouselToolView({
       )
     );
   };
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) loadBackground(file);
+  });
 
   const handleAddSlide = () => {
     const nextSlide: CarouselSlide = {
@@ -608,11 +626,7 @@ export function CarouselToolView({
                   className="hidden"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
-                    if (f) {
-                      loadImageFile(f, (img) =>
-                        setBrand((b) => ({ ...b, backgroundImage: img }))
-                      );
-                    }
+                    if (f) loadBackground(f);
                     e.target.value = "";
                   }}
                 />

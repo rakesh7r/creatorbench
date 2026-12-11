@@ -16,6 +16,7 @@ import {
   type SampleRange,
   type SilenceSettings,
 } from "@/lib/silence-trimmer";
+import type { IncomingPayload } from "@/types/workbench";
 
 const button = "inline-flex items-center justify-center gap-2 rounded-md border border-hairline px-3 py-2 text-xs font-medium hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45";
 const primary = "inline-flex items-center justify-center gap-2 rounded-md bg-butter px-3 py-2 text-xs font-semibold text-butter-ink hover:bg-butter-hover disabled:cursor-not-allowed disabled:opacity-45";
@@ -115,11 +116,13 @@ function Waveform({ analysis, cuts, restored, onToggle }: {
   );
 }
 
-export function SilenceTrimmerToolView({ initialFile, onRunComplete }: {
-  initialFile?: File;
+export function SilenceTrimmerToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
   onRunComplete: () => void;
 }) {
-  const [pendingFile, setPendingFile] = useState<AudioInput | undefined>(initialFile && { file: initialFile });
+  const [pendingFile, setPendingFile] = useState<AudioInput | undefined>(() =>
+    incomingPayload?.kind === "audio" && incomingPayload.file ? { file: incomingPayload.file } : undefined
+  );
   const [audio, setAudio] = useState<LoadedAudio>();
   const [settings, setSettings] = useState(DEFAULT_SILENCE_SETTINGS);
   const [restored, setRestored] = useState<ReadonlySet<number>>(new Set());

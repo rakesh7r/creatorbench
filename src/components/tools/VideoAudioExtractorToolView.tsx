@@ -13,6 +13,8 @@ import {
   type TrimRange,
 } from "@/lib/video-audio-extractor";
 import { formatVideoTime } from "@/lib/video-trimmer";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const MODES: { id: Operation; label: string; action: string }[] = [
   { id: "extract-audio", label: "Extract Audio (WAV/MP3)", action: "Extract audio" },
@@ -98,7 +100,10 @@ function RangeField({ label, value, max, step, display, onChange }: {
   );
 }
 
-export function VideoAudioExtractorToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function VideoAudioExtractorToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const id = useId();
   const [modeIndex, setModeIndex] = useState(0);
   const [video, setVideo] = useState<VideoSource | null>(null);
@@ -151,6 +156,25 @@ export function VideoAudioExtractorToolView({ onRunComplete }: { onRunComplete?:
     setTrim({ start: 0, end: 0 });
     setPreviewFailed(false);
   }
+
+  function loadVoiceover(file: File) {
+    const extension = mediaExtension(file, "audio");
+    if (!extension) {
+      setError("Choose a non-empty MP3, WAV, or M4A audio file.");
+      return;
+    }
+    clearResult();
+    setVoiceover({ file, extension });
+  }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (!file) return;
+    if (kind === "video") loadVideo(file);
+    if (kind === "audio") {
+      selectMode(MODES.findIndex(({ id }) => id === "swap-audio"));
+      loadVoiceover(file);
+    }
+  });
 
   function changeTrim(edge: keyof TrimRange, value: number) {
     const next = clampTrim({ ...trim, [edge]: value }, duration, edge);
@@ -425,13 +449,8 @@ export function VideoAudioExtractorToolView({ onRunComplete }: { onRunComplete?:
                       const file = event.currentTarget.files?.[0];
                       event.currentTarget.value = "";
                       if (!file) return;
-                      const extension = mediaExtension(file, "audio");
-                      if (!extension) {
-                        event.stopPropagation();
-                        setError("Choose a non-empty MP3, WAV, or M4A audio file.");
-                        return;
-                      }
-                      setVoiceover({ file, extension });
+                      event.stopPropagation();
+                      loadVoiceover(file);
                     }}
                   />
                   <span className="break-all text-ink-muted">{voiceover?.file.name ?? "MP3, WAV, or M4A"}</span>

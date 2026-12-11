@@ -15,6 +15,8 @@ import {
   type OgCard,
   type OgImages,
 } from "@/lib/og-studio";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const initialCard: OgCard = {
   template: "editorial",
@@ -96,7 +98,10 @@ function cropRatio(platform: keyof typeof platforms, chat: "iMessage" | "Slack")
   return 1.6;
 }
 
-export function OgStudioToolView({ onRunComplete }: { onRunComplete: () => void }) {
+export function OgStudioToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete: () => void;
+}) {
   const [card, setCard] = useState(initialCard);
   const [tab, setTab] = useState<keyof typeof tabs>("Content");
   const [platform, setPlatform] = useState<keyof typeof platforms>("raw");
@@ -175,6 +180,10 @@ export function OgStudioToolView({ onRunComplete }: { onRunComplete: () => void 
       if (requests.current[slot] === request) setPending((previous) => ({ ...previous, [slot]: false }));
     }
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) void loadImage("hero", file);
+  });
 
   async function exportImage(copy: boolean) {
     setNotice(null);

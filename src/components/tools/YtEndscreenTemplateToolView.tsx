@@ -19,6 +19,8 @@ import {
   type EndscreenPreset,
   type EndscreenScene,
 } from "@/lib/yt-endscreen-template";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const panel = "min-w-0 rounded-xl border border-hairline bg-surface";
 const field = "min-h-9 w-full rounded-md border border-hairline bg-canvas px-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-butter";
@@ -38,7 +40,10 @@ const filenames: Record<ExportFormat, string> = {
   webm: "youtube-end-screen.webm",
 };
 
-export function YtEndscreenTemplateToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function YtEndscreenTemplateToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const previewTime = useRef(0);
   const activeExport = useRef<AbortController | null>(null);
@@ -125,6 +130,10 @@ export function YtEndscreenTemplateToolView({ onRunComplete }: { onRunComplete?:
       }
     }
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) void changeAsset("backgroundImage", file);
+  });
 
   async function exportFile(format: ExportFormat) {
     if (activeExport.current || Object.values(pendingAssets).some(Boolean)) return;

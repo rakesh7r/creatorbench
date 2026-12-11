@@ -13,6 +13,7 @@ import {
   MIN_TRIM_SECONDS,
   type GifOptions,
 } from "@/lib/gif-maker";
+import type { IncomingPayload } from "@/types/workbench";
 
 const DEFAULT_OPTIONS: GifOptions = {
   start: 0,
@@ -40,12 +41,12 @@ const BUTTON = "inline-flex items-center justify-center gap-2 rounded-md border 
 const PRIMARY = "inline-flex items-center justify-center gap-2 rounded-md bg-butter px-4 py-2 text-sm font-semibold text-butter-ink hover:bg-butter-hover disabled:opacity-50";
 
 interface GifMakerToolViewProps {
-  initialFile?: File;
+  incomingPayload?: IncomingPayload | null;
   onRunComplete: () => void;
 }
 
-export function GifMakerToolView({ initialFile, onRunComplete }: GifMakerToolViewProps) {
-  const [file, setFile] = useState(initialFile);
+export function GifMakerToolView({ incomingPayload, onRunComplete }: GifMakerToolViewProps) {
+  const [file, setFile] = useState(incomingPayload?.kind === "video" ? incomingPayload.file : undefined);
   const [source, setSource] = useState<{ duration: number; width: number; height: number }>();
   const [options, setOptions] = useState(DEFAULT_OPTIONS);
   const [progress, setProgress] = useState<number | null>(null);

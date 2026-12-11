@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   CalendarRange, ChevronLeft, ChevronRight, ClipboardCheck, Columns3,
   Download, Plus, Search, Trash2, Upload, X,
@@ -11,6 +11,8 @@ import {
   PLATFORMS, removePiece, savePiece, seedChecklist, sponsorAmount, STAGES, useLaunchPlanner,
   type ContentPiece, type Platform, type Stage,
 } from "@/lib/launch-planner";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const field = "min-h-9 min-w-0 rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm text-ink";
 const control = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-hairline-strong px-3 py-2 text-xs font-semibold hover:bg-surface-hover";
@@ -42,7 +44,10 @@ interface EditorDraft {
   isNew: boolean;
 }
 
-export function LaunchPlannerToolView({ onRunComplete }: { onRunComplete: () => void }) {
+export function LaunchPlannerToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete: () => void;
+}) {
   const pieces = useLaunchPlanner();
   const [view, setView] = useState<"pipeline" | "calendar">("pipeline");
   const [month, setMonth] = useState(() => new Date());
@@ -91,12 +96,9 @@ export function LaunchPlannerToolView({ onRunComplete }: { onRunComplete: () => 
     }
   }
 
-  async function handleImport(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
-    if (!file) return;
+  async function importBackup(file: File, text?: string) {
     try {
-      const incoming = parsePlannerBackup(await file.text());
+      const incoming = parsePlannerBackup(text ?? await file.text());
       const added = importPieces(incoming);
       const skipped = incoming.length - added;
       setNotice({ message: `Imported ${added} ${added === 1 ? "piece" : "pieces"}.${skipped ? ` Kept ${skipped} existing.` : ""}` });
@@ -104,6 +106,10 @@ export function LaunchPlannerToolView({ onRunComplete }: { onRunComplete: () => 
       setNotice({ message: errorMessage(error), error: true });
     }
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file, text }) => {
+    if (kind === "json" && file) void importBackup(file, text);
+  });
 
   return (
     <section className="space-y-6 bg-canvas px-4 py-6 text-ink sm:px-8 sm:py-9">
@@ -148,7 +154,11 @@ export function LaunchPlannerToolView({ onRunComplete }: { onRunComplete: () => 
             <button type="button" className={`${control} ${focus}`} onClick={() => importInput.current?.click()}>
               <Upload size={14} /> Import JSON
             </button>
-            <input ref={importInput} type="file" accept=".json,application/json" onChange={handleImport} hidden />
+            <input ref={importInput} type="file" accept=".json,application/json" onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void importBackup(file);
+            }} hidden />
           </div>
         </div>
         <div className="flex flex-wrap gap-2">

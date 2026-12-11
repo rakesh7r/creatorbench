@@ -16,6 +16,8 @@ import {
   type MaskEdit,
   type Point,
 } from "@/lib/bg-cutout";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const button = "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border border-hairline px-3 py-2 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-default disabled:opacity-40";
 const primary = "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md bg-butter px-3 py-2 text-xs font-semibold text-butter-ink hover:bg-butter-hover disabled:cursor-default disabled:opacity-50";
@@ -101,7 +103,10 @@ function ColorControl({ label, value, onChange }: { label: string; value: string
   );
 }
 
-export default function BgCutoutToolView({ onRunComplete }: { onRunComplete: () => void }) {
+export default function BgCutoutToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete: () => void;
+}) {
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [history, setHistory] = useState<History>({ entries: [], index: 0 });
   const [mode, setMode] = useState<(typeof modes)[number]["id"]>("wand");
@@ -198,6 +203,10 @@ export default function BgCutoutToolView({ onRunComplete }: { onRunComplete: () 
       if (request === photoRequest.current) setLoading(false);
     }
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) void openPhoto(file);
+  });
 
   async function openBackground(file: File) {
     const request = ++backdropRequest.current;

@@ -11,6 +11,9 @@ import {
   gridHarmony, MAX_PINS, moveGridPost, PROFILE_FIELDS, reorderGridPosts, serializeGridProject,
   toggleGridPin, type GridPost, type GridProject, type GridTheme, type PostType,
 } from "@/lib/ig-grid-planner";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import { getIncomingFiles } from "@/lib/universal-drop";
+import type { IncomingPayload } from "@/types/workbench";
 
 const panel = "min-w-0 rounded-2xl border border-hairline bg-surface p-4 sm:p-5";
 const field = "min-w-0 w-full rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-butter";
@@ -231,7 +234,10 @@ function starterPosts(): GridPost[] {
   });
 }
 
-export function IgGridPlannerToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function IgGridPlannerToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [draft, setDraft] = useState<GridProject | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -381,10 +387,10 @@ export function IgGridPlannerToolView({ onRunComplete }: { onRunComplete?: () =>
     setStatus("Added nine demo covers.");
   }
 
-  async function loadBackup(file: File) {
+  async function loadBackup(file: File, text?: string) {
     setBusy(true);
     try {
-      const next = deserializeGridProject(await file.text());
+      const next = deserializeGridProject(text ?? await file.text());
       if (!next) throw new Error("Choose a valid Instagram Grid Planner JSON backup.");
       const sources = new Set(next.posts.map((post) => post.image));
       if (next.profile.avatar) sources.add(next.profile.avatar);
@@ -402,6 +408,11 @@ export function IgGridPlannerToolView({ onRunComplete }: { onRunComplete?: () =>
     }
     onRunComplete?.();
   }
+
+  useIncomingPayload(draft ? incomingPayload : null, (payload) => {
+    if (payload.kind === "image") void addImages(getIncomingFiles(payload));
+    if (payload.kind === "json" && payload.file) void loadBackup(payload.file, payload.text);
+  });
 
   function saveBackup() {
     const blob = new Blob([serializeGridProject(project)], { type: "application/json" });

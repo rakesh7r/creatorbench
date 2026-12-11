@@ -20,6 +20,9 @@ import {
   type CaptionStyle,
   type SlideshowSlide,
 } from "@/lib/tiktok-slideshow-maker";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import { getIncomingFiles } from "@/lib/universal-drop";
+import type { IncomingPayload } from "@/types/workbench";
 
 type Slide = SlideshowSlide & { id: number; name: string };
 type Activity = "loading" | "preview" | "photo" | "video";
@@ -113,12 +116,15 @@ async function runTimeline(
   }
 }
 
-export function TiktokSlideshowMakerToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function TiktokSlideshowMakerToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [slides, setSlides] = useState<readonly Slide[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [playingIndex, setPlayingIndex] = useState<number | null>(null);
   const [style, setStyle] = useState<CaptionStyle>("classic");
-  const [mode, setMode] = useState<"photo" | "video">("photo");
+  const [mode, setMode] = useState<"photo" | "video">(incomingPayload?.kind === "audio" ? "video" : "photo");
   const [timing, setTiming] = useState<"bpm" | "seconds">("bpm");
   const [bpm, setBpm] = useState(120);
   const [beats, setBeats] = useState(4);
@@ -201,6 +207,11 @@ export function TiktokSlideshowMakerToolView({ onRunComplete }: { onRunComplete?
       if (files.length > available) setNotice(`Only the first ${available} selected photos fit in this deck.`);
     });
   }
+
+  useIncomingPayload(incomingPayload, (payload) => {
+    if (payload.kind === "image") void addPhotos(getIncomingFiles(payload));
+    if (payload.kind === "audio" && payload.file) setAudio(payload.file);
+  });
 
   async function loadDemo() {
     await run("loading", async (signal) => {

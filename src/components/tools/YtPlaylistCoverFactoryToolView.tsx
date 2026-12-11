@@ -20,6 +20,8 @@ import {
   type CoverItem,
   type RenderAssets,
 } from "@/lib/yt-playlist-cover-factory";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const panel = "min-w-0 rounded-md border border-hairline bg-surface p-4";
 const field = "mt-1.5 w-full min-w-0 rounded border border-hairline bg-canvas px-2.5 py-2 text-sm text-ink";
@@ -41,7 +43,10 @@ function downloadBlob(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export function YtPlaylistCoverFactoryToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function YtPlaylistCoverFactoryToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
   const [items, setItems] = useState(() => createCoverItems(["Start here", "Build your first project"]));
   const [selected, setSelected] = useState(0);
@@ -96,6 +101,10 @@ export function YtPlaylistCoverFactoryToolView({ onRunComplete }: { onRunComplet
       if (!controller.signal.aborted) setActivity(null);
     }
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) void uploadAsset("backdrop", file);
+  });
 
   async function exportCovers(format: "png" | "zip") {
     if (operation.current) return;

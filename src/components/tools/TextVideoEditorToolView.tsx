@@ -84,6 +84,8 @@ import {
   type CutExportProgress,
 } from "@/lib/text-video-editor/exporter";
 import { generateBuiltInDemoClip } from "@/lib/text-video-editor/demo-clip";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 interface LoadedMedia {
   file: File;
@@ -130,8 +132,10 @@ function downloadTextFile(content: string, filename: string, mime: string): void
 }
 
 export function TextVideoEditorToolView({
+  incomingPayload,
   onRunComplete,
 }: {
+  incomingPayload?: IncomingPayload | null;
   onRunComplete?: () => void;
 }) {
   const [media, setMedia] = useState<LoadedMedia | null>(null);
@@ -409,6 +413,10 @@ export function TextVideoEditorToolView({
     },
     [clearExportArtifact],
   );
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if ((kind === "video" || kind === "audio") && file) void loadMediaFile(file);
+  });
 
   // Built-in demo clip synthesis
   const handleLoadDemo = async () => {

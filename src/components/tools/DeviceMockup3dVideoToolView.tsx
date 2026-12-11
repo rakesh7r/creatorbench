@@ -71,8 +71,11 @@ import {
   type StudioExportProgress,
 } from "@/lib/device-mockup-3d-video/video-exporter";
 import { Studio3DRenderer } from "@/lib/device-mockup-3d-video/webgl-renderer";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 interface DeviceMockup3dVideoToolViewProps {
+  incomingPayload?: IncomingPayload | null;
   onRunComplete?: () => void;
 }
 
@@ -161,6 +164,7 @@ function computePreviewCanvasSize(aspect: AspectRatioId): {
 }
 
 export function DeviceMockup3dVideoToolView({
+  incomingPayload,
   onRunComplete,
 }: DeviceMockup3dVideoToolViewProps) {
   const [studio, setStudio] = useState<StudioPresetState>(() => ({
@@ -788,10 +792,9 @@ export function DeviceMockup3dVideoToolView({
     setStatusMessage("Saved 3D Studio preset JSON.");
   };
 
-  const handleLoadPresetJson = async (file: File) => {
+  const handleLoadPresetJson = async (file: File, text?: string) => {
     try {
-      const text = await file.text();
-      const parsed = parseStudioPreset(text);
+      const parsed = parseStudioPreset(text ?? await file.text());
       if (!parsed.ok) {
         setErrorMessage(parsed.error);
         return;
@@ -806,6 +809,12 @@ export function DeviceMockup3dVideoToolView({
       setErrorMessage("Could not read preset JSON file.");
     }
   };
+
+  useIncomingPayload(incomingPayload, ({ kind, file, text }) => {
+    if (!file) return;
+    if (kind === "video" || kind === "image") void loadScreenMediaFile(file);
+    if (kind === "json") void handleLoadPresetJson(file, text);
+  });
 
   // Export Video (Deterministic WebCodecs H.264 MP4 with MediaRecorder WebM fallback)
   const handleExportVideo = async () => {

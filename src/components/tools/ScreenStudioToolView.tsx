@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
 } from "react";
 import {
   CheckCircle2,
@@ -70,8 +69,11 @@ import {
   type WebcamShape,
   type ZoomKeyframe,
 } from "@/types/video-editor";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 interface ScreenStudioToolViewProps {
+  incomingPayload?: IncomingPayload | null;
   onRunComplete: () => void;
 }
 
@@ -330,6 +332,7 @@ interface StageInspectorPanelProps {
   onChangeWebcam: (next: WebcamOverlayConfig) => void;
   backdrop: BackdropConfig;
   onChangeBackdrop: (next: BackdropConfig) => void;
+  onLoadWallpaper: (file: File) => void;
 }
 
 function StageInspectorPanel({
@@ -338,25 +341,9 @@ function StageInspectorPanel({
   onChangeWebcam,
   backdrop,
   onChangeBackdrop,
+  onLoadWallpaper,
 }: StageInspectorPanelProps) {
   const wallpaperInputRef = useRef<HTMLInputElement>(null);
-
-  const handleWallpaperChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        onChangeBackdrop({
-          ...backdrop,
-          mode: "image",
-          imageUrl: reader.result,
-        });
-      }
-    };
-    reader.readAsDataURL(file);
-  };
 
   return (
     <div className="space-y-4 text-ink">
@@ -697,7 +684,11 @@ function StageInspectorPanel({
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={handleWallpaperChange}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (file) onLoadWallpaper(file);
+                }}
               />
             </div>
 
@@ -825,6 +816,7 @@ function StageInspectorPanel({
 }
 
 export function ScreenStudioToolView({
+  incomingPayload,
   onRunComplete,
 }: ScreenStudioToolViewProps) {
   // Core Studio Mode & Active Take
@@ -894,7 +886,7 @@ export function ScreenStudioToolView({
   );
   const [selectedZoomId, setSelectedZoomId] = useState<string | null>(null);
   const [pickingZoomTarget, setPickingZoomTarget] = useState(false);
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("subtitles");
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>(incomingPayload?.kind === "image" ? "stage" : "subtitles");
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [confirmNewOpen, setConfirmNewOpen] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
@@ -1548,6 +1540,22 @@ export function ScreenStudioToolView({
     setIsDirty(true);
   }, []);
 
+  function loadWallpaper(file: File) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const imageUrl = reader.result;
+      if (typeof imageUrl === "string") {
+        setBackdrop((current) => ({ ...current, mode: "image", imageUrl }));
+        setIsDirty(true);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) loadWallpaper(file);
+  });
+
   const handleChangeWebcam = useCallback((next: WebcamOverlayConfig) => {
     setWebcam(next);
     setIsDirty(true);
@@ -2133,6 +2141,7 @@ export function ScreenStudioToolView({
                 onChangeWebcam={handleChangeWebcam}
                 backdrop={backdrop}
                 onChangeBackdrop={handleChangeBackdrop}
+                onLoadWallpaper={loadWallpaper}
               />
             )}
           </div>

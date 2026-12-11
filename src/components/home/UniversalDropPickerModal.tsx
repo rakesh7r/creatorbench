@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
+  ChevronDown,
   FileAudio,
   FileImage,
+  FileJson,
   FileText,
   FileVideo,
   FolderOpen,
@@ -16,11 +18,11 @@ import {
   matchUniversalDropFiles,
   type UniversalDropKind,
 } from "@/lib/universal-drop";
-import type { ToolDefinition } from "@/types/workbench";
+import type { ToolDefinition, ToolId } from "@/types/workbench";
 import { PastelBadge } from "@/components/ui/ToolIcon";
 
 interface UniversalDropPickerModalProps {
-  files: File[] | null;
+  files: File[];
   onSelectTool: (tool: ToolDefinition, files: File[], kind: UniversalDropKind) => void;
   onReplaceFiles: (files: File[]) => void;
   onClose: () => void;
@@ -34,9 +36,78 @@ function KindIcon({ kind }: { kind: UniversalDropKind }) {
       return <FileVideo size={20} />;
     case "audio":
       return <FileAudio size={20} />;
+    case "json":
+      return <FileJson size={20} />;
     default:
       return <FileText size={20} />;
   }
+}
+
+function ImagePreview({ file }: { file: File }) {
+  const preview = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const image = preview.current;
+    if (!image) return;
+    const url = URL.createObjectURL(file);
+    image.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={preview} alt="" className="h-12 w-12 shrink-0 rounded-[9px] border border-hairline object-cover" />;
+}
+
+function getTools(ids: ToolId[] = []) {
+  return ids.map(getToolById).filter((tool): tool is ToolDefinition => Boolean(tool));
+}
+
+function DropToolButton({ tool, recommended, multiFile, onSelect }: {
+  tool: ToolDefinition;
+  recommended?: boolean;
+  multiFile: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`group flex items-start gap-3 rounded-[11px] border p-3.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70 ${
+        recommended
+          ? "border-butter/50 bg-canvas hover:border-butter hover:bg-surface-elevated"
+          : "border-hairline bg-canvas/60 hover:border-hairline-strong hover:bg-surface-elevated"
+      }`}
+    >
+      <PastelBadge icon={tool.icon} bg={tool.badgeBg} fg={tool.badgeFg} size="md" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13.5px] font-bold text-ink">{tool.name}</span>
+          <ArrowRight
+            size={13}
+            className="shrink-0 text-ink-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+          />
+        </div>
+        <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-ink-muted">
+          {tool.shortDesc}
+        </p>
+        {(recommended || multiFile) && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {recommended && (
+              <span className="inline-flex items-center gap-1 rounded-[5px] bg-butter/15 px-1.5 py-0.5 text-[10px] font-semibold text-butter">
+                <Sparkles size={10} />
+                Recommended
+              </span>
+            )}
+            {multiFile && (
+              <span className="rounded-[5px] border border-hairline px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                Multi-file
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    </button>
+  );
 }
 
 export function UniversalDropPickerModal({
@@ -46,50 +117,55 @@ export function UniversalDropPickerModal({
   onClose,
 }: UniversalDropPickerModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const filterRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [filter, setFilter] = useState("");
+  const [showLegacy, setShowLegacy] = useState(false);
 
-  const match = useMemo(
-    () => (files && files.length > 0 ? matchUniversalDropFiles(files) : null),
-    [files]
-  );
-
-  const tools = useMemo(
-    () =>
-      match
-        ? match.toolIds
-            .map((id) => getToolById(id))
-            .filter((t): t is ToolDefinition => Boolean(t))
-        : [],
-    [match]
-  );
-
-  const imagePreviewUrl = useMemo(() => {
-    if (!files || !match || match.kind !== "image") return null;
-    return URL.createObjectURL(files[0]);
-  }, [files, match]);
+  const match = useMemo(() => matchUniversalDropFiles(files), [files]);
+  const tools = useMemo(() => getTools(match?.toolIds), [match]);
+  const legacyTools = useMemo(() => getTools(match?.legacyToolIds), [match]);
+  const showFilter = tools.length > 6;
+  const query = showFilter ? filter.trim().toLowerCase() : "";
+  const matchesQuery = (tool: ToolDefinition) =>
+    `${tool.name} ${tool.shortDesc} ${tool.id}`.toLowerCase().includes(query);
+  const visibleTools = tools.filter(matchesQuery);
+  const visibleLegacyTools = showLegacy ? legacyTools.filter(matchesQuery) : [];
+  const firstTool = visibleTools[0] ?? visibleLegacyTools[0];
 
   useEffect(() => {
-    if (!imagePreviewUrl) return;
-    return () => URL.revokeObjectURL(imagePreviewUrl);
-  }, [imagePreviewUrl]);
+    (filterRef.current ?? dialogRef.current)?.focus();
+  }, [files]);
 
   useEffect(() => {
-    if (!files || !match) return;
+    if (!match) return;
     const handleKey = (e: KeyboardEvent) => {
+      if (e.isComposing || e.defaultPrevented) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
-      } else if (e.key === "Enter" && tools[0]) {
+      } else if (e.key === "Enter" && firstTool) {
         const target = e.target as HTMLElement | null;
         if (target?.tagName === "BUTTON") return;
         e.preventDefault();
-        onSelectTool(tools[0], files, match.kind);
+        onSelectTool(firstTool, files, match.kind);
       }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [files, match, tools, onClose, onSelectTool]);
+  }, [files, firstTool, match, onClose, onSelectTool]);
 
-  if (!files || !match) return null;
+  if (!match) return null;
+
+  const renderTool = (tool: ToolDefinition) => (
+    <DropToolButton
+      key={tool.id}
+      tool={tool}
+      recommended={tool.id === tools[0]?.id}
+      multiFile={match.fileCount > 1 && match.multiFileToolIds.includes(tool.id)}
+      onSelect={() => onSelectTool(tool, files, match.kind)}
+    />
+  );
 
   return (
     <div
@@ -100,19 +176,16 @@ export function UniversalDropPickerModal({
       aria-label="Choose a tool for your file"
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="card-elevated flex max-h-[85vh] w-full max-w-[660px] flex-col overflow-hidden border border-hairline-strong bg-surface"
+        className="card-elevated flex max-h-[85vh] w-full max-w-[660px] flex-col overflow-hidden border border-hairline-strong bg-surface outline-none"
       >
         {/* Header: File preview + metadata */}
         <div className="flex items-start justify-between gap-4 border-b border-hairline bg-canvas/70 px-5 py-4">
           <div className="flex min-w-0 items-center gap-3.5">
-            {imagePreviewUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={imagePreviewUrl}
-                alt={match.primaryName}
-                className="h-12 w-12 shrink-0 rounded-[9px] border border-hairline object-cover"
-              />
+            {match.kind === "image" ? (
+              <ImagePreview file={files[0]} />
             ) : (
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[9px] border border-hairline bg-surface text-butter">
                 <KindIcon kind={match.kind} />
@@ -145,11 +218,15 @@ export function UniversalDropPickerModal({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*,video/*,audio/*,.txt,.md,.srt,.vtt,.pdf,application/pdf"
+              accept="image/*,video/*,audio/*,.txt,.md,.srt,.vtt,.json,application/json,.pdf,application/pdf"
               multiple
               onChange={(e) => {
                 const next = Array.from(e.currentTarget.files ?? []);
-                if (next.length > 0) onReplaceFiles(next);
+                if (next.length > 0) {
+                  setFilter("");
+                  setShowLegacy(false);
+                  onReplaceFiles(next);
+                }
                 e.currentTarget.value = "";
               }}
               className="hidden"
@@ -173,62 +250,60 @@ export function UniversalDropPickerModal({
           </div>
         </div>
 
-        {/* Body: Compatible tool grid */}
-        <div className="flex-1 overflow-y-auto p-5">
-          <div className="mb-3 flex items-center justify-between">
+        <div className="px-5 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-1">
             <h2 className="text-[13px] font-bold text-ink">
               Choose a tool to open this {match.kindLabel.toLowerCase()}
             </h2>
             <span className="font-mono text-[11px] text-ink-subtle">
-              {tools.length}{" "}
-              {tools.length === 1 ? "compatible tool" : "compatible tools"}
+              {visibleTools.length} {visibleTools.length === 1 ? "compatible tool" : "compatible tools"}
             </span>
           </div>
+          {showFilter && (
+            <input
+              ref={filterRef}
+              type="search"
+              aria-label="Filter compatible tools"
+              placeholder="Filter compatible tools..."
+              value={filter}
+              onChange={(e) => setFilter(e.currentTarget.value)}
+              className="mt-2.5 w-full rounded-[8px] border border-hairline bg-canvas px-3 py-1.5 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-butter"
+            />
+          )}
+        </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {tools.map((tool, index) => {
-              const isRecommended = index === 0;
-              return (
-                <button
-                  key={tool.id}
-                  type="button"
-                  onClick={() => onSelectTool(tool, files, match.kind)}
-                  className={`group flex items-start gap-3 rounded-[11px] border p-3.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70 ${
-                    isRecommended
-                      ? "border-butter/50 bg-canvas hover:border-butter hover:bg-surface-elevated"
-                      : "border-hairline bg-canvas/60 hover:border-hairline-strong hover:bg-surface-elevated"
-                  }`}
-                >
-                  <PastelBadge
-                    icon={tool.icon}
-                    bg={tool.badgeBg}
-                    fg={tool.badgeFg}
-                    size="md"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[13.5px] font-bold text-ink">
-                        {tool.name}
-                      </span>
-                      <ArrowRight
-                        size={13}
-                        className="shrink-0 text-ink-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
-                      />
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-ink-muted">
-                      {tool.shortDesc}
-                    </p>
-                    {isRecommended && (
-                      <span className="mt-2 inline-flex items-center gap-1 rounded-[5px] bg-butter/15 px-1.5 py-0.5 text-[10px] font-semibold text-butter">
-                        <Sparkles size={10} />
-                        Recommended
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+        <div className="flex-1 overflow-y-auto px-5 pt-3 pb-5">
+          {visibleTools.length > 0 && (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {visibleTools.map(renderTool)}
+            </div>
+          )}
+          {!firstTool && (
+            <p className="py-2 text-sm text-ink-muted" role="status">
+              {!showLegacy && legacyTools.some(matchesQuery)
+                ? "Matches are available under legacy tools."
+                : "No compatible tools match your filter."}
+            </p>
+          )}
+          {legacyTools.length > 0 && (
+            <div className="mt-4 border-t border-hairline pt-3">
+              <button
+                type="button"
+                aria-controls="drop-picker-legacy-tools"
+                aria-expanded={showLegacy}
+                onClick={() => setShowLegacy((open) => !open)}
+                className="inline-flex items-center gap-1.5 rounded-sm text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-butter"
+              >
+                <ChevronDown size={14} className={showLegacy ? "rotate-180" : undefined} />
+                {showLegacy ? "Hide" : "Show"} {legacyTools.length} legacy {legacyTools.length === 1 ? "tool" : "tools"}
+              </button>
+              <div id="drop-picker-legacy-tools" hidden={!showLegacy}>
+                <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {visibleLegacyTools.map(renderTool)}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer */}

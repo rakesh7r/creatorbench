@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LOCALES } from "@/data/locales";
 import { getToolById, TOOLS } from "@/data/tools";
 import { incrementStoredToolCount } from "@/lib/tool-counts";
@@ -130,7 +130,11 @@ const ENV_LOCALE =
   (process.env.NEXT_PUBLIC_DEFAULT_LOCALE as LocaleCode) || "en";
 
 export function WorkbenchApp() {
-  const [activeSection, setActiveSection] = useState<NavSection>("overview");
+  const [{ activeSection, incomingPayload }, setNavigation] = useState<{
+    activeSection: NavSection;
+    incomingPayload: IncomingPayload | null;
+  }>({ activeSection: "overview", incomingPayload: null });
+  const navigationRequest = useRef(0);
   const [locale, setLocale] = useState<LocaleCode>(
     LOCALES[ENV_LOCALE] ? ENV_LOCALE : "en"
   );
@@ -146,9 +150,6 @@ export function WorkbenchApp() {
     getFavoritesServerSnapshot
   );
   const [recentTools, setRecentTools] = useState<ToolId[]>([]);
-  const [incomingPayload, setIncomingPayload] =
-    useState<IncomingPayload | null>(null);
-  const [initialPdfFiles, setInitialPdfFiles] = useState<File[]>([]);
   const [pendingDropFiles, setPendingDropFiles] = useState<File[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -174,9 +175,13 @@ export function WorkbenchApp() {
   }, []);
 
   const handleSelectSection = useCallback(
-    (section: NavSection) => {
-      setActiveSection(section);
-      if (section !== "pdf-studio") setInitialPdfFiles((files) => files.length ? [] : files);
+    (section: NavSection, payload: IncomingPayload | null = null) => {
+      navigationRequest.current += 1;
+      setNavigation((current) =>
+        current.activeSection === section && !payload
+          ? current
+          : { activeSection: section, incomingPayload: payload }
+      );
       if (TOOLS.some((t) => t.id === section)) {
         recordToolOpen(section as ToolId);
       }
@@ -185,45 +190,32 @@ export function WorkbenchApp() {
   );
 
   const handleDropFiles = useCallback((files: File[]) => {
-    if (!files || files.length === 0) return;
+    if (files.length === 0) return;
+    navigationRequest.current += 1;
     setPendingDropFiles(files);
   }, []);
 
   const handleSelectDroppedTool = useCallback(
-    (tool: ToolDefinition, files: File[], kind: UniversalDropKind) => {
+    async (tool: ToolDefinition, files: File[], kind: UniversalDropKind) => {
       const [file] = files;
-      setPendingDropFiles(null);
       if (!file) return;
 
-      if (kind === "pdf" || tool.id === "pdf-studio") {
-        setInitialPdfFiles(files);
-        handleSelectSection(tool.id);
-        showToast(`Loaded ${file.name} in ${tool.name}`);
-        return;
-      }
-
-      if (kind === "image" || kind === "video" || kind === "audio") {
-        setIncomingPayload({
-          kind,
-          file,
-          source: "drop",
-          timestamp: Date.now(),
-        });
-        handleSelectSection(tool.id);
-        showToast(`Loaded ${file.name} locally in ${tool.name}`);
-        return;
-      }
-
-      file.text().then((text) => {
-        setIncomingPayload({
-          kind: "text",
-          text,
-          source: "drop",
-          timestamp: Date.now(),
-        });
-        handleSelectSection(tool.id);
-        showToast(`Loaded ${file.name} in ${tool.name}`);
+      const request = ++navigationRequest.current;
+      setPendingDropFiles(null);
+      const readsText = kind === "text" || kind === "subtitle" || kind === "json";
+      const text = readsText ? await file.text().catch(() => undefined) : undefined;
+      if (request !== navigationRequest.current) return;
+      handleSelectSection(tool.id, {
+        kind,
+        files,
+        file,
+        text,
+        source: "drop",
+        timestamp: Date.now(),
       });
+      showToast(readsText && text === undefined
+        ? `Could not read ${file.name}`
+        : `Loaded ${file.name} in ${tool.name}`);
     },
     [handleSelectSection, showToast]
   );
@@ -231,13 +223,12 @@ export function WorkbenchApp() {
   const handleTryCreatorSample = useCallback(
     (kind: "thread" | "palette") => {
       if (kind === "thread") {
-        setIncomingPayload({
+        handleSelectSection("thread-splitter", {
           kind: "text",
           text: "Shipping a creator tool in 2026 doesn't need a backend.\n\nEverything — Canvas framing, YouTube thumbnail cropping, palette extraction, and EXIF scrubbing — runs faster right inside the user's browser tab.\n\nZero hosting bill. Zero watermarks. Instant privacy.",
           source: "paste",
           timestamp: Date.now(),
         });
-        handleSelectSection("thread-splitter");
       } else {
         handleSelectSection("palette-lab");
       }
@@ -296,13 +287,12 @@ export function WorkbenchApp() {
       const text = e.clipboardData?.getData("text/plain");
       if (text && text.trim()) {
         e.preventDefault();
-        setIncomingPayload({
+        handleSelectSection("thread-splitter", {
           kind: "text",
           text,
           source: "paste",
           timestamp: Date.now(),
         });
-        handleSelectSection("thread-splitter");
         showToast("Pasted draft routed to Thread & Hook Splitter");
       }
     };
@@ -428,7 +418,7 @@ export function WorkbenchApp() {
 
           {activeSection === "beautifier" && (
             <BeautifierToolView
-              key={incomingPayload?.timestamp ?? "beautifier-default"}
+              key={incomingPayload?.timestamp ?? "beautifier"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("beautifier")}
             />
@@ -436,7 +426,7 @@ export function WorkbenchApp() {
 
           {activeSection === "social-resize" && (
             <SocialResizeToolView
-              key={incomingPayload?.timestamp ?? "social-default"}
+              key={incomingPayload?.timestamp ?? "social-resize"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("social-resize")}
             />
@@ -444,16 +434,18 @@ export function WorkbenchApp() {
 
           {activeSection === "image-compress" && (
             <ImageToolView
-              key={incomingPayload?.timestamp ?? "image-default"}
+              key={incomingPayload?.timestamp ?? "image-compress"}
+              incomingPayload={incomingPayload}
               mode="compress"
               defaultQuality={settings.defaultImageQuality}
-              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("image-compress")}
             />
           )}
 
           {activeSection === "batch-image" && (
             <BatchImageToolView
+              key={incomingPayload?.timestamp ?? "batch-image"}
+              incomingPayload={incomingPayload}
               defaultQuality={settings.defaultImageQuality}
               onRunComplete={() => incrementToolCount("batch-image")}
             />
@@ -461,7 +453,7 @@ export function WorkbenchApp() {
 
           {activeSection === "palette-lab" && (
             <PaletteToolView
-              key={incomingPayload?.timestamp ?? "palette-default"}
+              key={incomingPayload?.timestamp ?? "palette-lab"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("palette-lab")}
             />
@@ -473,7 +465,7 @@ export function WorkbenchApp() {
 
           {activeSection === "thread-splitter" && (
             <ThreadToolView
-              key={incomingPayload?.timestamp ?? "thread-default"}
+              key={incomingPayload?.timestamp ?? "thread-splitter"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("thread-splitter")}
             />
@@ -481,7 +473,7 @@ export function WorkbenchApp() {
 
           {activeSection === "watermark-guard" && (
             <WatermarkToolView
-              key={incomingPayload?.timestamp ?? "watermark-default"}
+              key={incomingPayload?.timestamp ?? "watermark-guard"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("watermark-guard")}
             />
@@ -489,7 +481,7 @@ export function WorkbenchApp() {
 
           {activeSection === "carousel-studio" && (
             <CarouselToolView
-              key={incomingPayload?.timestamp ?? "carousel-default"}
+              key={incomingPayload?.timestamp ?? "carousel-studio"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("carousel-studio")}
             />
@@ -497,7 +489,7 @@ export function WorkbenchApp() {
 
           {activeSection === "teleprompter" && (
             <TeleprompterToolView
-              key={incomingPayload?.timestamp ?? "teleprompter-default"}
+              key={incomingPayload?.timestamp ?? "teleprompter"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("teleprompter")}
             />
@@ -505,7 +497,7 @@ export function WorkbenchApp() {
 
           {activeSection === "thumbnail-studio" && (
             <ThumbnailStudioToolView
-              key={incomingPayload?.timestamp ?? "thumbnail-default"}
+              key={incomingPayload?.timestamp ?? "thumbnail-studio"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("thumbnail-studio")}
             />
@@ -513,18 +505,24 @@ export function WorkbenchApp() {
 
           {activeSection === "yt-thumbnail-designer" && (
             <YtThumbnailDesignerToolView
+              key={incomingPayload?.timestamp ?? "yt-thumbnail-designer"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("yt-thumbnail-designer")}
             />
           )}
 
           {activeSection === "yt-channel-banner-studio" && (
             <YtChannelBannerStudioToolView
+              key={incomingPayload?.timestamp ?? "yt-channel-banner-studio"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("yt-channel-banner-studio")}
             />
           )}
 
           {activeSection === "yt-endscreen-template" && (
             <YtEndscreenTemplateToolView
+              key={incomingPayload?.timestamp ?? "yt-endscreen-template"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("yt-endscreen-template")}
             />
           )}
@@ -537,6 +535,8 @@ export function WorkbenchApp() {
 
           {activeSection === "yt-shorts-extractor" && (
             <YtShortsExtractorToolView
+              key={incomingPayload?.timestamp ?? "yt-shorts-extractor"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("yt-shorts-extractor")}
             />
           )}
@@ -549,28 +549,70 @@ export function WorkbenchApp() {
 
           {activeSection === "yt-packaging-matrix" && <YtPackagingMatrixToolView onRunComplete={() => incrementToolCount("yt-packaging-matrix")} />}
           {activeSection === "yt-title-hook-formulas" && <YtTitleHookFormulasToolView onRunComplete={() => incrementToolCount("yt-title-hook-formulas")} />}
-          {activeSection === "yt-subscribe-watermark" && <YtSubscribeWatermarkToolView onRunComplete={() => incrementToolCount("yt-subscribe-watermark")} />}
-          {activeSection === "yt-playlist-cover-factory" && <YtPlaylistCoverFactoryToolView onRunComplete={() => incrementToolCount("yt-playlist-cover-factory")} />}
-          {activeSection === "yt-podcast-cover-kit" && <YtPodcastCoverKitToolView onRunComplete={() => incrementToolCount("yt-podcast-cover-kit")} />}
+          {activeSection === "yt-subscribe-watermark" && (
+            <YtSubscribeWatermarkToolView
+              key={incomingPayload?.timestamp ?? "yt-subscribe-watermark"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("yt-subscribe-watermark")}
+            />
+          )}
+          {activeSection === "yt-playlist-cover-factory" && (
+            <YtPlaylistCoverFactoryToolView
+              key={incomingPayload?.timestamp ?? "yt-playlist-cover-factory"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("yt-playlist-cover-factory")}
+            />
+          )}
+          {activeSection === "yt-podcast-cover-kit" && (
+            <YtPodcastCoverKitToolView
+              key={incomingPayload?.timestamp ?? "yt-podcast-cover-kit"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("yt-podcast-cover-kit")}
+            />
+          )}
           {activeSection === "yt-broll-shotlist-planner" && <YtBrollShotlistPlannerToolView onRunComplete={() => incrementToolCount("yt-broll-shotlist-planner")} />}
           {activeSection === "yt-sponsor-read-studio" && <YtSponsorReadStudioToolView onRunComplete={() => incrementToolCount("yt-sponsor-read-studio")} />}
-          {activeSection === "yt-midroll-ad-planner" && <YtMidrollAdPlannerToolView onRunComplete={() => incrementToolCount("yt-midroll-ad-planner")} />}
+          {activeSection === "yt-midroll-ad-planner" && (
+            <YtMidrollAdPlannerToolView
+              key={incomingPayload?.timestamp ?? "yt-midroll-ad-planner"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("yt-midroll-ad-planner")}
+            />
+          )}
           {activeSection === "yt-guest-collab-prep" && <YtGuestCollabPrepToolView onRunComplete={() => incrementToolCount("yt-guest-collab-prep")} />}
           {activeSection === "yt-upload-checklist" && <YtUploadChecklistToolView onRunComplete={() => incrementToolCount("yt-upload-checklist")} />}
-          {activeSection === "yt-community-post-studio" && <YtCommunityPostStudioToolView onRunComplete={() => incrementToolCount("yt-community-post-studio")} />}
+          {activeSection === "yt-community-post-studio" && (
+            <YtCommunityPostStudioToolView
+              key={incomingPayload?.timestamp ?? "yt-community-post-studio"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("yt-community-post-studio")}
+            />
+          )}
           {activeSection === "yt-pinned-comment-kit" && <YtPinnedCommentKitToolView onRunComplete={() => incrementToolCount("yt-pinned-comment-kit")} />}
           {activeSection === "yt-chapter-to-social" && <YtChapterToSocialToolView onRunComplete={() => incrementToolCount("yt-chapter-to-social")} />}
           {activeSection === "yt-ctr-rpm-calculator" && <YtCtrRpmCalculatorToolView onRunComplete={() => incrementToolCount("yt-ctr-rpm-calculator")} />}
-          {activeSection === "yt-premiere-countdown-slate" && <YtPremiereCountdownSlateToolView onRunComplete={() => incrementToolCount("yt-premiere-countdown-slate")} />}
+          {activeSection === "yt-premiere-countdown-slate" && (
+            <YtPremiereCountdownSlateToolView
+              key={incomingPayload?.timestamp ?? "yt-premiere-countdown-slate"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("yt-premiere-countdown-slate")}
+            />
+          )}
           {activeSection === "yt-lower-third-generator" && <YtLowerThirdGeneratorToolView onRunComplete={() => incrementToolCount("yt-lower-third-generator")} />}
           {activeSection === "yt-progress-bar-overlay" && <YtProgressBarOverlayToolView onRunComplete={() => incrementToolCount("yt-progress-bar-overlay")} />}
-          {activeSection === "yt-transcript-cleaner" && <YtTranscriptCleanerToolView onRunComplete={() => incrementToolCount("yt-transcript-cleaner")} />}
+          {activeSection === "yt-transcript-cleaner" && (
+            <YtTranscriptCleanerToolView
+              key={incomingPayload?.timestamp ?? "yt-transcript-cleaner"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("yt-transcript-cleaner")}
+            />
+          )}
           {activeSection === "yt-tag-keyword-organizer" && <YtTagKeywordOrganizerToolView onRunComplete={() => incrementToolCount("yt-tag-keyword-organizer")} />}
           {activeSection === "yt-channel-audit-scorecard" && <YtChannelAuditScorecardToolView onRunComplete={() => incrementToolCount("yt-channel-audit-scorecard")} />}
 
           {activeSection === "audiogram-studio" && (
             <AudiogramToolView
-              key={incomingPayload?.timestamp ?? "audiogram-default"}
+              key={incomingPayload?.timestamp ?? "audiogram-studio"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("audiogram-studio")}
             />
@@ -578,27 +620,31 @@ export function WorkbenchApp() {
 
           {activeSection === "silence-trimmer" && (
             <SilenceTrimmerToolView
-              key={incomingPayload?.timestamp ?? "silence-trimmer-default"}
-              initialFile={incomingPayload?.kind === "audio" ? incomingPayload.file : undefined}
+              key={incomingPayload?.timestamp ?? "silence-trimmer"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("silence-trimmer")}
             />
           )}
 
           {activeSection === "screen-studio" && (
             <ScreenStudioToolView
+              key={incomingPayload?.timestamp ?? "screen-studio"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("screen-studio")}
             />
           )}
 
           {activeSection === "audio-master" && (
             <AudioMasterToolView
+              key={incomingPayload?.timestamp ?? "audio-master"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("audio-master")}
             />
           )}
 
           {activeSection === "device-mockup" && (
             <DeviceMockupToolView
-              key={incomingPayload?.timestamp ?? "device-mockup-default"}
+              key={incomingPayload?.timestamp ?? "device-mockup"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("device-mockup")}
             />
@@ -606,7 +652,7 @@ export function WorkbenchApp() {
 
           {activeSection === "code-snapshot" && (
             <CodeSnapshotToolView
-              key={incomingPayload?.timestamp ?? "code-snapshot-default"}
+              key={incomingPayload?.timestamp ?? "code-snapshot"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("code-snapshot")}
             />
@@ -614,25 +660,31 @@ export function WorkbenchApp() {
 
           {activeSection === "auto-caption-studio" && (
             <AutoCaptionStudioToolView
+              key={incomingPayload?.timestamp ?? "auto-caption-studio"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("auto-caption-studio")}
             />
           )}
 
           {activeSection === "device-mockup-3d-video" && (
             <DeviceMockup3dVideoToolView
+              key={incomingPayload?.timestamp ?? "device-mockup-3d-video"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("device-mockup-3d-video")}
             />
           )}
 
           {activeSection === "text-video-editor" && (
             <TextVideoEditorToolView
+              key={incomingPayload?.timestamp ?? "text-video-editor"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("text-video-editor")}
             />
           )}
 
           {activeSection === "caption-burner" && (
             <CaptionBurnerToolView
-              key={incomingPayload?.timestamp ?? "caption-burner-default"}
+              key={incomingPayload?.timestamp ?? "caption-burner"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("caption-burner")}
             />
@@ -640,14 +692,15 @@ export function WorkbenchApp() {
 
           {activeSection === "gif-maker" && (
             <GifMakerToolView
-              initialFile={incomingPayload?.kind === "video" ? incomingPayload.file : undefined}
+              key={incomingPayload?.timestamp ?? "gif-maker"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("gif-maker")}
             />
           )}
 
           {activeSection === "annotator-studio" && (
             <AnnotatorToolView
-              key={incomingPayload?.timestamp ?? "annotator-studio-default"}
+              key={incomingPayload?.timestamp ?? "annotator-studio"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("annotator-studio")}
             />
@@ -655,7 +708,7 @@ export function WorkbenchApp() {
 
           {activeSection === "video-trimmer" && (
             <VideoTrimmerToolView
-              key={incomingPayload?.timestamp ?? "video-trimmer-default"}
+              key={incomingPayload?.timestamp ?? "video-trimmer"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("video-trimmer")}
             />
@@ -663,7 +716,7 @@ export function WorkbenchApp() {
 
           {activeSection === "quote-studio" && (
             <QuoteStudioToolView
-              key={incomingPayload?.timestamp ?? "quote-studio-default"}
+              key={incomingPayload?.timestamp ?? "quote-studio"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("quote-studio")}
             />
@@ -671,7 +724,7 @@ export function WorkbenchApp() {
 
           {activeSection === "qr-studio" && (
             <QrStudioToolView
-              key={incomingPayload?.timestamp ?? "qr-studio-default"}
+              key={incomingPayload?.timestamp ?? "qr-studio"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("qr-studio")}
             />
@@ -679,7 +732,7 @@ export function WorkbenchApp() {
 
           {activeSection === "media-kit" && (
             <MediaKitToolView
-              key={incomingPayload?.timestamp ?? "media-kit-default"}
+              key={incomingPayload?.timestamp ?? "media-kit"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("media-kit")}
             />
@@ -687,16 +740,26 @@ export function WorkbenchApp() {
 
           {activeSection === "sponsor-invoice" && (
             <SponsorInvoiceToolView
+              key={incomingPayload?.timestamp ?? "sponsor-invoice"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("sponsor-invoice")}
             />
           )}
 
           {activeSection === "og-studio" && (
-            <OgStudioToolView onRunComplete={() => incrementToolCount("og-studio")} />
+            <OgStudioToolView
+              key={incomingPayload?.timestamp ?? "og-studio"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("og-studio")}
+            />
           )}
 
           {activeSection === "favicon-studio" && (
-            <FaviconStudioToolView onRunComplete={() => incrementToolCount("favicon-studio")} />
+            <FaviconStudioToolView
+              key={incomingPayload?.timestamp ?? "favicon-studio"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("favicon-studio")}
+            />
           )}
 
           {activeSection === "bg-cutout" && (
@@ -708,6 +771,8 @@ export function WorkbenchApp() {
               }
             >
               <BgCutoutToolView
+                key={incomingPayload?.timestamp ?? "bg-cutout"}
+                incomingPayload={incomingPayload}
                 onRunComplete={() => incrementToolCount("bg-cutout")}
               />
             </Suspense>
@@ -715,6 +780,8 @@ export function WorkbenchApp() {
 
           {activeSection === "before-after" && (
             <BeforeAfterToolView
+              key={incomingPayload?.timestamp ?? "before-after"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("before-after")}
             />
           )}
@@ -727,6 +794,8 @@ export function WorkbenchApp() {
 
           {activeSection === "chapter-builder" && (
             <ChapterBuilderToolView
+              key={incomingPayload?.timestamp ?? "chapter-builder"}
+              incomingPayload={incomingPayload}
               shortcutsEnabled={!commandOpen && !settingsOpen}
               onRunComplete={() => incrementToolCount("chapter-builder")}
             />
@@ -734,7 +803,7 @@ export function WorkbenchApp() {
 
           {activeSection === "headline-scorer" && (
             <HeadlineScorerToolView
-              key={incomingPayload?.timestamp ?? "headline-scorer-default"}
+              key={incomingPayload?.timestamp ?? "headline-scorer"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("headline-scorer")}
             />
@@ -767,7 +836,8 @@ export function WorkbenchApp() {
               }
             >
               <PdfStudioToolView
-                initialFiles={initialPdfFiles}
+                key={incomingPayload?.timestamp ?? "pdf-studio"}
+                incomingPayload={incomingPayload}
                 onRunComplete={() => incrementToolCount("pdf-studio")}
               />
             </Suspense>
@@ -775,22 +845,90 @@ export function WorkbenchApp() {
 
           {activeSection === "launch-planner" && (
             <LaunchPlannerToolView
+              key={incomingPayload?.timestamp ?? "launch-planner"}
+              incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("launch-planner")}
             />
           )}
 
-          {activeSection === "ig-grid-planner" && <IgGridPlannerToolView onRunComplete={() => incrementToolCount("ig-grid-planner")} />}
-          {activeSection === "ig-panorama-splitter" && <IgPanoramaSplitterToolView onRunComplete={() => incrementToolCount("ig-panorama-splitter")} />}
-          {activeSection === "ig-reel-cover-studio" && <IgReelCoverStudioToolView onRunComplete={() => incrementToolCount("ig-reel-cover-studio")} />}
-          {activeSection === "ig-story-highlight-studio" && <IgStoryHighlightStudioToolView onRunComplete={() => incrementToolCount("ig-story-highlight-studio")} />}
+          {activeSection === "ig-grid-planner" && (
+            <IgGridPlannerToolView
+              key={incomingPayload?.timestamp ?? "ig-grid-planner"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("ig-grid-planner")}
+            />
+          )}
+          {activeSection === "ig-panorama-splitter" && (
+            <IgPanoramaSplitterToolView
+              key={incomingPayload?.timestamp ?? "ig-panorama-splitter"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("ig-panorama-splitter")}
+            />
+          )}
+          {activeSection === "ig-reel-cover-studio" && (
+            <IgReelCoverStudioToolView
+              key={incomingPayload?.timestamp ?? "ig-reel-cover-studio"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("ig-reel-cover-studio")}
+            />
+          )}
+          {activeSection === "ig-story-highlight-studio" && (
+            <IgStoryHighlightStudioToolView
+              key={incomingPayload?.timestamp ?? "ig-story-highlight-studio"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("ig-story-highlight-studio")}
+            />
+          )}
           {activeSection === "ig-caption-formatter" && <IgCaptionFormatterToolView onRunComplete={() => incrementToolCount("ig-caption-formatter")} />}
-          {activeSection === "shortform-safezone-checker" && <ShortformSafezoneCheckerToolView onRunComplete={() => incrementToolCount("shortform-safezone-checker")} />}
-          {activeSection === "tiktok-slideshow-maker" && <TiktokSlideshowMakerToolView onRunComplete={() => incrementToolCount("tiktok-slideshow-maker")} />}
-          {activeSection === "video-compressor-social" && <VideoCompressorSocialToolView onRunComplete={() => incrementToolCount("video-compressor-social")} />}
-          {activeSection === "hook-retention-timer" && <HookRetentionTimerToolView onRunComplete={() => incrementToolCount("hook-retention-timer")} />}
-          {activeSection === "video-audio-extractor" && <VideoAudioExtractorToolView onRunComplete={() => incrementToolCount("video-audio-extractor")} />}
-          {activeSection === "x-profile-banner-simulator" && <XProfileBannerSimulatorToolView onRunComplete={() => incrementToolCount("x-profile-banner-simulator")} />}
-          {activeSection === "x-media-grid-composer" && <XMediaGridComposerToolView onRunComplete={() => incrementToolCount("x-media-grid-composer")} />}
+          {activeSection === "shortform-safezone-checker" && (
+            <ShortformSafezoneCheckerToolView
+              key={incomingPayload?.timestamp ?? "shortform-safezone-checker"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("shortform-safezone-checker")}
+            />
+          )}
+          {activeSection === "tiktok-slideshow-maker" && (
+            <TiktokSlideshowMakerToolView
+              key={incomingPayload?.timestamp ?? "tiktok-slideshow-maker"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("tiktok-slideshow-maker")}
+            />
+          )}
+          {activeSection === "video-compressor-social" && (
+            <VideoCompressorSocialToolView
+              key={incomingPayload?.timestamp ?? "video-compressor-social"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("video-compressor-social")}
+            />
+          )}
+          {activeSection === "hook-retention-timer" && (
+            <HookRetentionTimerToolView
+              key={incomingPayload?.timestamp ?? "hook-retention-timer"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("hook-retention-timer")}
+            />
+          )}
+          {activeSection === "video-audio-extractor" && (
+            <VideoAudioExtractorToolView
+              key={incomingPayload?.timestamp ?? "video-audio-extractor"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("video-audio-extractor")}
+            />
+          )}
+          {activeSection === "x-profile-banner-simulator" && (
+            <XProfileBannerSimulatorToolView
+              key={incomingPayload?.timestamp ?? "x-profile-banner-simulator"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("x-profile-banner-simulator")}
+            />
+          )}
+          {activeSection === "x-media-grid-composer" && (
+            <XMediaGridComposerToolView
+              key={incomingPayload?.timestamp ?? "x-media-grid-composer"}
+              incomingPayload={incomingPayload}
+              onRunComplete={() => incrementToolCount("x-media-grid-composer")}
+            />
+          )}
           {activeSection === "x-longform-formatter" && <XLongformFormatterToolView onRunComplete={() => incrementToolCount("x-longform-formatter")} />}
           {activeSection === "social-stat-chart-card" && <SocialStatChartCardToolView onRunComplete={() => incrementToolCount("social-stat-chart-card")} />}
           {activeSection === "crosspost-caption-adapter" && <CrosspostCaptionAdapterToolView onRunComplete={() => incrementToolCount("crosspost-caption-adapter")} />}
@@ -816,12 +954,14 @@ export function WorkbenchApp() {
         onUpdate={setSettings}
       />
 
-      <UniversalDropPickerModal
-        files={pendingDropFiles}
-        onSelectTool={handleSelectDroppedTool}
-        onReplaceFiles={setPendingDropFiles}
-        onClose={() => setPendingDropFiles(null)}
-      />
+      {pendingDropFiles && (
+        <UniversalDropPickerModal
+          files={pendingDropFiles}
+          onSelectTool={handleSelectDroppedTool}
+          onReplaceFiles={handleDropFiles}
+          onClose={() => setPendingDropFiles(null)}
+        />
+      )}
 
       {toast && (
         <div className="fixed right-5 bottom-5 z-50 flex items-center gap-2 rounded-[5px] border border-hairline-strong bg-surface px-3.5 py-2 text-[12px] text-ink">

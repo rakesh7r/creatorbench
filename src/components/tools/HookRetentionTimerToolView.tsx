@@ -3,13 +3,18 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Clipboard, Download, Film, Pause, Play, Scissors, Trash2, Upload } from "lucide-react";
 import { analyzeHookPacing, exportHookChecklist, formatHookTime, type HookCut } from "@/lib/hook-retention-timer";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const panel = "min-w-0 rounded-2xl border border-hairline bg-surface p-4 sm:p-5";
 const field = "min-w-0 rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-butter";
 const button = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-hairline-strong px-3 py-2 text-xs font-semibold hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-butter disabled:opacity-45";
 const primary = `${button} bg-butter text-butter-ink hover:bg-butter-hover`;
 
-export function HookRetentionTimerToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function HookRetentionTimerToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [source, setSource] = useState<{ url: string; name: string } | null>(null);
   const [duration, setDuration] = useState(0);
   const [time, setTime] = useState(0);
@@ -61,6 +66,10 @@ export function HookRetentionTimerToolView({ onRunComplete }: { onRunComplete?: 
     setLoopHook(false);
     setStatus("Video stays on your device. Mark each visual change as you watch.");
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "video" && file) loadVideo(file);
+  });
 
   function seek(next: number) {
     const video = videoRef.current;

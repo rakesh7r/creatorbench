@@ -15,6 +15,7 @@ import {
   validIconText,
 } from "@/lib/favicon-studio";
 import type { FaviconDesign, FaviconSource } from "@/lib/favicon-studio";
+import type { IncomingPayload } from "@/types/workbench";
 
 const PANEL = "min-w-0 rounded-lg border border-hairline bg-surface";
 const BUTTON = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-hairline-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45";
@@ -198,11 +199,15 @@ function IconPreviews({ design, source, appName }: {
   );
 }
 
-export function FaviconStudioToolView({ onRunComplete }: { onRunComplete: () => void }) {
-  const [mode, setMode] = useState<FaviconSource["kind"]>("monogram");
+export function FaviconStudioToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete: () => void;
+}) {
+  const initialLogo = incomingPayload?.kind === "image" ? incomingPayload.file : undefined;
+  const [mode, setMode] = useState<FaviconSource["kind"]>(initialLogo ? "logo" : "monogram");
   const [text, setText] = useState("A");
   const [weight, setWeight] = useState(800);
-  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoFile, setLogoFile] = useState<File | null>(initialLogo ?? null);
   const [logoResult, setLogoResult] = useState<{
     file: File;
     image?: HTMLImageElement;

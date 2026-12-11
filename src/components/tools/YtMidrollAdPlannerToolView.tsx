@@ -8,13 +8,18 @@ import {
   INTRO_SECONDS, isMidrollEligible, MAX_VIDEO_SECONDS, MIDROLL_STRATEGIES, midrollPlacementLabel,
   OUTRO_SECONDS, suggestMidrollSlots, type MidrollSpacing,
 } from "@/lib/yt-midroll-ad-planner";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const panel = "min-w-0 rounded-2xl border border-hairline bg-surface p-4 sm:p-5";
 const field = "min-w-0 rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-butter";
 const button = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-hairline-strong px-3 py-2 text-xs font-semibold hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-butter disabled:opacity-45";
 const primary = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-butter px-3 py-2 text-xs font-semibold text-butter-ink hover:bg-butter-hover focus-visible:outline-2 focus-visible:outline-butter disabled:opacity-45";
 
-export function YtMidrollAdPlannerToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function YtMidrollAdPlannerToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [durationInput, setDurationInput] = useState("");
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [markerInput, setMarkerInput] = useState("");
@@ -77,6 +82,10 @@ export function YtMidrollAdPlannerToolView({ onRunComplete }: { onRunComplete?: 
     setPendingFile(file);
     setStatus(`Reading duration from ${file.name}…`);
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if ((kind === "video" || kind === "audio") && file) loadFile(file);
+  });
 
   function suggestSlots() {
     const next = suggestMidrollSlots(duration, spacing, [...markerTimes]);

@@ -7,6 +7,8 @@ import {
   REEL_HEIGHT, REEL_WIDTH, renderReelCover,
   type CoverBackdrop, type CoverDesign, type CoverPreset, type GridRatio,
 } from "@/lib/ig-reel-cover-studio";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const panel = "min-w-0 rounded-2xl border border-hairline bg-surface p-4 sm:p-5";
 const field = "w-full min-w-0 rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-butter";
@@ -17,7 +19,10 @@ const ratios = ["3:4", "1:1"] as const;
 const initialPreset = "Bold Center Pill";
 const profileTiles = ["bg-stone-500/35", "bg-rose-900/30", "bg-amber-800/35", "bg-teal-800/30", "bg-indigo-900/35"];
 
-export function IgReelCoverStudioToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function IgReelCoverStudioToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [preset, setPreset] = useState<CoverPreset>(initialPreset);
   const [design, setDesign] = useState<CoverDesign>({
     ...COVER_PRESETS[initialPreset],
@@ -90,6 +95,10 @@ export function IgReelCoverStudioToolView({ onRunComplete }: { onRunComplete?: (
     const video = file.type.startsWith("video/") || /\.(mp4|m4v|mov|webm|ogv|avi|mkv)$/i.test(file.name);
     setSource({ url: URL.createObjectURL(file), name: file.name, video });
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if ((kind === "video" || kind === "image") && file) loadBackdrop(file);
+  });
 
   function captureFrame() {
     const video = videoRef.current;

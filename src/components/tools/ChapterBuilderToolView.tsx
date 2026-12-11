@@ -11,6 +11,8 @@ import {
   formatYouTubeDescription, parseChapterList, parseChapterTime, sortChapters,
   validateYouTubeChapters, type Chapter,
 } from "@/lib/chapter-builder";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 interface ChapterRow {
   id: string;
@@ -84,9 +86,11 @@ async function captureStill(source: string, time: number, signal: AbortSignal): 
 }
 
 export function ChapterBuilderToolView({
+  incomingPayload,
   shortcutsEnabled,
   onRunComplete,
 }: {
+  incomingPayload?: IncomingPayload | null;
   shortcutsEnabled: boolean;
   onRunComplete: () => void;
 }) {
@@ -160,6 +164,10 @@ export function ChapterBuilderToolView({
     setSource(file ? { name: file.name, url: URL.createObjectURL(file) } : null);
     setStatus("");
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "video" && file) loadVideo(file);
+  });
 
   function seek(seconds: number) {
     if (!canSeek) return;

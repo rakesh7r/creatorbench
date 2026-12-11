@@ -10,6 +10,8 @@ import {
   type Point, type StickerKind, type ThumbnailBackground, type ThumbnailFormat,
   type ThumbnailLayer, type ThumbnailScene, type ThumbnailWidth,
 } from "@/lib/yt-thumbnail-designer";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const button = "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border border-hairline-strong px-2.5 py-1.5 text-xs font-medium hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50";
 const field = "min-w-0 rounded-md border border-hairline-strong bg-canvas px-2.5 py-1.5 text-xs text-ink";
@@ -99,7 +101,10 @@ function layerLabel(layer: ThumbnailLayer) {
   return layer.text.trim().replace(/\s+/g, " ") || "Empty text layer";
 }
 
-export function YtThumbnailDesignerToolView({ onRunComplete }: { onRunComplete: () => void }) {
+export function YtThumbnailDesignerToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete: () => void;
+}) {
   const [scene, setScene] = useState(INITIAL_THUMBNAIL);
   const [selected, setSelected] = useState("headline");
   const [grid, setGrid] = useState(false);
@@ -225,6 +230,10 @@ export function YtThumbnailDesignerToolView({ onRunComplete }: { onRunComplete: 
       URL.revokeObjectURL(url);
     }
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) void loadImage(file, "background");
+  });
 
   function stagePoint(event: PointerEvent<HTMLCanvasElement>): Point {
     const rect = event.currentTarget.getBoundingClientRect();

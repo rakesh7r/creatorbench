@@ -80,8 +80,8 @@ export function CaptionBurnerToolView({
     { width: 1280, height: 720 }
   );
   const [cues, setCues] = useState<CaptionCue[]>(() => {
-    if (incomingPayload?.kind === "text" && incomingPayload.text) {
-      const parsed = parseSubtitleFile(incomingPayload.text);
+    if ((incomingPayload?.kind === "text" || incomingPayload?.kind === "subtitle") && incomingPayload.text) {
+      const parsed = parseSubtitleFile(incomingPayload.text, incomingPayload.file?.name);
       if (parsed.length > 0) return parsed;
     }
     return SAMPLE_CAPTION_CUES;

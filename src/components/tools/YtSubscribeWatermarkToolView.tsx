@@ -15,6 +15,7 @@ import {
   WATERMARK_WIDTH,
 } from "@/lib/yt-subscribe-watermark";
 import type { WatermarkDesign } from "@/lib/yt-subscribe-watermark";
+import type { IncomingPayload } from "@/types/workbench";
 
 const PANEL = "min-w-0 rounded-lg border border-hairline bg-surface";
 const LABEL = "grid min-w-0 gap-1.5 text-xs font-medium text-ink-muted";
@@ -59,11 +60,17 @@ function Slider({ label, value, max, unit, disabled, onChange }: {
   );
 }
 
-export function YtSubscribeWatermarkToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function YtSubscribeWatermarkToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [design, setDesign] = useState(WATERMARK_PRESETS[0].design);
+  const initialLogo = incomingPayload?.kind === "image" ? incomingPayload.file : undefined;
+  const [design, setDesign] = useState(() =>
+    (initialLogo && WATERMARK_PRESETS.find(({ id }) => id === "logo")?.design) || WATERMARK_PRESETS[0].design
+  );
   const [scene, setScene] = useState(0);
-  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoFile, setLogoFile] = useState<File | null>(initialLogo ?? null);
   const [logoResult, setLogoResult] = useState<{
     file: File;
   } & ({ image: HTMLImageElement } | { error: string })>();

@@ -51,8 +51,11 @@ import {
   type SponsorInvoiceAssets,
   type SponsorInvoiceData,
 } from "@/lib/sponsor-invoice";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 interface SponsorInvoiceToolViewProps {
+  incomingPayload?: IncomingPayload | null;
   onRunComplete: () => void;
 }
 
@@ -211,7 +214,7 @@ function emptyProfileSnapshot(): string {
   return "";
 }
 
-export function SponsorInvoiceToolView({ onRunComplete }: SponsorInvoiceToolViewProps) {
+export function SponsorInvoiceToolView({ incomingPayload, onRunComplete }: SponsorInvoiceToolViewProps) {
   const [draft, setDraft] = useState<SponsorInvoiceData>(() => cloneInvoiceData());
   const [profileMode, setProfileMode] = useState<"stored" | "local">("stored");
   const [activeTab, setActiveTab] = useState<EditorTab>("parties");
@@ -343,6 +346,10 @@ export function SponsorInvoiceToolView({ onRunComplete }: SponsorInvoiceToolView
     };
     image.src = url;
   };
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) loadLogoFile(file);
+  });
 
   const handleSaveProfile = () => {
     const logoDataUrl = assets.logoImage ? logoToDataUrl(assets.logoImage) : undefined;

@@ -9,6 +9,8 @@ import {
   buildPdf, normalizeRotation, parsePageRange, pdfFilename, readPdf, splitPdfPages,
   type PdfPageEdit, type PdfSource,
 } from "@/lib/pdf-studio";
+import { getIncomingFiles } from "@/lib/universal-drop";
+import type { IncomingPayload } from "@/types/workbench";
 
 type Source = PdfSource & { id: string };
 type PageCard = PdfPageEdit & { id: string; selected: boolean; source: Source };
@@ -55,8 +57,8 @@ async function loadFiles(files: readonly File[], signal: AbortSignal) {
   return { loaded, errors };
 }
 
-export default function PdfStudioToolView({ initialFiles, onRunComplete }: {
-  initialFiles: readonly File[];
+export default function PdfStudioToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
   onRunComplete: () => void;
 }) {
   const picker = useRef<HTMLInputElement>(null);
@@ -72,7 +74,7 @@ export default function PdfStudioToolView({ initialFiles, onRunComplete }: {
   const [numberPages, setNumberPages] = useState(false);
   const [filename, setFilename] = useState("document.pdf");
   const [dragging, setDragging] = useState(false);
-  const [busy, setBusy] = useState<"import" | "export" | null>(initialFiles.length ? "import" : null);
+  const [busy, setBusy] = useState<"import" | "export" | null>(incomingPayload?.kind === "pdf" ? "import" : null);
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [exportError, setExportError] = useState("");
   const [outputs, setOutputs] = useState<Output[]>([]);
@@ -99,11 +101,12 @@ export default function PdfStudioToolView({ initialFiles, onRunComplete }: {
   useEffect(() => {
     const controller = new AbortController();
     lifetime.current = controller;
-    if (initialFiles.length) {
-      void loadFiles(initialFiles, controller.signal).then((result) => finishInitialImport(result, controller.signal));
+    if (incomingPayload?.kind === "pdf") {
+      void loadFiles(getIncomingFiles(incomingPayload), controller.signal)
+        .then((result) => finishInitialImport(result, controller.signal));
     }
     return () => controller.abort();
-  }, [initialFiles]);
+  }, [incomingPayload]);
 
   function addFiles(files: File[]) {
     const signal = lifetime.current?.signal;

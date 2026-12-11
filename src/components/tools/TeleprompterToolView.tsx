@@ -34,7 +34,7 @@ export function TeleprompterToolView({
   onRunComplete,
 }: TeleprompterToolViewProps) {
   const [script, setScript] = useState(() =>
-    incomingPayload?.kind === "text" && incomingPayload.text
+    (incomingPayload?.kind === "text" || incomingPayload?.kind === "subtitle") && incomingPayload.text
       ? incomingPayload.text
       : DEFAULT_PROMPTER_SCRIPT
   );

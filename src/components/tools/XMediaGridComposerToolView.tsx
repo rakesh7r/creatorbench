@@ -9,6 +9,9 @@ import {
   buildMediaGridZip, DEFAULT_MEDIA_FOCUS, getMediaCrop, getMediaGrid, MAX_MEDIA_ZOOM,
   mediaSlotFilename, type MediaExportFormat, type MediaFocus,
 } from "@/lib/x-media-grid-composer";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import { getIncomingFiles } from "@/lib/universal-drop";
+import type { IncomingPayload } from "@/types/workbench";
 
 interface MediaImage {
   id: string;
@@ -135,7 +138,10 @@ const cropControls = [
   { key: "zoom", label: "Zoom", min: 1, max: MAX_MEDIA_ZOOM },
 ] as const;
 
-export function XMediaGridComposerToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function XMediaGridComposerToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [images, setImages] = useState<MediaImage[]>([]);
   const [selectedId, setSelectedId] = useState<string>();
   const [natural, setNatural] = useState(false);
@@ -211,6 +217,12 @@ export function XMediaGridComposerToolView({ onRunComplete }: { onRunComplete?: 
       ].filter(Boolean).join(" "));
     });
   }
+
+  useIncomingPayload(incomingPayload, (payload) => {
+    if (payload.kind === "image") {
+      void addImages(() => getIncomingFiles(payload).map((data) => ({ name: data.name, data })));
+    }
+  });
 
   function moveImage(from: number, to: number) {
     setImages((current) => {

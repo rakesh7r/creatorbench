@@ -19,6 +19,8 @@ import {
   type PollOptionLetter,
   type TeaserPreset,
 } from "@/lib/yt-community-post-studio";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 type Mode = "teaser" | "poll";
 type Activity = "Reading image…" | "Preparing export…" | "Copying text…";
@@ -98,7 +100,10 @@ function CardPreview({ draw, description }: { draw: DrawCard; description?: stri
   );
 }
 
-export function YtCommunityPostStudioToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function YtCommunityPostStudioToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const id = useId();
   const [mode, setMode] = useState<Mode>("teaser");
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -178,6 +183,10 @@ export function YtCommunityPostStudioToolView({ onRunComplete }: { onRunComplete
       if (!signal.aborted) apply(photo);
     });
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) void upload(file, setAvatar);
+  });
 
   function exportPost() {
     if (!canExport) return;

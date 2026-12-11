@@ -219,9 +219,12 @@ export interface ToolCategory {
   label: string;
 }
 
+export type UniversalDropKind = "image" | "video" | "audio" | "pdf" | "subtitle" | "json" | "text";
+
 export interface IncomingPayload {
-  kind: "image" | "text" | "video" | "audio";
+  kind: UniversalDropKind;
   file?: File;
+  files?: File[];
   text?: string;
   source: "drop" | "paste" | "picker";
   timestamp: number;

@@ -67,8 +67,11 @@ import {
   type CaptionExportProgress,
   type CaptionExportResult,
 } from "@/lib/auto-caption-studio/video-exporter";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 interface AutoCaptionStudioToolViewProps {
+  incomingPayload?: IncomingPayload | null;
   onRunComplete?: () => void;
 }
 
@@ -203,6 +206,7 @@ function probeFiniteVideoDuration(
 }
 
 export function AutoCaptionStudioToolView({
+  incomingPayload,
   onRunComplete,
 }: AutoCaptionStudioToolViewProps) {
   // Media state
@@ -473,11 +477,12 @@ export function AutoCaptionStudioToolView({
   }, []);
 
   const handleImportSubtitles = useCallback(
-    async (file: File) => {
+    async (file?: File, text?: string) => {
+      if (!file && text === undefined) return;
       setErrorMessage(null);
       try {
-        const text = await file.text();
-        const words = parseSubtitleToWords(text, file.name);
+        const content = text ?? (await file?.text()) ?? "";
+        const words = parseSubtitleToWords(content, file?.name);
         if (words.length === 0) {
           setErrorMessage("No valid SRT or VTT cues found in that file.");
           return;
@@ -487,7 +492,7 @@ export function AutoCaptionStudioToolView({
         setSelectedWordRef(null);
         setActiveTab("transcript");
         setStatusMessage(
-          `Imported ${words.length} timed words (${chunked.length} short-form lines) from ${file.name}.`,
+          `Imported ${words.length} timed words (${chunked.length} short-form lines) from ${file?.name ?? "pasted subtitles"}.`,
         );
       } catch {
         setErrorMessage("Could not read subtitle file.");
@@ -495,6 +500,11 @@ export function AutoCaptionStudioToolView({
     },
     [history, style.maxWordsPerLine],
   );
+
+  useIncomingPayload(incomingPayload, ({ kind, file, text }) => {
+    if (kind === "video" && file) loadLocalVideo(file);
+    if (kind === "subtitle") void handleImportSubtitles(file, text);
+  });
 
   const handleLoadBuiltInDemo = async () => {
     if (isGeneratingDemo || isTranscribing || isExporting) return;

@@ -20,6 +20,8 @@ import {
   type Size,
   type Trim,
 } from "@/lib/yt-shorts-extractor";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const BUTTON = "inline-flex items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-3 py-2 font-medium text-ink hover:bg-surface-hover disabled:opacity-50";
 const PRIMARY = "inline-flex items-center justify-center gap-2 rounded-md bg-butter px-3.5 py-2 font-semibold text-butter-ink hover:bg-butter-hover disabled:opacity-50";
@@ -36,7 +38,10 @@ const REGION_LABELS = { focus: "Focal crop", top: "Top · Facecam", bottom: "Bot
 
 type Region = keyof typeof REGION_LABELS;
 
-export function YtShortsExtractorToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function YtShortsExtractorToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [source, setSource] = useState<{ file: File; revision: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -52,6 +57,10 @@ export function YtShortsExtractorToolView({ onRunComplete }: { onRunComplete?: (
     setError("");
     setSource((previous) => ({ file, revision: (previous?.revision ?? 0) + 1 }));
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "video" && file) load(file);
+  });
 
   return (
     <div

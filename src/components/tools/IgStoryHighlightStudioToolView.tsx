@@ -9,6 +9,8 @@ import {
   createHighlightPack, createHighlightZip, highlightCoverSvg, highlightFilenames,
   type HighlightCover, type HighlightTheme, type HighlightStyle, type HighlightSymbol,
 } from "@/lib/ig-story-highlight-studio";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const panel = "min-w-0 rounded-2xl border border-hairline bg-surface p-4 sm:p-5";
 const field = "mt-1.5 w-full rounded-lg border border-hairline-strong bg-canvas px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-butter";
@@ -123,7 +125,10 @@ function drawStory(canvas: HTMLCanvasElement, image: HTMLImageElement | null, op
   }
 }
 
-export function IgStoryHighlightStudioToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function IgStoryHighlightStudioToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const id = useId();
   const [tab, setTab] = useState<"story" | "covers">("story");
   const [image, setImage] = useState<HTMLImageElement | null>(null);
@@ -147,7 +152,8 @@ export function IgStoryHighlightStudioToolView({ onRunComplete }: { onRunComplet
     if (!file) return;
     const request = ++loading.current;
     setStatus("");
-    if (!/^image\/(png|jpeg|webp|avif|gif)$/.test(file.type) || file.size > 30 * 1024 * 1024) {
+    const supported = /^image\/(png|jpeg|webp|avif|gif)$/.test(file.type) || /\.(png|jpe?g|webp|avif|gif)$/i.test(file.name);
+    if (!supported || file.size > 30 * 1024 * 1024) {
       setStatus("Choose a PNG, JPEG, WebP, AVIF or GIF under 30 MB. Animated files use a still frame."); return;
     }
     const url = URL.createObjectURL(file);
@@ -160,6 +166,10 @@ export function IgStoryHighlightStudioToolView({ onRunComplete }: { onRunComplet
     } catch (error) { if (request === loading.current) setStatus(error instanceof Error ? error.message : "Could not open the image."); }
     finally { URL.revokeObjectURL(url); }
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) void openFile(file);
+  });
 
   async function runExport(action: () => Promise<{ blob: Blob; filename: string }>) {
     if (exporting.current) return;

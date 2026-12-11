@@ -15,6 +15,9 @@ import {
   type BatchResizeRule,
 } from "@/lib/batch-image";
 import { formatBytes, type OutputImageFormat } from "@/lib/image-processor";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import { getIncomingFiles } from "@/lib/universal-drop";
+import type { IncomingPayload } from "@/types/workbench";
 
 interface QueueItem {
   id: number;
@@ -61,9 +64,11 @@ function downloadBlob(blob: Blob, filename: string) {
 }
 
 export function BatchImageToolView({
+  incomingPayload,
   defaultQuality,
   onRunComplete,
 }: {
+  incomingPayload?: IncomingPayload | null;
   defaultQuality: number;
   onRunComplete: () => void;
 }) {
@@ -146,6 +151,10 @@ export function BatchImageToolView({
     operation.current = null;
     if (!controller.signal.aborted) setActivity(null);
   }
+
+  useIncomingPayload(incomingPayload, (payload) => {
+    if (payload.kind === "image") void addFiles(getIncomingFiles(payload));
+  });
 
   async function startBatch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

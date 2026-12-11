@@ -3,6 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import { Copy, Download, Search, Upload } from "lucide-react";
 import { cleanTranscript, findSoundbites, parseTranscript } from "@/lib/yt-transcript-cleaner";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const DEMO = `0:00
 [Music]
@@ -49,7 +51,10 @@ function formatDuration(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export function YtTranscriptCleanerToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function YtTranscriptCleanerToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [raw, setRaw] = useState("");
   const [stripTimestamps, setStripTimestamps] = useState(true);
   const [removeCues, setRemoveCues] = useState(true);
@@ -93,6 +98,12 @@ export function YtTranscriptCleanerToolView({ onRunComplete }: { onRunComplete?:
       if (revision === sourceRevision.current) setStatus("Could not read this file. Try uploading it again.");
     }
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file, text }) => {
+    if (kind !== "text" && kind !== "subtitle") return;
+    if (text !== undefined) loadText(text, file ? `Loaded ${file.name}.` : undefined);
+    else if (file) void upload(file);
+  });
 
   async function copy(text: string, isTranscript: boolean) {
     try {

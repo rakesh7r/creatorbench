@@ -10,6 +10,9 @@ import {
   type ComparisonBadge, type ComparisonImages, type ComparisonLayout,
   type ComparisonSettings, type Corner, type ImageSide,
 } from "@/lib/before-after";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import { detectUniversalDropKind, getIncomingFiles } from "@/lib/universal-drop";
+import type { IncomingPayload } from "@/types/workbench";
 
 const layouts = [
   { id: "horizontal", label: "Horizontal Split", icon: Columns2 },
@@ -70,7 +73,10 @@ function RangeField({ label, value, max, onChange }: {
   );
 }
 
-export function BeforeAfterToolView({ onRunComplete }: { onRunComplete: () => void }) {
+export function BeforeAfterToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete: () => void;
+}) {
   const [settings, setSettings] = useState(initialSettings);
   const [sources, setSources] = useState<Sources>({ before: null, after: null });
   const [pending, setPending] = useState({ before: false, after: false });
@@ -160,6 +166,14 @@ export function BeforeAfterToolView({ onRunComplete }: { onRunComplete: () => vo
       if (request === requests[side]) setPending((current) => ({ ...current, [side]: false }));
     }
   }
+
+  useIncomingPayload(incomingPayload, (payload) => {
+    if (payload.kind !== "image") return;
+    const [before, after] = getIncomingFiles(payload)
+      .filter((file) => detectUniversalDropKind(file) === "image");
+    if (before) void loadImage("before", before);
+    if (after) void loadImage("after", after);
+  });
 
   function dragDivider(event: PointerEvent<HTMLDivElement>) {
     const bounds = event.currentTarget.getBoundingClientRect();

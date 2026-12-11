@@ -5,6 +5,8 @@ import {
   INITIAL_BANNER, encodeBanner, renderBanner,
   type BannerFormat, type BannerScene, type BannerZone,
 } from "@/lib/yt-channel-banner-studio";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const panel = "min-w-0 rounded-xl border border-hairline bg-surface";
 const field = "w-full min-w-0 rounded-md border border-hairline-strong bg-canvas px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-butter";
@@ -69,7 +71,10 @@ function ImagePicker({ label, onPick, onRemove }: {
   );
 }
 
-export function YtChannelBannerStudioToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function YtChannelBannerStudioToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [scene, setScene] = useState(INITIAL_BANNER);
   const [zones, setZones] = useState<BannerZone[]>(["mobile"]);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
@@ -141,6 +146,10 @@ export function YtChannelBannerStudioToolView({ onRunComplete }: { onRunComplete
       URL.revokeObjectURL(url);
     }
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "image" && file) void loadImage(file, "photo");
+  });
 
   async function exportBanner() {
     setExporting(true);

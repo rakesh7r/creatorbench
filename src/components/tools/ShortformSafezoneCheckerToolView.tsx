@@ -7,6 +7,9 @@ import {
   FRAME_HEIGHT, FRAME_WIDTH, MODE_LABELS, checkSafeZoneOverlap, fitFrame,
   getSafeZone, previewToFrame, renderSafezoneOverlay, type Rect, type SafezoneMode,
 } from "@/lib/shortform-safezone-checker";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import { detectUniversalDropKind } from "@/lib/universal-drop";
+import type { IncomingPayload } from "@/types/workbench";
 
 const panel = "min-w-0 rounded-2xl border border-hairline bg-surface p-4 sm:p-5";
 const button = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-hairline-strong px-3 py-2 text-xs font-semibold hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-butter disabled:opacity-45";
@@ -35,7 +38,10 @@ function clock(seconds: number) {
   return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(2).padStart(5, "0")}`;
 }
 
-export function ShortformSafezoneCheckerToolView({ onRunComplete }: { onRunComplete?: () => void }) {
+export function ShortformSafezoneCheckerToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete?: () => void;
+}) {
   const [source, setSource] = useState<{ url: string; name: string; kind: "image" | "video" } | null>(null);
   const [mode, setMode] = useState<SafezoneMode>("universal");
   const [opacity, setOpacity] = useState(0.8);
@@ -80,14 +86,20 @@ export function ShortformSafezoneCheckerToolView({ onRunComplete }: { onRunCompl
   }, [source]);
 
   function loadFile(file: File) {
-    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-    const kind = ["mp4", "webm", "mov"].includes(extension) ? "video" : ["png", "jpg", "jpeg", "webp"].includes(extension) ? "image" : null;
-    if (!kind) { setStatus("Choose an MP4, WebM, MOV, PNG, JPG, or WebP file."); return; }
+    const kind = detectUniversalDropKind(file);
+    if (kind !== "video" && kind !== "image") {
+      setStatus("Choose an MP4, WebM, MOV, PNG, JPG, or WebP file.");
+      return;
+    }
     videoRef.current?.pause();
     setReady(false); setTime(0); setDuration(0); setPlaying(false); setSeeking(false); setSelection(null);
     setStatus("Loading local media…");
     setSource({ url: URL.createObjectURL(file), name: file.name, kind });
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if ((kind === "video" || kind === "image") && file) loadFile(file);
+  });
 
   function mediaReady(width: number, height: number) {
     if (!width || !height) return;

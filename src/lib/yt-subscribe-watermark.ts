@@ -177,7 +177,9 @@ export async function encodeWatermarkPng(canvas: HTMLCanvasElement): Promise<Blo
 }
 
 export async function loadWatermarkLogo(file: File): Promise<HTMLImageElement> {
-  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) throw new Error("Choose a PNG, JPG, or WebP logo.");
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) && !/\.(png|jpe?g|webp)$/i.test(file.name)) {
+    throw new Error("Choose a PNG, JPG, or WebP logo.");
+  }
   if (file.size > 20_000_000) throw new Error("Choose a logo smaller than 20 MB.");
   const url = URL.createObjectURL(file);
   try {

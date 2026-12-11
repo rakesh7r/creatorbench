@@ -14,6 +14,8 @@ import {
   type MasterSettings,
 } from "@/lib/audio-master";
 import { formatShortTime } from "@/lib/audiogram-studio";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 
 const action = "inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-hairline-strong bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-40";
 const primary = "inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-butter px-3 text-xs font-semibold text-butter-ink hover:bg-butter-hover disabled:opacity-40";
@@ -88,7 +90,10 @@ function Waveform({ label, metrics, progress, selected }: {
   );
 }
 
-export function AudioMasterToolView({ onRunComplete }: { onRunComplete: () => void }) {
+export function AudioMasterToolView({ incomingPayload, onRunComplete }: {
+  incomingPayload?: IncomingPayload | null;
+  onRunComplete: () => void;
+}) {
   const [input, setInput] = useState<AudioInput | null>(null);
   const [settings, setSettings] = useState(DEFAULT_MASTER);
   const [preset, setPreset] = useState<Preset | "Custom">("Podcast Voice");
@@ -193,6 +198,10 @@ export function AudioMasterToolView({ onRunComplete }: { onRunComplete: () => vo
       if (mounted.current) setLoading(false);
     }
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "audio" && file) void loadAudio(file, file.name);
+  });
 
   async function playFrom(offset: number) {
     if (!input || !master || busy) return;
