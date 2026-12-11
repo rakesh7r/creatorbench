@@ -11,7 +11,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { getToolById, TOOL_CATEGORIES, TOOLS } from "@/data/tools";
+import { getToolById, getToolsForCategory, TOOL_CATEGORIES, TOOLS } from "@/data/tools";
 import type { LocaleStrings } from "@/data/locales";
 import type { NavSection, ToolCategoryId, ToolDefinition, ToolId } from "@/types/workbench";
 import {
@@ -57,10 +57,7 @@ export function Sidebar({
   const toolsByCategory = useMemo(() => {
     const grouped = new Map<ToolCategoryId, ToolDefinition[]>();
     for (const category of TOOL_CATEGORIES) {
-      grouped.set(category.id, []);
-    }
-    for (const tool of TOOLS) {
-      grouped.get(tool.category)?.push(tool);
+      grouped.set(category.id, getToolsForCategory(category.id));
     }
     return grouped;
   }, []);

@@ -1,6 +1,12 @@
-import type { ToolCategory, ToolDefinition } from "@/types/workbench";
+import type {
+  ToolCategory,
+  ToolCategoryId,
+  ToolDefinition,
+  ToolId,
+} from "@/types/workbench";
 
 export const TOOL_CATEGORIES: ToolCategory[] = [
+  { id: "top", label: "Top" },
   { id: "image-design", label: "Image & Design" },
   { id: "youtube", label: "YouTube" },
   { id: "video-shortform", label: "Short-Form & Video" },
@@ -1064,6 +1070,35 @@ export const TOOLS: ToolDefinition[] = [
   },
 ];
 
+export const TOP_TOOL_IDS: readonly ToolId[] = [
+  "auto-caption-studio",
+  "beautifier",
+  "bg-cutout",
+  "yt-thumbnail-designer",
+  "screen-studio",
+  "video-trimmer",
+  "yt-shorts-extractor",
+  "audio-master",
+  "silence-trimmer",
+  "pdf-studio",
+  "image-compress",
+  "batch-image",
+  "device-mockup",
+  "code-snapshot",
+  "carousel-studio",
+  "annotator-studio",
+];
+
 export function getToolById(id: string): ToolDefinition | undefined {
   return TOOLS.find((t) => t.id === id);
+}
+
+export function getToolsForCategory(categoryId: ToolCategoryId): ToolDefinition[] {
+  if (categoryId === "top") {
+    const byId = new Map<ToolId, ToolDefinition>(TOOLS.map((t) => [t.id, t]));
+    return TOP_TOOL_IDS.map((id) => byId.get(id)).filter(
+      (tool): tool is ToolDefinition => Boolean(tool),
+    );
+  }
+  return TOOLS.filter((tool) => tool.category === categoryId);
 }
