@@ -11,7 +11,12 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { getToolById, getToolsForCategory, TOOL_CATEGORIES, TOOLS } from "@/data/tools";
+import {
+  ACTIVE_TOOLS,
+  getToolById,
+  getToolsForCategory,
+  TOOL_CATEGORIES,
+} from "@/data/tools";
 import type { LocaleStrings } from "@/data/locales";
 import type { NavSection, ToolCategoryId, ToolDefinition, ToolId } from "@/types/workbench";
 import {
@@ -96,7 +101,7 @@ export function Sidebar({
       id: "shortcuts",
       label: strings.navShortcuts,
       icon: <Keyboard size={14} strokeWidth={1.8} />,
-      count: TOOLS.length,
+      count: ACTIVE_TOOLS.length,
     },
   ];
 
@@ -185,16 +190,21 @@ export function Sidebar({
       {/* Scrollable Categorized Tools */}
       <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-1">
         {TOOL_CATEGORIES.map((category) => (
-          <SidebarCategoryGroup
-            key={category.id}
-            category={category}
-            tools={toolsByCategory.get(category.id) ?? []}
-            isExpanded={expandedCategories[category.id]}
-            activeSection={activeSection}
-            toolCounts={toolCounts}
-            onToggle={toggleSidebarCategory}
-            onSelectTool={handleSelect}
-          />
+          <div key={category.id}>
+            {category.id === "deprecated" && (
+              <div className="my-2 border-t border-hairline" />
+            )}
+            <SidebarCategoryGroup
+              category={category}
+              tools={toolsByCategory.get(category.id) ?? []}
+              isExpanded={expandedCategories[category.id]}
+              activeSection={activeSection}
+              toolCounts={toolCounts}
+              muted={category.id === "deprecated"}
+              onToggle={toggleSidebarCategory}
+              onSelectTool={handleSelect}
+            />
+          </div>
         ))}
       </div>
 

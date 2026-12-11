@@ -2,7 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, Search, Sparkles } from "lucide-react";
-import { getToolsForCategory, TOOL_CATEGORIES, TOOLS } from "@/data/tools";
+import {
+  ACTIVE_TOOLS,
+  getToolsForCategory,
+  TOOL_CATEGORIES,
+} from "@/data/tools";
 import type { ToolCategoryId, ToolDefinition, ToolId } from "@/types/workbench";
 import { PastelBadge } from "@/components/ui/ToolIcon";
 
@@ -15,14 +19,14 @@ export interface ToolTeaserShowcaseProps {
 type ShowcaseTab = "spotlight" | ToolCategoryId;
 
 const SPOTLIGHT_PREFERRED_IDS: ToolId[] = [
-  "code-snapshot",
-  "device-mockup",
+  "screen-studio",
+  "video-trimmer",
+  "yt-shorts-extractor",
   "audio-master",
-  "caption-burner",
+  "silence-trimmer",
   "carousel-studio",
-  "og-studio",
   "annotator-studio",
-  "gradient-studio",
+  "code-snapshot",
 ];
 
 const SPOTLIGHT_LIMIT = 8;
@@ -151,7 +155,7 @@ export function ToolTeaserShowcase({
   );
 
   const spotlightTools = useMemo(
-    () => buildSpotlightTools(TOOLS, excludedIds),
+    () => buildSpotlightTools(ACTIVE_TOOLS, excludedIds),
     [excludedIds],
   );
 
@@ -194,7 +198,7 @@ export function ToolTeaserShowcase({
             <Sparkles size={12} className="text-butter" />
             <span>Studio Showcase</span>
             <span className="text-hairline-strong">·</span>
-            <span className="tabular-nums font-mono">{TOOLS.length} local tools</span>
+            <span className="tabular-nums font-mono">{ACTIVE_TOOLS.length} local tools</span>
           </div>
           <h2
             id="studio-showcase-heading"
@@ -214,7 +218,7 @@ export function ToolTeaserShowcase({
           className="inline-flex shrink-0 items-center gap-2 self-start rounded-[5px] border border-hairline bg-surface px-3 py-2 text-[12px] font-medium text-ink transition-colors hover:border-hairline-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60 sm:self-auto"
         >
           <Search size={13} className="text-ink-subtle" />
-          <span>Search all {TOOLS.length}</span>
+          <span>Search all {ACTIVE_TOOLS.length}</span>
           <kbd className="kbd-chip rounded-[3px] px-1.5 py-0.5 text-[10px]">
             ⌘K
           </kbd>
@@ -252,6 +256,7 @@ export function ToolTeaserShowcase({
 
         {TOOL_CATEGORIES.map((category) => {
           const isActive = activeTab === category.id;
+          const isDeprecated = category.id === "deprecated";
           const count = toolsByCategory.get(category.id)?.length ?? 0;
 
           return (
@@ -264,7 +269,9 @@ export function ToolTeaserShowcase({
               className={`inline-flex items-center gap-2 rounded-[5px] border px-3 py-1.5 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60 ${
                 isActive
                   ? "border-transparent bg-pill-bg text-pill-ink"
-                  : "border-hairline bg-surface text-ink-muted hover:border-hairline-strong hover:bg-surface-elevated hover:text-ink"
+                  : isDeprecated
+                    ? "border-hairline/70 bg-canvas text-ink-subtle opacity-75 hover:border-hairline-strong hover:text-ink-muted hover:opacity-100"
+                    : "border-hairline bg-surface text-ink-muted hover:border-hairline-strong hover:bg-surface-elevated hover:text-ink"
               }`}
             >
               <span>{category.label}</span>
@@ -336,7 +343,7 @@ export function ToolTeaserShowcase({
           <span>
             Looking for a specific utility? Jump to any of the{" "}
             <strong className="tabular-nums font-semibold text-ink">
-              {TOOLS.length} local tools
+              {ACTIVE_TOOLS.length} local tools
             </strong>{" "}
             instantly from the command palette.
           </span>

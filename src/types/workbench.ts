@@ -118,18 +118,18 @@ export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
 export type ToolCategoryId =
   | "top"
-  | "image-design"
-  | "youtube"
+  | "video-audio"
   | "video-shortform"
   | "audio"
-  | "instagram-x"
+  | "image-design"
+  | "youtube"
   | "social-writing"
+  | "instagram-x"
   | "brand"
   | "business-ops"
   | "docs-privacy"
-  | "publishing"
-  | "visuals"
-  | "video-audio";
+  | "templates-overlays"
+  | "deprecated";
 
 export type LocaleCode = "en" | "es" | "de" | "ja";
 

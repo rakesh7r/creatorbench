@@ -10,6 +10,7 @@ interface SidebarCategoryGroupProps {
   isExpanded: boolean;
   activeSection: NavSection;
   toolCounts: Record<ToolId, number>;
+  muted?: boolean;
   onToggle: (categoryId: ToolCategory["id"]) => void;
   onSelectTool: (toolId: ToolId) => void;
 }
@@ -20,6 +21,7 @@ export function SidebarCategoryGroup({
   isExpanded,
   activeSection,
   toolCounts,
+  muted = false,
   onToggle,
   onSelectTool,
 }: SidebarCategoryGroupProps) {
@@ -27,7 +29,7 @@ export function SidebarCategoryGroup({
   const hasActiveTool = tools.some((tool) => tool.id === activeSection);
 
   return (
-    <div>
+    <div className={muted ? "opacity-75" : undefined}>
       <button
         type="button"
         onClick={() => onToggle(category.id)}

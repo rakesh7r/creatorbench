@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, LayoutGrid, Moon, Search, Sun } from "lucide-react";
-import { TOOLS } from "@/data/tools";
+import { isDeprecatedTool, TOOLS, TOP_TOOL_ID_SET } from "@/data/tools";
+import { searchTools } from "@/lib/tool-search";
 import type { NavSection, ThemeMode } from "@/types/workbench";
 import { PastelBadge } from "@/components/ui/ToolIcon";
 
@@ -19,6 +20,7 @@ interface PaletteItem {
   label: string;
   hint: string;
   shortcut?: string;
+  tag?: "top" | "deprecated";
   badge?: { icon: (typeof TOOLS)[number]["icon"]; bg: string; fg: string };
   systemIcon?: React.ReactNode;
   action: () => void;
@@ -53,11 +55,17 @@ function CommandPaletteDialog({
   };
 
   const items = useMemo<PaletteItem[]>(() => {
-    const toolItems: PaletteItem[] = TOOLS.map((tool) => ({
+    const matchedTools = searchTools(query);
+    const toolItems: PaletteItem[] = matchedTools.map((tool) => ({
       id: tool.id,
       label: tool.name,
       hint: tool.shortDesc,
       shortcut: tool.shortcut ? `⌘${tool.shortcut}` : undefined,
+      tag: isDeprecatedTool(tool)
+        ? "deprecated"
+        : TOP_TOOL_ID_SET.has(tool.id)
+          ? "top"
+          : undefined,
       badge: { icon: tool.icon, bg: tool.badgeBg, fg: tool.badgeFg },
       action: () => {
         onSelectSection(tool.id);
@@ -102,14 +110,16 @@ function CommandPaletteDialog({
       },
     ];
 
-    const all = [...toolItems, ...utilityItems];
     const q = query.trim().toLowerCase();
-    if (!q) return all;
-    return all.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) ||
-        item.hint.toLowerCase().includes(q)
-    );
+    const filteredUtilities = q
+      ? utilityItems.filter(
+          (item) =>
+            item.label.toLowerCase().includes(q) ||
+            item.hint.toLowerCase().includes(q),
+        )
+      : utilityItems;
+
+    return [...toolItems, ...filteredUtilities];
   }, [query, theme, onSelectSection, onClose, onToggleTheme]);
 
   useEffect(() => {
@@ -184,7 +194,7 @@ function CommandPaletteDialog({
                   onClick={item.action}
                   className={`flex w-full items-center justify-between rounded-[4px] px-2.5 py-2 text-left transition-colors ${
                     active ? "bg-surface-active text-ink" : "text-ink-muted"
-                  }`}
+                  } ${item.tag === "deprecated" ? "opacity-70" : ""}`}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     {item.badge ? (
@@ -200,8 +210,20 @@ function CommandPaletteDialog({
                       </span>
                     )}
                     <div className="min-w-0">
-                      <div className="truncate text-[13px] font-medium text-ink">
-                        {item.label}
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-[13px] font-medium text-ink">
+                          {item.label}
+                        </span>
+                        {item.tag === "top" && (
+                          <span className="shrink-0 rounded-[3px] border border-butter/40 bg-butter/15 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-ink">
+                            Top
+                          </span>
+                        )}
+                        {item.tag === "deprecated" && (
+                          <span className="shrink-0 rounded-[3px] border border-hairline bg-canvas px-1.5 py-0.5 font-mono text-[9.5px] text-ink-subtle">
+                            Deprecated
+                          </span>
+                        )}
                       </div>
                       <div className="truncate text-[11px] text-ink-muted">
                         {item.hint}
