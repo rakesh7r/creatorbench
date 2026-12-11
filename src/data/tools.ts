@@ -16,6 +16,21 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
 ];
 
 export const TOOLS: ToolDefinition[] = [
+  // Flagship Video & Audio Studio
+  {
+    id: "auto-caption-studio",
+    name: "Auto-Caption Studio",
+    shortDesc: "Word-level local Whisper AI captions with 5 animated creator presets & burned-in MP4 export.",
+    category: "video-audio",
+    icon: "captions",
+    badgeBg: "#E8D7B0",
+    badgeFg: "#291F09",
+    formats: ["MP4", "WEBM", "SRT"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
+
   // Image & Design (9)
   {
     id: "beautifier",

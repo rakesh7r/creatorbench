@@ -65,6 +65,7 @@ import { AudioMasterToolView } from "@/components/tools/AudioMasterToolView";
 import { ScreenStudioToolView } from "@/components/tools/ScreenStudioToolView";
 import { DeviceMockupToolView } from "@/components/tools/DeviceMockupToolView";
 import { CodeSnapshotToolView } from "@/components/tools/CodeSnapshotToolView";
+import { AutoCaptionStudioToolView } from "@/components/tools/AutoCaptionStudioToolView";
 import { CaptionBurnerToolView } from "@/components/tools/CaptionBurnerToolView";
 import { VideoTrimmerToolView } from "@/components/tools/VideoTrimmerToolView";
 import { AnnotatorToolView } from "@/components/tools/AnnotatorToolView";
@@ -572,6 +573,12 @@ export function WorkbenchApp() {
               key={incomingPayload?.timestamp ?? "code-snapshot-default"}
               incomingPayload={incomingPayload}
               onRunComplete={() => incrementToolCount("code-snapshot")}
+            />
+          )}
+
+          {activeSection === "auto-caption-studio" && (
+            <AutoCaptionStudioToolView
+              onRunComplete={() => incrementToolCount("auto-caption-studio")}
             />
           )}
 
