@@ -117,6 +117,7 @@ export type ToolId =
 export type NavSection = "overview" | "recent" | "shortcuts" | ToolId;
 
 export type ToolCategoryId =
+  | "top"
   | "image-design"
   | "youtube"
   | "video-shortform"
