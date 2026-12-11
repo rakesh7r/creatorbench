@@ -1,14 +1,19 @@
 "use client";
 
+import type { FFmpeg } from "@ffmpeg/ffmpeg";
 import { fetchFile } from "@ffmpeg/util";
 import {
   isAbortError,
   loadFfmpegSingleThread,
+  resetFfmpegSingleThread,
   throwIfAborted,
 } from "@/lib/video-editor/ffmpeg-export";
 import {
   baseName,
+  buildFfmpegConcatDemuxerArgs,
+  buildFfmpegConcatList,
   buildFfmpegCutPlan,
+  buildFfmpegSingleSegmentPlan,
   parseFfmpegTime,
   type AudioExportFormat,
   type MediaKind,
@@ -46,6 +51,17 @@ export interface CutExportResult {
 
 let exportInFlight = false;
 
+/** FFmpeg.wasm worker rejections are plain strings, not `Error` instances. */
+export function describeFfmpegExportError(
+  error: unknown,
+  fallback = "FFmpeg export failed.",
+): string {
+  if (isAbortError(error)) return "Export cancelled.";
+  if (error instanceof Error && error.message.trim()) return error.message.trim();
+  if (typeof error === "string" && error.trim()) return error.trim();
+  return fallback;
+}
+
 function inputExtension(sourceName: string, mediaKind: MediaKind): string {
   const match = sourceName.toLowerCase().match(/\.([a-z0-9]{2,5})$/);
   if (match) return match[1];
@@ -77,6 +93,11 @@ function outputMetadata(
     mimeType: "audio/wav",
     filename: `${stem}-edited.wav`,
   };
+}
+
+function segmentExtension(mediaKind: MediaKind, audioFormat: AudioExportFormat): string {
+  if (mediaKind === "video") return "mp4";
+  return audioFormat === "mp3" ? "mp3" : "wav";
 }
 
 /**
@@ -138,17 +159,15 @@ async function runStitchedExport(
   const outMeta = outputMetadata(sourceName, mediaKind, audioFormat);
   const inputName = `tve_in_${stamp}.${inExt}`;
   const outputName = `tve_out_${stamp}.${outMeta.ext}`;
+  const segExt = segmentExtension(mediaKind, audioFormat);
   const targetDuration = Math.max(0.1, editedDurationSec);
 
   let lastLog = "";
-  let noAudioStream = false;
+  const tempFiles = new Set<string>([inputName, outputName]);
 
   const onLog = ({ message }: { message: string }) => {
     if (!message) return;
     lastLog = message;
-    if (/matches no streams|Stream specifier ':a'/i.test(message)) {
-      noAudioStream = true;
-    }
     const encodedSec = parseFfmpegTime(message);
     if (encodedSec !== null) {
       const ratio = Math.min(1, Math.max(0, encodedSec / targetDuration));
@@ -171,8 +190,113 @@ async function runStitchedExport(
     }
   };
 
-  ffmpeg.on("log", onLog);
-  ffmpeg.on("progress", onFfmpegProgress);
+  const attachListeners = (instance: FFmpeg) => {
+    instance.on("log", onLog);
+    instance.on("progress", onFfmpegProgress);
+  };
+
+  const detachListeners = (instance: FFmpeg) => {
+    instance.off("log", onLog);
+    instance.off("progress", onFfmpegProgress);
+  };
+
+  attachListeners(ffmpeg);
+
+  const exec = async (args: string[]): Promise<number> => {
+    try {
+      return await ffmpeg.exec(args, -1, { signal });
+    } catch (error) {
+      throw new Error(describeFfmpegExportError(error, lastLog || "FFmpeg worker error."));
+    }
+  };
+
+  const tryMonolithic = async (hasAudio: boolean): Promise<number> => {
+    const plan = buildFfmpegCutPlan({
+      inputName,
+      outputName,
+      keep,
+      mediaKind,
+      hasAudio,
+      audioFormat,
+    });
+    return exec(plan.args);
+  };
+
+  const tryChunked = async (hasAudio: boolean): Promise<number> => {
+    const segmentNames: string[] = [];
+    for (let index = 0; index < keep.length; index += 1) {
+      throwIfAborted(signal);
+      const range = keep[index]!;
+      const segName = `tve_seg_${stamp}_${index}.${segExt}`;
+      segmentNames.push(segName);
+      tempFiles.add(segName);
+
+      report({
+        phase: "encoding",
+        percent: 16 + (index / keep.length) * 70,
+        detail: `Encoding segment ${index + 1} of ${keep.length}…`,
+      });
+
+      const segArgs = buildFfmpegSingleSegmentPlan({
+        inputName,
+        outputName: segName,
+        range,
+        mediaKind,
+        hasAudio,
+        audioFormat,
+      });
+      const segCode = await exec(segArgs);
+      if (segCode !== 0) return segCode;
+    }
+
+    const listName = `tve_list_${stamp}.txt`;
+    tempFiles.add(listName);
+    const listBody = buildFfmpegConcatList(segmentNames);
+    await ffmpeg.writeFile(listName, new TextEncoder().encode(listBody), { signal });
+
+    report({
+      phase: "encoding",
+      percent: 90,
+      detail: "Joining segments…",
+    });
+
+    const joinArgs = buildFfmpegConcatDemuxerArgs(listName, outputName, mediaKind);
+    return exec(joinArgs);
+  };
+
+  const scrubSegments = async () => {
+    for (const name of [...tempFiles]) {
+      if (name.startsWith(`tve_seg_${stamp}`) || name === `tve_list_${stamp}.txt`) {
+        await ffmpeg.deleteFile(name).catch(() => undefined);
+        tempFiles.delete(name);
+      }
+    }
+    await ffmpeg.deleteFile(outputName).catch(() => undefined);
+  };
+
+  const runExportAttempts = async (): Promise<number> => {
+    let hasAudio = params.hasAudio ?? true;
+
+    let code = await tryMonolithic(hasAudio);
+    if (code !== 0 && mediaKind === "video" && hasAudio) {
+      await scrubSegments();
+      hasAudio = false;
+      code = await tryMonolithic(false);
+    }
+
+    if (code !== 0) {
+      await scrubSegments();
+      code = await tryChunked(hasAudio);
+    }
+
+    if (code !== 0 && mediaKind === "video" && hasAudio) {
+      await scrubSegments();
+      hasAudio = false;
+      code = await tryChunked(false);
+    }
+
+    return code;
+  };
 
   try {
     report({
@@ -189,27 +313,8 @@ async function runStitchedExport(
       detail: `Trimming & concatenating ${keep.length} kept ${keep.length === 1 ? "range" : "ranges"}…`,
     });
 
-    const executePlan = async (hasAudio: boolean): Promise<number> => {
-      const plan = buildFfmpegCutPlan({
-        inputName,
-        outputName,
-        keep,
-        mediaKind,
-        hasAudio,
-        audioFormat,
-      });
-      return ffmpeg.exec(plan.args, -1, { signal });
-    };
-
-    const initialHasAudio = params.hasAudio ?? true;
-    let code = await executePlan(initialHasAudio);
+    const code = await runExportAttempts();
     throwIfAborted(signal);
-
-    if (code !== 0 && mediaKind === "video" && initialHasAudio && noAudioStream) {
-      await ffmpeg.deleteFile(outputName).catch(() => undefined);
-      code = await executePlan(false);
-      throwIfAborted(signal);
-    }
 
     if (code !== 0) {
       const suffix = lastLog ? ` (${lastLog})` : "";
@@ -248,15 +353,16 @@ async function runStitchedExport(
     if (signal?.aborted || isAbortError(error)) {
       throw new DOMException("Export cancelled.", "AbortError");
     }
-    throw error;
+    resetFfmpegSingleThread();
+    throw error instanceof Error
+      ? error
+      : new Error(describeFfmpegExportError(error));
   } finally {
-    ffmpeg.off("log", onLog);
-    ffmpeg.off("progress", onFfmpegProgress);
+    detachListeners(ffmpeg);
     if (ffmpeg.loaded) {
-      const cleanup = Promise.all([
-        ffmpeg.deleteFile(inputName).catch(() => undefined),
-        ffmpeg.deleteFile(outputName).catch(() => undefined),
-      ]);
+      const cleanup = Promise.all(
+        [...tempFiles].map((name) => ffmpeg.deleteFile(name).catch(() => undefined)),
+      );
       if (!signal?.aborted) {
         await cleanup;
       }

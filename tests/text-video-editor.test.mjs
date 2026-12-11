@@ -6,7 +6,10 @@ import {
   DEMO_WORDS,
   DEFAULT_FILLER_PHRASES,
   buildCleanTranscript,
+  buildFfmpegConcatDemuxerArgs,
+  buildFfmpegConcatList,
   buildFfmpegCutPlan,
+  buildFfmpegSingleSegmentPlan,
   buildRemappedSubtitles,
   buildTokens,
   commitHistory,
@@ -327,7 +330,11 @@ test("builds accurate FFmpeg filter_complex trim+concat args for video, video-on
     mediaKind: "video",
     hasAudio: true,
   });
-  assert.ok(mp4Plan.filterComplex.includes("[0:v]trim=start=0.000:end=2.500,setpts=PTS-STARTPTS[v0]"));
+  assert.ok(
+    mp4Plan.filterComplex.includes(
+      "[0:v]trim=start=0.000:end=2.500,setpts=PTS-STARTPTS,format=yuv420p[v0]",
+    ),
+  );
   assert.ok(mp4Plan.filterComplex.includes("[0:a]atrim=start=0.000:end=2.500,asetpts=PTS-STARTPTS"));
   assert.ok(mp4Plan.filterComplex.includes("afade=t=out"));
   assert.ok(mp4Plan.filterComplex.includes("afade=t=in"));
@@ -375,6 +382,28 @@ test("builds accurate FFmpeg filter_complex trim+concat args for video, video-on
   assert.equal(detectMediaKind("clip.mov", ""), "video");
   assert.equal(detectMediaKind("podcast.m4a", ""), "audio");
   assert.equal(detectMediaKind("notes.pdf", "application/pdf"), null);
+});
+
+test("builds single-segment FFmpeg args and concat demuxer helpers for chunked export", () => {
+  const segmentArgs = buildFfmpegSingleSegmentPlan({
+    inputName: "in.webm",
+    outputName: "seg0.mp4",
+    range: { start: 1.25, end: 4.75 },
+    mediaKind: "video",
+    hasAudio: true,
+  });
+  assert.ok(
+    segmentArgs.some((arg) =>
+      String(arg).includes("trim=start=1.250:end=4.750"),
+    ),
+  );
+  assert.ok(segmentArgs.includes("seg0.mp4"));
+  assert.deepEqual(buildFfmpegConcatList(["a.mp4", "b.mp4"]), "file 'a.mp4'\nfile 'b.mp4'");
+  assert.ok(
+    buildFfmpegConcatDemuxerArgs("list.txt", "out.mp4", "video").includes(
+      "+faststart",
+    ),
+  );
 });
 
 test("formats CMX 3600 EDL with accurate non-drop frame timecodes and continuous record offsets", () => {

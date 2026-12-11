@@ -1050,6 +1050,32 @@ export interface FfmpegCutPlan {
 
 const t3 = (value: number) => Math.max(0, value).toFixed(3);
 
+function appendFfmpegEncodeArgs(
+  args: string[],
+  input: Pick<FfmpegCutPlanInput, "mediaKind" | "hasAudio" | "audioFormat" | "crf">,
+): void {
+  const crf = input.crf ?? 20;
+  if (input.mediaKind === "video") {
+    args.push(
+      "-c:v",
+      "libx264",
+      "-preset",
+      "ultrafast",
+      "-crf",
+      String(crf),
+      "-pix_fmt",
+      "yuv420p",
+    );
+    if (input.hasAudio) args.push("-c:a", "aac", "-b:a", "192k");
+    else args.push("-an");
+    args.push("-movflags", "+faststart");
+  } else {
+    args.push("-vn");
+    if ((input.audioFormat ?? "wav") === "mp3") args.push("-c:a", "libmp3lame", "-q:a", "2");
+    else args.push("-c:a", "pcm_s16le");
+  }
+}
+
 function audioChain(range: TimeRange, index: number, count: number, fadeSec: number): string {
   const duration = range.end - range.start;
   const filters = [`atrim=start=${t3(range.start)}:end=${t3(range.end)}`, "asetpts=PTS-STARTPTS"];
@@ -1077,7 +1103,9 @@ export function buildFfmpegCutPlan(input: FfmpegCutPlanInput): FfmpegCutPlan {
 
   keep.forEach((range, index) => {
     if (wantVideo) {
-      parts.push(`[0:v]trim=start=${t3(range.start)}:end=${t3(range.end)},setpts=PTS-STARTPTS[v${index}]`);
+      parts.push(
+        `[0:v]trim=start=${t3(range.start)}:end=${t3(range.end)},setpts=PTS-STARTPTS,format=yuv420p[v${index}]`,
+      );
       pads.push(`[v${index}]`);
     }
     if (wantAudio) {
@@ -1093,17 +1121,66 @@ export function buildFfmpegCutPlan(input: FfmpegCutPlanInput): FfmpegCutPlan {
   if (wantVideo) {
     args.push("-map", "[outv]");
     if (wantAudio) args.push("-map", "[outa]");
-    args.push("-c:v", "libx264", "-preset", "ultrafast", "-crf", String(input.crf ?? 20), "-pix_fmt", "yuv420p");
-    if (wantAudio) args.push("-c:a", "aac", "-b:a", "192k");
-    else args.push("-an");
-    args.push("-movflags", "+faststart");
   } else {
-    args.push("-map", "[outa]", "-vn");
-    if ((input.audioFormat ?? "wav") === "mp3") args.push("-c:a", "libmp3lame", "-q:a", "2");
-    else args.push("-c:a", "pcm_s16le");
+    args.push("-map", "[outa]");
   }
+  appendFfmpegEncodeArgs(args, input);
   args.push(input.outputName);
   return { filterComplex, args };
+}
+
+export interface FfmpegSingleSegmentPlanInput {
+  inputName: string;
+  outputName: string;
+  range: TimeRange;
+  mediaKind: MediaKind;
+  hasAudio: boolean;
+  audioFormat?: AudioExportFormat;
+  crf?: number;
+}
+
+/** One kept range → one small intermediate file (used for reliable multi-cut exports). */
+export function buildFfmpegSingleSegmentPlan(input: FfmpegSingleSegmentPlanInput): string[] {
+  const { range } = input;
+  if (range.end <= range.start) throw new Error("Segment duration must be positive.");
+  const start = t3(range.start);
+  const end = t3(range.end);
+  const parts: string[] = [];
+  const wantVideo = input.mediaKind === "video";
+  const wantAudio = input.hasAudio;
+  if (!wantVideo && !wantAudio) throw new Error("This file has no audio track to export.");
+
+  if (wantVideo) {
+    parts.push(
+      `[0:v]trim=start=${start}:end=${end},setpts=PTS-STARTPTS,format=yuv420p[v0]`,
+    );
+  }
+  if (wantAudio) {
+    parts.push(`[0:a]atrim=start=${start}:end=${end},asetpts=PTS-STARTPTS[a0]`);
+  }
+
+  const args = ["-i", input.inputName, "-filter_complex", parts.join(";")];
+  if (wantVideo) args.push("-map", "[v0]");
+  if (wantAudio) args.push("-map", "[a0]");
+  appendFfmpegEncodeArgs(args, input);
+  args.push(input.outputName);
+  return args;
+}
+
+/** concat demuxer list body (`file 'segment0.mp4'` lines). */
+export function buildFfmpegConcatList(segmentNames: readonly string[]): string {
+  return segmentNames.map((name) => `file '${name.replace(/'/g, "'\\''")}'`).join("\n");
+}
+
+export function buildFfmpegConcatDemuxerArgs(
+  listFileName: string,
+  outputName: string,
+  mediaKind: MediaKind,
+): string[] {
+  const args = ["-f", "concat", "-safe", "0", "-i", listFileName, "-c", "copy"];
+  if (mediaKind === "video") args.push("-movflags", "+faststart");
+  args.push(outputName);
+  return args;
 }
 
 /** Parses an FFmpeg log line's `time=HH:MM:SS.xx` progress stamp. */
