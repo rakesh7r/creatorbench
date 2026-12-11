@@ -2,6 +2,7 @@
 
 import Script from "next/script";
 import { Coffee } from "lucide-react";
+import { APP_NAME } from "@/lib/brand";
 
 const DEFAULT_SLUG = "rakesh7r";
 
@@ -36,7 +37,7 @@ export function BuyMeACoffeeWidget() {
       data-name="BMC-Widget"
       data-cfasync="false"
       data-id={BUY_ME_A_COFFEE_SLUG}
-      data-description="Support CreatorBench on Buy me a coffee!"
+      data-description={`Support ${APP_NAME} on Buy me a coffee!`}
       data-message="Enjoying these free local-first creator tools? Buy me a coffee!"
       data-color="#df8457"
       data-position="Right"

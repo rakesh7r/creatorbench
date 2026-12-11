@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { AppLogo } from "@/components/ui/AppLogo";
 
 export default function NotFound() {
   return (
     <div className="mx-auto flex w-full max-w-[640px] flex-col items-center justify-center px-5 py-24 text-center">
+      <AppLogo size={36} className="mb-4" />
       <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
         404 · Route not found
       </div>

@@ -10,7 +10,6 @@ import {
   PanelLeftClose,
   Plus,
   Search,
-  Sparkles,
   Star,
   X,
 } from "lucide-react";
@@ -37,6 +36,7 @@ import {
 } from "@/lib/sidebar-categories";
 import { SidebarCategoryGroup } from "@/components/layout/SidebarCategoryGroup";
 import { BuyMeACoffeeButton } from "@/components/support/BuyMeACoffee";
+import { AppLogo } from "@/components/ui/AppLogo";
 
 interface SidebarProps {
   appName: string;
@@ -127,11 +127,12 @@ export function Sidebar({
         <Link
           href="/"
           onClick={onCloseMobile}
-          className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-85"
+          className="group flex items-center gap-2.5 text-left transition-opacity hover:opacity-90"
         >
-          <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-butter text-butter-ink">
-            <Sparkles size={13} strokeWidth={2.2} />
-          </span>
+          <AppLogo
+            size={24}
+            className="transition-transform duration-150 group-hover:scale-[1.04]"
+          />
           <span className="text-[14px] font-bold tracking-display text-ink">
             {appName}
           </span>

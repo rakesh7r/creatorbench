@@ -11,6 +11,7 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { LOCALES } from "@/data/locales";
 import { getToolById, TOOL_CATEGORIES, TOOLS } from "@/data/tools";
+import { APP_NAME } from "@/lib/brand";
 import { pathnameToSection, sectionToHref } from "@/lib/routes";
 import { incrementStoredToolCount } from "@/lib/tool-counts";
 import {
@@ -52,7 +53,6 @@ const DEFAULT_SETTINGS: AppSettings = {
   compactDensity: false,
 };
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "CreatorBench";
 const ENV_LOCALE =
   (process.env.NEXT_PUBLIC_DEFAULT_LOCALE as LocaleCode) || "en";
 

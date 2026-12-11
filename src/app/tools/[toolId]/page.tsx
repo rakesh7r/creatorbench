@@ -3,8 +3,6 @@ import { notFound } from "next/navigation";
 import { getToolById, TOOLS } from "@/data/tools";
 import { ToolViewRenderer } from "@/components/tools/ToolViewRenderer";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "CreatorBench";
-
 export function generateStaticParams() {
   return TOOLS.map((tool) => ({ toolId: tool.id }));
 }
@@ -18,12 +16,12 @@ export async function generateMetadata({
   const tool = getToolById(toolId);
   if (!tool) {
     return {
-      title: `Tool Not Found — ${APP_NAME}`,
+      title: "Tool Not Found",
     };
   }
 
   return {
-    title: `${tool.name} — ${APP_NAME}`,
+    title: tool.name,
     description: tool.shortDesc,
   };
 }

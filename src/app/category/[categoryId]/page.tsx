@@ -4,8 +4,6 @@ import { getCategoryMeta } from "@/data/category-meta";
 import { TOOL_CATEGORIES } from "@/data/tools";
 import { CategoryRouteView } from "@/components/home/RouteViews";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "CreatorBench";
-
 export function generateStaticParams() {
   return TOOL_CATEGORIES.map((category) => ({ categoryId: category.id }));
 }
@@ -19,13 +17,13 @@ export async function generateMetadata({
   const category = TOOL_CATEGORIES.find((c) => c.id === categoryId);
   if (!category) {
     return {
-      title: `Category Not Found — ${APP_NAME}`,
+      title: "Category Not Found",
     };
   }
 
   const meta = getCategoryMeta(category.id);
   return {
-    title: `${category.label} — ${APP_NAME}`,
+    title: category.label,
     description: meta.description,
   };
 }

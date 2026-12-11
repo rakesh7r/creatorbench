@@ -1,8 +1,16 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { BuyMeACoffeeWidget } from "@/components/support/BuyMeACoffee";
 import { WorkbenchShell } from "@/components/layout/WorkbenchShell";
+import {
+  APP_DEFAULT_TITLE,
+  APP_DESCRIPTION,
+  APP_NAME,
+  APP_THEME_DARK,
+  APP_THEME_LIGHT,
+  getMetadataBase,
+} from "@/lib/brand";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,12 +23,39 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const appName = process.env.NEXT_PUBLIC_APP_NAME || "CreatorBench";
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: APP_THEME_DARK },
+    { media: "(prefers-color-scheme: light)", color: APP_THEME_LIGHT },
+  ],
+};
 
 export const metadata: Metadata = {
-  title: `${appName} — Local-First Creator Studio`,
-  description:
-    "Zero-upload, watermark-free browser tools for creators: screenshot beautifier, social crop & resize, image optimizer, palette contrast lab, thread splitter, and EXIF guard.",
+  metadataBase: getMetadataBase(),
+  applicationName: APP_NAME,
+  title: {
+    default: APP_DEFAULT_TITLE,
+    template: `%s — ${APP_NAME}`,
+  },
+  description: APP_DESCRIPTION,
+  appleWebApp: {
+    capable: true,
+    title: APP_NAME,
+    statusBarStyle: "black-translucent",
+  },
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    title: APP_DEFAULT_TITLE,
+    description: APP_DESCRIPTION,
+    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: APP_NAME }],
+  },
+  twitter: {
+    card: "summary",
+    title: APP_DEFAULT_TITLE,
+    description: APP_DESCRIPTION,
+    images: ["/icon-512.png"],
+  },
 };
 
 export default function RootLayout({

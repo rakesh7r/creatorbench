@@ -30,6 +30,7 @@ import {
   type ToolId,
 } from "@/types/workbench";
 import { BuyMeACoffeeButton } from "@/components/support/BuyMeACoffee";
+import { AppLogo } from "@/components/ui/AppLogo";
 import { PastelBadge, ToolIcon } from "@/components/ui/ToolIcon";
 
 interface TopBarProps {
@@ -263,9 +264,10 @@ export function TopBar({
             >
               <Link
                 href="/"
-                className="font-medium text-ink-muted transition-colors hover:text-ink"
+                className="inline-flex items-center gap-1.5 font-medium text-ink-muted transition-colors hover:text-ink"
               >
-                {appName}
+                <AppLogo size={18} />
+                <span>{appName}</span>
               </Link>
               <ChevronRight size={12} className="shrink-0 text-ink-subtle" />
               <span className="truncate font-semibold text-ink">

@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { AppLogo } from "@/components/ui/AppLogo";
 import type { AppSettings } from "@/types/workbench";
 
 interface SettingsModalProps {
@@ -28,13 +29,16 @@ export function SettingsModal({
         className="relative z-10 w-full max-w-[440px] overflow-hidden rounded-[6px] border border-hairline-strong bg-surface"
       >
         <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
-          <div>
-            <h2 className="text-[14px] font-semibold tracking-display text-ink">
-              Local Workbench Settings
-            </h2>
-            <p className="text-[11px] text-ink-muted">
-              Stored only in your browser&apos;s localStorage.
-            </p>
+          <div className="flex items-center gap-2.5">
+            <AppLogo size={24} />
+            <div>
+              <h2 className="text-[14px] font-semibold tracking-display text-ink">
+                Local Workbench Settings
+              </h2>
+              <p className="text-[11px] text-ink-muted">
+                Stored only in your browser&apos;s localStorage.
+              </p>
+            </div>
           </div>
           <button
             type="button"
