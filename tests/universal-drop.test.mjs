@@ -47,6 +47,19 @@ for (const { name, type, kind, firstTool } of kinds) {
   });
 }
 
+test("only offers the new studios for supported single-file inputs", () => {
+  for (const source of [file("logo.png"), file("scan", "image/jpeg"), file("badge.WEBP")]) {
+    const { toolIds } = matchUniversalDropFiles([source]);
+    assert.ok(toolIds.includes("image-to-vector"));
+    assert.ok(toolIds.includes("ocr-studio"));
+  }
+  for (const files of [[file("drawing.svg")], [file("a.pdf"), file("b.pdf")],
+    [file("a.csv"), file("b.csv")], [file("a.png"), file("b.png")]]) {
+    const { toolIds } = matchUniversalDropFiles(files);
+    assert.ok(!toolIds.some(id => ["bulk-design-studio", "image-to-vector", "ocr-studio"].includes(id)));
+  }
+});
+
 test("prioritizes multi-image tools in order and keeps every compatible tool", () => {
   assert.equal(matchUniversalDropFiles([]), null);
 
@@ -61,7 +74,7 @@ test("prioritizes multi-image tools in order and keeps every compatible tool", (
   assert.equal(batch.formattedSize, "1.00 MB");
   assert.deepEqual(batch.toolIds, [
     ...priority,
-    ...single.toolIds.filter((id) => !priority.includes(id)),
+    ...single.toolIds.filter((id) => ![...priority, "image-to-vector", "ocr-studio"].includes(id)),
   ]);
   assert.ok(priority.every((id) => batch.multiFileToolIds.includes(id)));
   assert.deepEqual(batch.legacyToolIds, single.legacyToolIds);

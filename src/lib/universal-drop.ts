@@ -51,8 +51,6 @@ const TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
     "beautifier",
     "interactive-demo-builder",
     "bg-cutout",
-    "image-to-vector",
-    "ocr-studio",
     "image-compress",
     "batch-image",
     "watermark-guard",
@@ -102,7 +100,7 @@ const TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
     "video-audio-extractor",
     "tiktok-slideshow-maker",
   ],
-  pdf: ["pdf-editor-studio", "ocr-studio", "pdf-studio"],
+  pdf: ["pdf-editor-studio", "pdf-studio"],
   subtitle: ["auto-caption-studio", "teleprompter"],
   json: ["ig-grid-planner", "device-mockup-3d-video", "interactive-demo-builder"],
   text: ["teleprompter", "carousel-studio", "quote-studio", "code-snapshot"],
@@ -180,7 +178,13 @@ export function matchUniversalDropFiles(
   const toolIds = kind === "image" && files.length > 1
     ? [...MULTI_IMAGE_TOOLS, ...tools.filter((id) => !MULTI_IMAGE_TOOLS.includes(id))]
     : [...tools];
-  if (csv) toolIds.unshift("bulk-design-studio");
+  if (files.length === 1) {
+    if (csv) toolIds.unshift("bulk-design-studio");
+    if (kind === "pdf") toolIds.splice(1, 0, "ocr-studio");
+    if (kind === "image" && (/\.(png|jpe?g|webp)$/i.test(first.name) || /^image\/(png|jpeg|webp)(;|$)/i.test(first.type))) {
+      toolIds.splice(1, 0, "image-to-vector", "ocr-studio");
+    }
+  }
   const multiFileToolIds: ToolId[] = kind === "image"
     ? [...MULTI_IMAGE_TOOLS, "x-media-grid-composer"]
     : kind === "pdf" ? ["pdf-editor-studio", "pdf-studio"] : [];
