@@ -14,12 +14,12 @@ const categoryIds = new Set(TOOL_CATEGORIES.map((c) => c.id));
 const isValidCategory = (id) => categoryIds.has(id);
 
 test("maps core sections to expected URLs and back", () => {
-  assert.equal(sectionToHref("overview"), "/");
+  assert.equal(sectionToHref("overview"), "/home");
   assert.equal(sectionToHref("recent"), "/recent");
   assert.equal(sectionToHref("favorites"), "/favorites");
   assert.equal(sectionToHref("shortcuts"), "/shortcuts");
 
-  assert.equal(pathnameToSection("/", isValidTool, isValidCategory), "overview");
+  assert.equal(pathnameToSection("/home", isValidTool, isValidCategory), "overview");
   assert.equal(pathnameToSection("/recent", isValidTool, isValidCategory), "recent");
   assert.equal(pathnameToSection("/favorites/", isValidTool, isValidCategory), "favorites");
   assert.equal(pathnameToSection("/shortcuts?ref=1", isValidTool, isValidCategory), "shortcuts");

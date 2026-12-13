@@ -17,7 +17,7 @@ export default function NotFound() {
         creator tools.
       </p>
       <Link
-        href="/"
+        href="/home"
         className="mt-6 inline-flex items-center gap-2 rounded-[9px] bg-butter px-4 py-2 text-[13px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover"
       >
         <ArrowLeft size={14} />

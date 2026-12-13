@@ -242,7 +242,7 @@ export function TopBar({
             className="flex min-w-0 items-center gap-2.5 text-[12.5px]"
           >
             <Link
-              href="/"
+              href="/home"
               className="inline-flex items-center gap-1.5 font-medium text-ink-muted transition-colors hover:text-ink"
             >
               <ArrowLeft size={13} />
@@ -264,7 +264,7 @@ export function TopBar({
               className="flex min-w-0 items-center gap-1.5 text-[12.5px]"
             >
               <Link
-                href="/"
+                href="/home"
                 className="inline-flex items-center gap-1.5 font-medium text-ink-muted transition-colors hover:text-ink"
               >
                 <AppLogo size={18} />

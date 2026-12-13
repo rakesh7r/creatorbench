@@ -11,7 +11,7 @@ export function categoryHref(categoryId: ToolCategoryId): string {
 }
 
 export function sectionToHref(section: NavSection): string {
-  if (section === "overview") return "/";
+  if (section === "overview") return "/home";
   if (section === "recent") return "/recent";
   if (section === "favorites") return "/favorites";
   if (section === "shortcuts") return "/shortcuts";
@@ -40,7 +40,7 @@ function normalizePathname(pathname: string): string {
 
 export function isStandaloneRoute(pathname: string): boolean {
   const normalized = normalizePathname(pathname);
-  return normalized === "/x" || normalized.startsWith("/x/");
+  return normalized === "/";
 }
 
 export function parseWorkbenchPathname(
@@ -48,7 +48,7 @@ export function parseWorkbenchPathname(
 ): ParsedWorkbenchRoute | null {
   const normalized = normalizePathname(pathname);
 
-  if (normalized === "/") return { kind: "overview" };
+  if (normalized === "/home") return { kind: "overview" };
   if (normalized === "/recent") return { kind: "recent" };
   if (normalized === "/favorites") return { kind: "favorites" };
   if (normalized === "/shortcuts") return { kind: "shortcuts" };

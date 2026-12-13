@@ -95,7 +95,7 @@ test("resolveXPostResource matches registered featured post URL with query param
   if (result.ok) {
     assert.equal(result.statusId, "2132133932762382355");
     assert.equal(result.canonicalUrl, FEATURED_X_POST_URL);
-    assert.equal(result.resource.href, "/");
+    assert.equal(result.resource.href, "/home");
   }
 });
 
@@ -195,8 +195,7 @@ test("isExternalHref and isStandaloneRoute behave as expected", () => {
   assert.equal(isExternalHref("https://example.com/file"), true);
   assert.equal(isExternalHref("/tools/screenshot-beautifier"), false);
 
-  assert.equal(isStandaloneRoute("/x"), true);
-  assert.equal(isStandaloneRoute("/x/"), true);
-  assert.equal(isStandaloneRoute("/"), false);
+  assert.equal(isStandaloneRoute("/"), true);
+  assert.equal(isStandaloneRoute("/home"), false);
   assert.equal(isStandaloneRoute("/tools/screenshot-beautifier"), false);
 });

@@ -25,7 +25,7 @@ export const X_RESOURCES: readonly XResourceEntry[] = [
     title: "CreatorBench — All Free Creator Tools",
     description:
       "Zero-upload, watermark-free browser tools for screenshots, video, thumbnails, captions, palettes, and more.",
-    href: "/",
+    href: "/home",
     ctaLabel: "Open CreatorBench",
     badge: "Unlocked",
   },

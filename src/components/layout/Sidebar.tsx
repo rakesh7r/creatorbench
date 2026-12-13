@@ -126,7 +126,7 @@ export function Sidebar({
       {/* Brand header */}
       <div className="flex h-12 items-center justify-between border-b border-hairline px-3.5">
         <Link
-          href="/"
+          href="/home"
           onClick={onCloseMobile}
           className="group flex items-center gap-2.5 text-left transition-opacity hover:opacity-90"
         >
@@ -237,7 +237,7 @@ export function Sidebar({
       {/* Pinned CTA + Minimal Footer */}
       <div className="border-t border-hairline p-3 space-y-2.5">
         <Link
-          href="/"
+          href="/home"
           onClick={onCloseMobile}
           className="flex w-full items-center justify-center gap-1.5 rounded-[9px] bg-butter px-3 py-2 text-[13px] font-semibold text-butter-ink transition-colors hover:bg-butter-hover active:scale-[0.99]"
         >

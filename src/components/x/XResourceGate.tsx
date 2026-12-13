@@ -1,15 +1,15 @@
 "use client";
 
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   ArrowUpRight,
   Check,
   ClipboardPaste,
   Link2,
-  Plus,
   Share,
   Sparkles,
 } from "lucide-react";
@@ -41,10 +41,10 @@ export function XResourceGate({
   appName,
   resources,
 }: XResourceGateProps) {
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [showFormOverride, setShowFormOverride] = useState(false);
   const [justPasted, setJustPasted] = useState(false);
 
   const savedUnlocks = useSyncExternalStore(
@@ -53,20 +53,22 @@ export function XResourceGate({
     getXUnlocksServerSnapshot
   );
 
-  const unlockedResources = useMemo(() => {
+  const primaryUnlocked = useMemo(() => {
     const byId = new Map(resources.map((entry) => [entry.statusId, entry]));
-    const matched: XResourceEntry[] = [];
     for (const id of savedUnlocks.unlockedIds) {
       const entry = byId.get(id);
-      if (entry) matched.push(entry);
+      if (entry) return entry;
     }
-    return matched;
+    return null;
   }, [resources, savedUnlocks.unlockedIds]);
 
-  const primaryUnlocked = unlockedResources[0] ?? null;
-  const additionalUnlocked = unlockedResources.slice(1);
   const isUnlocked = primaryUnlocked !== null;
-  const showPromptForm = !isUnlocked || showFormOverride;
+
+  // Returning visitors with a saved unlock go straight to the unlocked internal route (/home)
+  useEffect(() => {
+    if (!primaryUnlocked || isExternalHref(primaryUnlocked.href)) return;
+    router.replace(primaryUnlocked.href);
+  }, [primaryUnlocked, router]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -82,8 +84,11 @@ export function XResourceGate({
 
     setError(null);
     setUrl("");
-    setShowFormOverride(false);
     saveXUnlock(result.statusId, result.canonicalUrl);
+
+    if (!isExternalHref(result.resource.href)) {
+      router.push(result.resource.href);
+    }
   };
 
   const handlePasteClipboard = async () => {
@@ -99,13 +104,6 @@ export function XResourceGate({
     } catch {
       inputRef.current?.focus();
     }
-  };
-
-  const handleOpenAnotherForm = () => {
-    setShowFormOverride(true);
-    setUrl("");
-    setError(null);
-    window.setTimeout(() => inputRef.current?.focus(), 20);
   };
 
   const placeholder = `https://x.com/${xHandle}/status/...`;
@@ -152,9 +150,9 @@ export function XResourceGate({
               </div>
             </a>
 
-            {isUnlocked ? (
+            {isUnlocked && primaryUnlocked ? (
               <Link
-                href="/"
+                href={primaryUnlocked.href}
                 className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface/70 px-3 py-1.5 text-[12px] text-ink-muted transition-all hover:border-hairline-strong hover:bg-surface hover:text-ink"
               >
                 <span>{appName}</span>
@@ -173,8 +171,8 @@ export function XResourceGate({
             )}
           </header>
 
-          {/* Unlocked View (remembered in localStorage — never asks again) */}
-          {isUnlocked && !showPromptForm && primaryUnlocked && (
+          {/* Unlocked state (redirects straight to /home, with instant fallback button) */}
+          {isUnlocked && primaryUnlocked ? (
             <section className="space-y-6" aria-live="polite">
               <div className="space-y-2.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-sage-border bg-sage-bg px-2.5 py-1 text-[11px] font-medium tracking-wide text-sage uppercase">
@@ -182,12 +180,11 @@ export function XResourceGate({
                   {primaryUnlocked.badge || "Unlocked"}
                 </span>
                 <h1 className="tracking-display text-[32px] leading-[1.12] font-semibold text-ink sm:text-[38px]">
-                  Your resource is{" "}
-                  <span className="italic text-butter">ready</span>
+                  Opening <span className="italic text-butter">{appName}</span>
                 </h1>
                 <p className="text-[15px] leading-relaxed text-ink-muted">
-                  Saved in your browser — you won&apos;t need to paste the link
-                  again.
+                  Your X post link is saved in this browser — taking you
+                  straight in.
                 </p>
               </div>
 
@@ -210,7 +207,7 @@ export function XResourceGate({
                       className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-butter px-5 text-[14px] font-medium text-butter-ink transition-all hover:bg-butter-hover active:scale-[0.98]"
                     >
                       <span>
-                        {primaryUnlocked.ctaLabel || "Open resource"}
+                        {primaryUnlocked.ctaLabel || `Open ${appName}`}
                       </span>
                       <ArrowUpRight className="h-4 w-4" />
                     </a>
@@ -220,7 +217,7 @@ export function XResourceGate({
                       className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-butter px-5 text-[14px] font-medium text-butter-ink transition-all hover:bg-butter-hover active:scale-[0.98]"
                     >
                       <span>
-                        {primaryUnlocked.ctaLabel || "Open resource"}
+                        {primaryUnlocked.ctaLabel || `Open ${appName}`}
                       </span>
                       <ArrowRight className="h-4 w-4" />
                     </Link>
@@ -238,67 +235,10 @@ export function XResourceGate({
                   )}
                 </div>
               </div>
-
-              {additionalUnlocked.length > 0 && (
-                <div className="space-y-2.5">
-                  <p className="font-mono text-[11px] font-medium tracking-[0.14em] text-ink-subtle uppercase">
-                    Previously unlocked
-                  </p>
-                  <div className="space-y-2">
-                    {additionalUnlocked.map((entry) => (
-                      <div
-                        key={entry.statusId}
-                        className="flex items-center justify-between gap-3 rounded-[10px] border border-hairline bg-surface/70 px-4 py-3"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-[14px] font-medium text-ink">
-                            {entry.title}
-                          </p>
-                          <p className="truncate text-[12px] text-ink-muted">
-                            {entry.description}
-                          </p>
-                        </div>
-                        {isExternalHref(entry.href) ? (
-                          <a
-                            href={entry.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex shrink-0 items-center gap-1 rounded-[8px] border border-hairline-strong bg-surface-elevated px-3 py-1.5 text-[12px] font-medium text-ink transition-colors hover:border-butter/60 hover:text-butter"
-                          >
-                            <span>Open</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          </a>
-                        ) : (
-                          <Link
-                            href={entry.href}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-[8px] border border-hairline-strong bg-surface-elevated px-3 py-1.5 text-[12px] font-medium text-ink transition-colors hover:border-butter/60 hover:text-butter"
-                          >
-                            <span>Open</span>
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </Link>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <button
-                  type="button"
-                  onClick={handleOpenAnotherForm}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-ink-muted transition-colors hover:text-ink"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Unlock another X post</span>
-                </button>
-              </div>
             </section>
-          )}
-
-          {/* Locked View / Paste X Post URL Gate */}
-          {showPromptForm && (
+          ) : (
             <>
+              {/* Hero + Paste X Post URL Gate */}
               <section className="space-y-6">
                 <div className="space-y-3">
                   <h1 className="tracking-display text-[34px] leading-[1.12] font-semibold text-ink sm:text-[42px]">
@@ -306,7 +246,7 @@ export function XResourceGate({
                     <span className="italic text-butter">you came from</span>
                   </h1>
                   <p className="text-[16px] leading-relaxed text-ink-muted sm:text-[17px]">
-                    and unlock the resource from it.
+                    and unlock {appName} instantly.
                   </p>
                 </div>
 
@@ -384,75 +324,38 @@ export function XResourceGate({
                       {error}
                     </div>
                   )}
-
-                  {isUnlocked && showFormOverride && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowFormOverride(false);
-                        setError(null);
-                      }}
-                      className="cursor-pointer text-[12px] text-ink-muted underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-ink"
-                    >
-                      Back to unlocked resource
-                    </button>
-                  )}
                 </form>
               </section>
 
-              {/* How it works */}
+              {/* How it works with real X post preview */}
               <section className="space-y-4 pt-2">
                 <p className="font-mono text-[11px] font-medium tracking-[0.14em] text-ink-subtle uppercase">
                   How it works
                 </p>
 
                 <div className="rounded-[14px] border border-hairline bg-surface/70 p-4 sm:p-5">
-                  {/* Mini X post mockup linking directly to the X post */}
                   <a
                     href={featuredPostUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group mb-4 block rounded-[10px] border border-hairline bg-canvas/80 p-4 transition-colors hover:border-hairline-strong"
+                    className="group relative mb-4 block overflow-hidden rounded-[12px] border border-hairline bg-canvas transition-all hover:border-butter/50 hover:shadow-[var(--shadow-card-hover)]"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <div className="relative h-7 w-7 overflow-hidden rounded-full border border-hairline bg-surface">
-                          <Image
-                            src={avatarUrl}
-                            alt=""
-                            fill
-                            sizes="28px"
-                            unoptimized
-                            className="object-cover"
-                          />
-                        </div>
-                        <div className="flex items-baseline gap-1.5 text-[12px]">
-                          <span className="font-medium text-ink">
-                            {creatorName}
-                          </span>
-                          <span className="font-mono text-ink-subtle">
-                            @{xHandle}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="inline-flex items-center gap-1 text-[11px] text-ink-subtle transition-colors group-hover:text-butter">
-                        <span>View on X</span>
-                        <ArrowUpRight className="h-3 w-3" />
+                    <Image
+                      src="/x-post-preview.png"
+                      alt={`Pinned X post by ${creatorName} (@${xHandle})`}
+                      width={1200}
+                      height={900}
+                      unoptimized
+                      className="block h-auto w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+                    />
+                    <div className="flex items-center justify-between gap-2 border-t border-hairline bg-surface/90 px-3.5 py-2.5 text-[12px]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-butter">
+                        <Share className="h-3.5 w-3.5" />
+                        <span>Tap Share → Copy link on this post</span>
                       </span>
-                    </div>
-                    <div className="mt-3 space-y-1.5">
-                      <div className="h-2.5 w-4/5 rounded-full bg-surface-elevated" />
-                      <div className="h-2.5 w-3/5 rounded-full bg-surface-elevated" />
-                    </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-hairline pt-3">
-                      <div className="flex items-center gap-4">
-                        <span className="h-2 w-6 rounded-full bg-surface-elevated" />
-                        <span className="h-2 w-6 rounded-full bg-surface-elevated" />
-                        <span className="h-2 w-6 rounded-full bg-surface-elevated" />
-                      </div>
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-butter/40 bg-butter/12 px-2.5 py-1 text-[11px] font-medium text-butter">
-                        <Share className="h-3 w-3" />
-                        <span>Share → Copy link</span>
+                      <span className="inline-flex shrink-0 items-center gap-1 text-ink-muted transition-colors group-hover:text-ink">
+                        <span>Open on X</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
                   </a>
@@ -466,7 +369,7 @@ export function XResourceGate({
                         Open the X post
                       </p>
                       <p className="mt-0.5 text-[12px] leading-relaxed text-ink-muted">
-                        Go to the post on X where the resource was shared.
+                        Tap the post above to open it on X.
                       </p>
                     </li>
                     <li className="rounded-[10px] border border-hairline bg-canvas/50 p-3">
@@ -512,19 +415,6 @@ export function XResourceGate({
               my X
             </a>
           </span>
-          {isUnlocked && (
-            <>
-              <span aria-hidden="true" className="text-ink-subtle">
-                ·
-              </span>
-              <Link
-                href="/"
-                className="text-ink-muted transition-colors hover:text-ink"
-              >
-                Browse all {appName} tools
-              </Link>
-            </>
-          )}
         </footer>
       </main>
     </div>
