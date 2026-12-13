@@ -1,8 +1,6 @@
 "use client";
 
-import Script from "next/script";
 import { Coffee } from "lucide-react";
-import { APP_NAME } from "@/lib/brand";
 
 const DEFAULT_SLUG = "rakesh7r";
 
@@ -13,42 +11,19 @@ export const BUY_ME_A_COFFEE_URL =
   process.env.NEXT_PUBLIC_BUYMEACOFFEE_URL?.trim() ||
   `https://buymeacoffee.com/${BUY_ME_A_COFFEE_SLUG}`;
 
-const BMC_WIDGET_SCRIPT_URL =
-  "https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js";
-
-/**
- * Loads the official Buy Me a Coffee floating widget so visitors can open the
- * inline support modal directly inside CreatorBench without leaving the tab.
- */
+// Keep third-party scripts out of the workbench, including during client navigation.
 export function BuyMeACoffeeWidget() {
-  const handleScriptLoad = () => {
-    // widget.prod.min.js initializes on DOMContentLoaded, which has already
-    // fired when loaded via lazyOnload in a hydrated Next.js app.
-    if (typeof window !== "undefined" && !document.getElementById("bmc-wbtn")) {
-      // Keep the support button, but leave room to use video controls on phones.
-      if (window.matchMedia("(max-width: 640px)").matches) {
-        document.getElementById("bmc-widget-script")?.removeAttribute("data-message");
-      }
-      window.dispatchEvent(new Event("DOMContentLoaded"));
-    }
-  };
-
   return (
-    <Script
-      id="bmc-widget-script"
-      src={BMC_WIDGET_SCRIPT_URL}
-      strategy="lazyOnload"
-      data-name="BMC-Widget"
-      data-cfasync="false"
-      data-id={BUY_ME_A_COFFEE_SLUG}
-      data-description={`Support ${APP_NAME} on Buy me a coffee!`}
-      data-message="Enjoying these free local-first creator tools? Buy me a coffee!"
-      data-color="#df8457"
-      data-position="Right"
-      data-x_margin="18"
-      data-y_margin="18"
-      onLoad={handleScriptLoad}
-    />
+    <a
+      href={BUY_ME_A_COFFEE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Buy me a coffee"
+      title="Buy me a coffee"
+      className="fixed right-4 bottom-4 z-30 grid size-11 place-items-center rounded-full bg-[#df8457] text-[#29180a] shadow-lg transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-butter sm:size-14"
+    >
+      <Coffee aria-hidden size={24} />
+    </a>
   );
 }
 
@@ -57,10 +32,6 @@ interface BuyMeACoffeeButtonProps {
   className?: string;
 }
 
-/**
- * Native, theme-aware Buy Me a Coffee link button that remains accessible even
- * when third-party widget scripts are blocked.
- */
 export function BuyMeACoffeeButton({
   variant = "sidebar",
   className = "",
