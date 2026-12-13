@@ -146,6 +146,7 @@ const PAYLOAD_TOOL_MAP: Partial<Record<ToolId, ComponentType<PayloadToolProps>>>
   "interactive-demo-builder": InteractiveDemoBuilderToolView,
   "caption-burner": CaptionBurnerToolView,
   "gif-maker": GifMakerToolView,
+  "image-to-vector": lazy(() => import("@/components/tools/ImageToVectorToolView")),
   "annotator-studio": AnnotatorToolView,
   "video-trimmer": VideoTrimmerToolView,
   "quote-studio": QuoteStudioToolView,
