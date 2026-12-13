@@ -31,6 +31,8 @@ const kinds = [
   { name: "deck.pdf", kind: "pdf", firstTool: "pdf-editor-studio" },
   { name: "deck", type: "application/pdf", kind: "pdf", firstTool: "pdf-editor-studio" },
   { name: "script.txt", type: "text/plain", kind: "text", firstTool: "teleprompter" },
+  { name: "roster.CSV", kind: "text", firstTool: "bulk-design-studio" },
+  { name: "roster", type: "text/csv;charset=utf-8", kind: "text", firstTool: "bulk-design-studio" },
   { name: "README", kind: "text", firstTool: "teleprompter" },
 ];
 

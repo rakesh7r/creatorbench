@@ -16,6 +16,7 @@ import {
 import { getToolById } from "@/data/tools";
 import {
   matchUniversalDropFiles,
+  UNIVERSAL_DROP_ACCEPT,
   type UniversalDropKind,
 } from "@/lib/universal-drop";
 import type { ToolDefinition, ToolId } from "@/types/workbench";
@@ -218,7 +219,7 @@ export function UniversalDropPickerModal({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*,video/*,audio/*,.txt,.md,.srt,.vtt,.json,application/json,.pdf,application/pdf"
+              accept={UNIVERSAL_DROP_ACCEPT}
               multiple
               onChange={(e) => {
                 const next = Array.from(e.currentTarget.files ?? []);

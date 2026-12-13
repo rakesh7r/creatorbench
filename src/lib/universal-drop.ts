@@ -2,6 +2,9 @@ import type { IncomingPayload, ToolId, UniversalDropKind } from "@/types/workben
 
 export type { UniversalDropKind } from "@/types/workbench";
 
+export const UNIVERSAL_DROP_ACCEPT =
+  "image/*,video/*,audio/*,.txt,.md,.csv,text/csv,.srt,.vtt,.json,application/json,.pdf,application/pdf";
+
 export function getIncomingFiles({ files, file }: IncomingPayload): File[] {
   if (files?.length) return files;
   return file ? [file] : [];
@@ -102,7 +105,7 @@ const TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
   pdf: ["pdf-editor-studio", "ocr-studio", "pdf-studio"],
   subtitle: ["auto-caption-studio", "teleprompter"],
   json: ["ig-grid-planner", "device-mockup-3d-video", "interactive-demo-builder"],
-  text: ["teleprompter", "bulk-design-studio", "carousel-studio", "quote-studio", "code-snapshot"],
+  text: ["teleprompter", "carousel-studio", "quote-studio", "code-snapshot"],
 };
 
 const LEGACY_TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
@@ -172,10 +175,12 @@ export function matchUniversalDropFiles(
   if (!first) return null;
 
   const kind = detectUniversalDropKind(first);
+  const csv = kind === "text" && (/\.csv$/i.test(first.name) || /^text\/csv(?:;|$)/i.test(first.type));
   const tools = TOOLS_BY_KIND[kind];
   const toolIds = kind === "image" && files.length > 1
     ? [...MULTI_IMAGE_TOOLS, ...tools.filter((id) => !MULTI_IMAGE_TOOLS.includes(id))]
     : [...tools];
+  if (csv) toolIds.unshift("bulk-design-studio");
   const multiFileToolIds: ToolId[] = kind === "image"
     ? [...MULTI_IMAGE_TOOLS, "x-media-grid-composer"]
     : kind === "pdf" ? ["pdf-editor-studio", "pdf-studio"] : [];
@@ -186,7 +191,7 @@ export function matchUniversalDropFiles(
 
   return {
     kind,
-    kindLabel: KIND_LABELS[kind],
+    kindLabel: csv ? "CSV table" : KIND_LABELS[kind],
     extension: extractFileExtension(first.name),
     totalBytes,
     formattedSize: formatFileSize(totalBytes),

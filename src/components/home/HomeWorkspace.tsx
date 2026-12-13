@@ -9,6 +9,7 @@ import {
   Star,
 } from "lucide-react";
 import type { LocaleStrings } from "@/data/locales";
+import { UNIVERSAL_DROP_ACCEPT } from "@/lib/universal-drop";
 import { getCategoryMeta } from "@/data/category-meta";
 import {
   ACTIVE_TOOLS,
@@ -31,7 +32,7 @@ interface HomeWorkspaceProps {
   onTryCreatorSample: (kind: "thread" | "palette") => void;
 }
 
-const FORMAT_TAGS = ["PNG", "JPG", "WEBP", "PDF", "MP4", "MP3", "16:9", "9:16"];
+const FORMAT_TAGS = ["PNG", "JPG", "WEBP", "PDF", "CSV", "MP4", "MP3", "16:9", "9:16"];
 
 export function HomeWorkspace({
   strings,
@@ -193,7 +194,7 @@ export function HomeWorkspace({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*,video/*,audio/*,.txt,.md,.srt,.vtt,.json,application/json,.pdf,application/pdf"
+              accept={UNIVERSAL_DROP_ACCEPT}
               multiple
               onChange={handleFileChange}
               className="hidden"
