@@ -128,3 +128,12 @@ test("catalog opens the studio and the preview fits a narrow light theme", async
   await button(page, "Spotlight").click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+test("editing a Windows CSV keeps manually mapped recipients", async ({ page }) => {
+  await page.goto(url, { waitUntil: "networkidle" });
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), button(page, "Import CSV").click()]);
+  await chooser.setFiles({ ...roster, buffer: Buffer.from("Name,Recipient\r\nSam,Ana\r\n") });
+  await page.getByLabel("Name column").selectOption("Recipient");
+  await page.getByLabel("Roster CSV").fill("Name,Recipient\nSam,Jo\n");
+  await expect(page.getByLabel("Name column")).toHaveValue("Recipient", { timeout: 1500 });
+});

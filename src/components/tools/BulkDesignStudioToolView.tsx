@@ -85,7 +85,8 @@ export default function BulkDesignStudioToolView({ incomingPayload, onRunComplet
       try {
         if (source.size > 2_000_000) throw new Error();
         const text = await source.text();
-        if (active) replaceCsv(text);
+        // Textareas normalize CRLF to LF. Keep the same header when a user edits a row.
+        if (active) replaceCsv(text.replace(/\r\n?/g, "\n"));
       } catch {
         if (active) setError("Could not read this file. Choose a UTF-8 CSV under 2 MB.");
       } finally {

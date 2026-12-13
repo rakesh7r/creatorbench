@@ -117,3 +117,14 @@ test("a blank trace explains how to recover and cannot download", async ({ page 
   await expect(page.getByRole("button", { name: "Download SVG" })).toBeEnabled();
   expect(await runs(page)).toBe(0);
 });
+
+test("a failed replacement can be dismissed without losing edited fills", async ({ page }) => {
+  await page.goto(route, { waitUntil: "networkidle" });
+  const input = page.getByLabel("Source image");
+  await input.setInputFiles(await artwork(page));
+  await page.getByLabel("Replace #ef4433").fill("#00cc66");
+  await input.setInputFiles({ name: "bad.png", mimeType: "image/png", buffer: Buffer.from("corrupt") });
+  await expect(page.getByRole("button", { name: "Download SVG" })).toBeDisabled();
+  await page.getByRole("button", { name: "Keep previous image" }).click({ timeout: 2000 });
+  expect(await download(page)).toContain('fill="#00cc66"');
+});

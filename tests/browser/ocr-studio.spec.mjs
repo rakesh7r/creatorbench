@@ -1,6 +1,6 @@
 import { test, expect } from "./local-studio.mjs";
 import { readFile } from "node:fs/promises";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFName, drawObject, scale } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
@@ -136,4 +136,29 @@ test("narrow layout recovers from invalid files and rotates an image before read
   await expect(text).toHaveValue("River Valley");
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   expect(await runs(page)).toBe(0);
+});
+
+test("JPEG 2000 scans are decoded locally instead of rendering a blank page", async ({ page }) => {
+  await page.goto("/tools/ocr-studio", { waitUntil: "networkidle" });
+  const pdf = await PDFDocument.create();
+  // 32px black and white split test image encoded using FFmpeg's JPEG 2000 encoder.
+  const data = Buffer.from("AAAADGpQICANCocKAAAAFGZ0eXBqcDIgAAAAAGpwMiAAAAAtanAyaAAAABZpaGRyAAAAIAAAACAAAwgHAAAAAAAPY29scgEAAAAAABAAAAG9anAyY/9P/1EALwAAAAAAIAAAACAAAAAAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAwcBAQcBAQcBAf9SAAwAAAABAAYCAgAA/1wAKSJ/IH7gfuB+oHbwdvB2wG8AbwBu4GdQZ1BnaFAFUAVQR1fTV9NXYv9kABEAAUxhdmM2Mi4yOC4xMDH/kAAKAAAAAAE0AAH/k8/8AAwHI3/P/AAMByN/z/wADAcjfwAAAM/wBgADMp/P8AYAAzKfz/AGAAMyn8fsDAAIGHbXzS3H7AwACBh2180tx+wMAAgYdtfNLcfmHgAXKuE3Yk02RjKKMkAiFw/H5h4AFyrhN2JNNkYyijJAIhcPx+YeABcq4TdiTTZGMooyQCIXD9+Y0CFuDRi+eEfsAqwAA0Eq3C+4S3pPipGKEvIw35jQIW4NGL54R+wCrAADQSrcL7hLek+KkYoS8jDfmNAhbg0YvnhH7AKsAANBKtwvuEt6T4qRihLyMM/AWDXyP+N9iQ06DIR1Mm4tS0tzsjMEMU/PwFg18j/jfYkNOgyEdTJuLUtLc7IzBDFPz8BYNfI/432JDToMhHUybi1LS3OyMwQxT//Z", "base64");
+  const stream = pdf.context.stream(data, {
+    Type: "XObject", Subtype: "Image", Width: 32, Height: 32,
+    ColorSpace: "DeviceRGB", BitsPerComponent: 8, Filter: "JPXDecode",
+  });
+  const sheet = pdf.addPage([100, 100]);
+  sheet.node.setXObject(PDFName.of("Test"), pdf.context.register(stream));
+  sheet.pushOperators(scale(100, 100), drawObject("Test"));
+  await page.locator('main input[type="file"]').setInputFiles({
+    name: "two-tone.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()),
+  });
+  const pixels = await page.getByAltText("Scan of page 1").evaluate(async img => {
+    await img.decode();
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.drawImage(img, 0, 0, 100, 100);
+    return [25, 75].map(x => ctx.getImageData(x, 50, 1, 1).data[0]);
+  });
+  expect(pixels[0]).toBeLessThan(20);
+  expect(pixels[1]).toBeGreaterThan(235);
 });

@@ -110,6 +110,8 @@ export default function ImageToVectorToolView({ incomingPayload, onRunComplete }
 }) {
   const picker = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState(incomingPayload?.file ?? incomingPayload?.files?.[0] ?? null);
+  const [loadedFile, setLoadedFile] = useState<File | null>();
+  const replacing = loadedFile !== file;
   const [raster, setRaster] = useState<Awaited<ReturnType<typeof loadRaster>> | null>(null);
   const [settings, setSettings] = useState(defaultTrace);
   const [paths, setPaths] = useState<VectorPath[]>([]);
@@ -124,17 +126,23 @@ export default function ImageToVectorToolView({ incomingPayload, onRunComplete }
   const edited = !!(Object.keys(palette).length || Object.keys(overrides).length);
 
   useEffect(() => {
+    if (!replacing) return;
     let cancelled = false;
     loadRaster(file).then(result => {
-      if (!cancelled) setRaster(result);
+      if (cancelled) return;
+      setLoadedFile(file);
+      setRaster(result);
+      setPaths([]);
+      setSettings(defaultTrace);
+      resetPaint();
     }).catch(reason => {
       if (!cancelled) setError(reason.message || "Couldn’t open the file. Try another image.");
     });
     return () => { cancelled = true; };
-  }, [file]);
+  }, [file, replacing]);
 
   useEffect(() => {
-    if (!raster) return;
+    if (!raster || replacing) return;
     const controller = new AbortController();
     const { signal } = controller;
     const timer = setTimeout(async () => {
@@ -150,7 +158,7 @@ export default function ImageToVectorToolView({ incomingPayload, onRunComplete }
       clearTimeout(timer);
       controller.abort();
     };
-  }, [raster, settings]);
+  }, [raster, settings, replacing]);
 
   function resetPaint() {
     setPalette({});
@@ -166,15 +174,12 @@ export default function ImageToVectorToolView({ incomingPayload, onRunComplete }
   }
 
   function open(next: File | null) {
-    if (file !== next) {
-      setRaster(null);
-      setFile(next);
-    }
-    adjust(defaultTrace);
+    setError("");
+    setFile(next);
   }
 
   function download() {
-    if (!raster || !painted.length) return;
+    if (replacing || !raster || !painted.length) return;
     try {
       const { width, height } = raster.pixels;
       const svg = vectorSvg(width, height, painted);
@@ -207,7 +212,7 @@ export default function ImageToVectorToolView({ incomingPayload, onRunComplete }
             <p className="mt-1 text-sm text-ink-muted">Trace a logo or drawing into editable SVG paths.</p>
           </div>
         </div>
-        <button className={styles.download} onClick={download} disabled={!paths.length}><Download size={16} />Download SVG</button>
+        <button className={styles.download} onClick={download} disabled={replacing || !paths.length}><Download size={16} />Download SVG</button>
       </header>
       <div className={styles.layout}>
         <section className={`${panel} overflow-hidden ${dragging ? "ring-2 ring-butter" : ""}`}>
@@ -222,16 +227,21 @@ export default function ImageToVectorToolView({ incomingPayload, onRunComplete }
             <span className="text-xs text-ink-muted">or drop a PNG, JPEG or WebP</span>
             {file && <button className={`${button} ml-auto`} onClick={() => open(null)}><Sparkles size={14} />Use sample</button>}
           </div>
-          {error && <p role="alert" className="bg-surface-elevated px-4 py-3 text-sm">{error}</p>}
+          {error && <div role="alert" className="flex flex-wrap items-center gap-3 bg-surface-elevated px-4 py-3 text-sm">
+            {error}
+            {replacing && loadedFile !== undefined && (
+              <button className={button} onClick={() => open(loadedFile)}>Keep previous image</button>
+            )}
+          </div>}
           {raster && <Preview pixels={raster.pixels} paths={painted} selected={selected} select={select} />}
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs">
             <div className="min-w-0">
-              <p className="truncate font-medium">{file?.name ?? "Riverbend · Sample logo"}</p>
+              <p className="truncate font-medium">{(raster ? loadedFile : file)?.name ?? "Riverbend · Sample logo"}</p>
               {raster && <p className="mt-1 font-mono text-ink-muted">{raster.scaled && "Scaled to "}{raster.pixels.width} × {raster.pixels.height} px</p>}
             </div>
             <span role="status" className="flex items-center gap-1.5 text-ink-muted">
               {!!paths.length && <Layers size={14} />}
-              {paths.length ? `${paths.length} path${paths.length === 1 ? "" : "s"} · ${colorCount} color${colorCount === 1 ? "" : "s"}` : error ? "" : raster ? "Tracing…" : "Reading image…"}
+              {replacing && !error ? "Reading image…" : paths.length ? `${paths.length} path${paths.length === 1 ? "" : "s"} · ${colorCount} color${colorCount === 1 ? "" : "s"}` : error ? "" : "Tracing…"}
             </span>
           </div>
         </section>
@@ -239,10 +249,10 @@ export default function ImageToVectorToolView({ incomingPayload, onRunComplete }
           <section className={`${panel} p-4`}>
             <div className="mb-4 flex items-center justify-between">
               <h2 className={heading}><SlidersHorizontal size={16} />Trace settings</h2>
-              <button disabled={!raster} className="flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink"
+              <button disabled={!raster || replacing} className="flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink"
                 onClick={() => adjust(defaultTrace)}><RotateCcw size={13} />Reset</button>
             </div>
-            <fieldset disabled={!raster} className="grid min-w-0 gap-3.5">
+            <fieldset disabled={!raster || replacing} className="grid min-w-0 gap-3.5">
               <div role="group" aria-label="Trace mode" className="flex rounded-lg bg-canvas p-1">
                 {[false, true].map(monochrome => (
                   <button key={String(monochrome)} className={segment} aria-pressed={settings.monochrome === monochrome}

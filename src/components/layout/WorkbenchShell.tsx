@@ -163,8 +163,9 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
 
       const request = ++navigationRequest.current;
       setPendingDropFiles(null);
-      const readsText =
-        kind === "text" || kind === "subtitle" || kind === "json";
+      // Bulk design checks the roster size before reading its File.
+      const readsText = tool.id !== "bulk-design-studio" &&
+        (kind === "text" || kind === "subtitle" || kind === "json");
       const text = readsText
         ? await file.text().catch(() => undefined)
         : undefined;

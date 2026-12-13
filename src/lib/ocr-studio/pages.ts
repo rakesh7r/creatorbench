@@ -40,9 +40,10 @@ export async function loadPages(file: File, signal: AbortSignal, progress: Progr
   if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) return [await imagePage(file)];
   const { getDocument, GlobalWorkerOptions } = await import("pdfjs-dist");
   GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+  const pdfAssets = new URL("/ocr/pdf/", window.location.origin).href;
   const data = await file.arrayBuffer();
   signal.throwIfAborted();
-  const task = getDocument({ data });
+  const task = getDocument({ data, wasmUrl: pdfAssets, iccUrl: pdfAssets });
   const cancel = () => { void task.destroy(); };
   signal.addEventListener("abort", cancel);
   const canvas = document.createElement("canvas");

@@ -2,7 +2,7 @@ import { expect, test as base } from "@playwright/test";
 
 // Observe the whole session, including workers, initial navigation and file imports.
 export const test = base.extend({
-  context: async ({ context, baseURL }, use) => {
+  context: async ({ context, baseURL }, runTest) => {
     const origin = new URL(baseURL).origin;
     const unexpected = [];
     context.on("request", request => {
@@ -14,7 +14,7 @@ export const test = base.extend({
         unexpected.push(`${request.method()} ${url.origin}${url.pathname}`);
       }
     });
-    await use(context);
+    await runTest(context);
     expect(unexpected, "Studios must only fetch same-origin assets").toEqual([]);
   },
 });

@@ -78,3 +78,18 @@ test("short replacement words stay separated in tightly spaced scans", async () 
     await task.destroy();
   }
 });
+
+test("removing a stray line keeps the next line at its scanned position", async () => {
+  const pdf = await exportPdf([{ ...sheet, original: "noise\nKeep", text: "Keep", lines: [
+    [{ x0: 5, y0: 10, x1: 42, y1: 20 }], [{ x0: 80, y0: 90, x1: 122, y1: 110 }],
+  ] }]);
+  const task = getDocument({ data: await pdf.arrayBuffer(), useSystemFonts: true });
+  try {
+    const doc = await task.promise;
+    const { items } = await (await doc.getPage(1)).getTextContent();
+    assert.equal(Math.round(items[0].transform[4]), 80);
+    assert.ok(Math.abs(items[0].transform[5] - 50) < 5);
+  } finally {
+    await task.destroy();
+  }
+});

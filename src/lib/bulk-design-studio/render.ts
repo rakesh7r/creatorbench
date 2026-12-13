@@ -97,7 +97,8 @@ export function drawDesign(canvas: HTMLCanvasElement, record: Fields, design: De
   const certificate = design.template === "Certificate";
   canvas.width = 2400;
   canvas.height = certificate ? 1680 : 2400;
-  const ctx = canvas.getContext("2d");
+  // Keep preview and batch canvases on the same software rasterizer across readbacks.
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Your browser could not create the design canvas.");
   ctx.scale(2, 2);
   ctx.fillStyle = design.paper;
