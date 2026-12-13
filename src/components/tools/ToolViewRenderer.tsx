@@ -115,6 +115,7 @@ type SimpleToolProps = {
 
 const PAYLOAD_TOOL_MAP: Partial<Record<ToolId, ComponentType<PayloadToolProps>>> = {
   beautifier: BeautifierToolView,
+  "bulk-design-studio": lazy(() => import("@/components/tools/BulkDesignStudioToolView")),
   "social-resize": SocialResizeToolView,
   "palette-lab": PaletteToolView,
   "thread-splitter": ThreadToolView,
