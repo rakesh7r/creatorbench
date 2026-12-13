@@ -38,6 +38,11 @@ function normalizePathname(pathname: string): string {
   return withoutQuery || "/";
 }
 
+export function isStandaloneRoute(pathname: string): boolean {
+  const normalized = normalizePathname(pathname);
+  return normalized === "/x" || normalized.startsWith("/x/");
+}
+
 export function parseWorkbenchPathname(
   pathname: string
 ): ParsedWorkbenchRoute | null {

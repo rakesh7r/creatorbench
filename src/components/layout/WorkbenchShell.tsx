@@ -12,7 +12,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { LOCALES } from "@/data/locales";
 import { getToolById, TOOL_CATEGORIES, TOOLS } from "@/data/tools";
 import { APP_NAME } from "@/lib/brand";
-import { pathnameToSection, sectionToHref } from "@/lib/routes";
+import {
+  isStandaloneRoute,
+  pathnameToSection,
+  sectionToHref,
+} from "@/lib/routes";
 import { incrementStoredToolCount } from "@/lib/tool-counts";
 import {
   getFavoritesServerSnapshot,
@@ -63,6 +67,7 @@ const isValidCategory = (id: string) => CATEGORY_ID_SET.has(id);
 export function WorkbenchShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const standalone = isStandaloneRoute(pathname ?? "/");
 
   const activeSection = useMemo<NavSection | null>(
     () => pathnameToSection(pathname ?? "/", isValidTool, isValidCategory),
@@ -205,6 +210,7 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
 
   // Global keyboard shortcuts: ⌘K and ⌘1-6
   useEffect(() => {
+    if (standalone) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -222,11 +228,11 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navigateToSection]);
+  }, [navigateToSection, standalone]);
 
   // Global ⌘V paste routing on the Overview screen
   useEffect(() => {
-    if (!settings.autoDetectPaste) return;
+    if (standalone || !settings.autoDetectPaste) return;
     const onPaste = (e: ClipboardEvent) => {
       if (activeSection !== "overview" || commandOpen || settingsOpen) return;
       const targetEl = e.target as HTMLElement | null;
@@ -274,6 +280,7 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
     handleDropFiles,
     navigateToSection,
     showToast,
+    standalone,
   ]);
 
   const strings = LOCALES[locale];
@@ -339,6 +346,10 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
       showToast,
     ]
   );
+
+  if (standalone) {
+    return <>{children}</>;
+  }
 
   return (
     <WorkbenchProvider value={contextValue}>
