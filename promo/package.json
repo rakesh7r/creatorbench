@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/eb-garamond": "^5.3.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource/anton": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "three": "^0.187.0"
+  },
+  "name": "creatorbench-promo",
+  "scripts": {
+    "render": "node render.mjs",
+    "side-a": "node render.mjs --side-a"
+  },
+  "private": true
+}
