@@ -1,0 +1,97 @@
+.studio {
+  max-width: 1200px;
+  margin: auto;
+  padding: clamp(16px, 2.6vw, 36px);
+  container-type: inline-size;
+}
+
+.studio button:enabled { cursor: pointer; }
+.studio :is(input, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-butter);
+  outline-offset: 2px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 18px;
+  align-items: start;
+}
+
+.download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--pill-active-bg);
+  color: var(--pill-active-fg);
+  padding: 12px 18px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.download:hover { opacity: .9; }
+.download:disabled { opacity: .45; }
+
+.stage {
+  position: relative;
+  height: clamp(360px, 49vh, 580px);
+  border-block: 1px solid var(--border-hairline);
+  background-color: var(--canvas);
+  background-image: conic-gradient(var(--diag-stripe) 25%, transparent 0 50%, var(--diag-stripe) 0 75%, transparent 0);
+  background-size: 24px 24px;
+}
+
+.viewport {
+  position: absolute;
+  inset: 4%;
+  container-type: size;
+  overflow: auto;
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+canvas.art { image-rendering: pixelated; }
+
+.divider {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 3px #0009;
+  pointer-events: none;
+}
+
+.swatch {
+  cursor: pointer;
+  width: 100%;
+  max-width: 42px;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  background: transparent;
+}
+
+.swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.swatch::-webkit-color-swatch { border: 0; }
+.swatch::-moz-color-swatch { border: 0; }
+
+@container (max-width: 800px) {
+  .layout { grid-template-columns: minmax(0, 1fr); padding-bottom: 64px; }
+  .stage { height: clamp(270px, 76cqw, 420px); }
+  .layout aside { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+}
+
+@container (max-width: 480px) {
+  .download { width: 100%; }
+}
