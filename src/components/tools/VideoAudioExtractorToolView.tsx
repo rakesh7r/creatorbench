@@ -1,5 +1,7 @@
 "use client";
 
+import { ClipTimeField } from "./ClipTimeField";
+
 import { useEffect, useId, useRef, useState } from "react";
 import type { FFmpeg } from "@ffmpeg/ffmpeg";
 import { AudioWaveform, Download, Upload } from "lucide-react";
@@ -112,6 +114,8 @@ export function VideoAudioExtractorToolView({ incomingPayload, onRunComplete }: 
   const [trim, setTrim] = useState<TrimRange>({ start: 0, end: 0 });
   const [format, setFormat] = useState<"wav" | "mp3">("wav");
   const [bitrate, setBitrate] = useState<192 | 320>(192);
+  const [keepVideo, setKeepVideo] = useState(true);
+  const [delaySec, setDelaySec] = useState(0);
   const [mix, setMix] = useState(false);
   const [voiceoverVolume, setVoiceoverVolume] = useState(100);
   const [originalVolume, setOriginalVolume] = useState(25);
@@ -153,6 +157,7 @@ export function VideoAudioExtractorToolView({ incomingPayload, onRunComplete }: 
     videoUrl.current = URL.createObjectURL(file);
     setVideo({ file, extension, url: videoUrl.current });
     setDuration(0);
+    setDelaySec(0);
     setTrim({ start: 0, end: 0 });
     setPreviewFailed(false);
   }
@@ -178,6 +183,7 @@ export function VideoAudioExtractorToolView({ incomingPayload, onRunComplete }: 
 
   function changeTrim(edge: keyof TrimRange, value: number) {
     const next = clampTrim({ ...trim, [edge]: value }, duration, edge);
+    clearResult();
     setTrim(next);
     if (videoPlayer.current && !previewFailed) {
       videoPlayer.current.pause();
@@ -209,9 +215,11 @@ export function VideoAudioExtractorToolView({ incomingPayload, onRunComplete }: 
     let instance: FFmpeg | undefined;
 
     try {
-      const { loadFfmpegSingleThread } = await import("@/lib/video-editor/ffmpeg-export");
+      const { loadFfmpegSingleThread, resetFfmpegSingleThread } = await import("@/lib/video-editor/ffmpeg-export");
+      signal.throwIfAborted();
       instance = await loadFfmpegSingleThread();
       signal.throwIfAborted();
+      signal.addEventListener("abort", resetFfmpegSingleThread, { once: true });
       setProgress({ label: "Reading local media…" });
       await instance.writeFile(input, new Uint8Array(await video.file.arrayBuffer()));
       signal.throwIfAborted();
@@ -242,11 +250,11 @@ export function VideoAudioExtractorToolView({ incomingPayload, onRunComplete }: 
           signal.throwIfAborted();
           const voice = await probeMedia(instance, track);
           if (!voice.hasAudio) throw new Error("The voiceover file has no audio track.");
-          expectedSeconds = expectedSeconds && voice.audioSeconds
-            ? Math.min(expectedSeconds, voice.audioSeconds)
-            : expectedSeconds || voice.audioSeconds;
+          if (!keepVideo && voice.audioSeconds) {
+            expectedSeconds = Math.min(expectedSeconds || Infinity, delaySec + voice.audioSeconds);
+          }
           const settings = mix ? { mode: "mix", originalVolume } as const : { mode: "replace" } as const;
-          args = buildSwapAudioArgs(input, track, output, { ...settings, voiceoverVolume, duration: expectedSeconds });
+          args = buildSwapAudioArgs(input, track, output, { ...settings, voiceoverVolume, delaySec, keepVideo, duration: expectedSeconds });
         } else {
           throw new Error("Choose a voiceover or music file.");
         }
@@ -287,8 +295,10 @@ export function VideoAudioExtractorToolView({ incomingPayload, onRunComplete }: 
         const worker = instance;
         await Promise.allSettled(paths.map((path) => worker.deleteFile(path)));
       }
-      activeRun.current = null;
-      if (!signal.aborted) setProgress(null);
+      if (activeRun.current === controller) {
+        activeRun.current = null;
+        setProgress(null);
+      }
     }
   }
 
@@ -429,6 +439,10 @@ export function VideoAudioExtractorToolView({ incomingPayload, onRunComplete }: 
                     <h2 className="text-sm font-semibold text-ink">Soundbite range</h2>
                     <RangeField label="In point" value={trim.start} max={duration} step="any" display={formatVideoTime(trim.start)} onChange={(value) => changeTrim("start", value)} />
                     <RangeField label="Out point" value={trim.end} max={duration} step="any" display={formatVideoTime(trim.end)} onChange={(value) => changeTrim("end", value)} />
+                    <div className="flex flex-wrap gap-2">
+                      <ClipTimeField label="In" seconds={trim.start} onCommit={(time) => changeTrim("start", time)} />
+                      <ClipTimeField label="Out" seconds={trim.end} onCommit={(time) => changeTrim("end", time)} />
+                    </div>
                     <p className="text-xs text-ink-muted">Selected length {formatVideoTime(trim.end - trim.start)}</p>
                   </div>
                 )}
@@ -464,7 +478,20 @@ export function VideoAudioExtractorToolView({ incomingPayload, onRunComplete }: 
                 </label>
                 <RangeField label="Voiceover volume" value={voiceoverVolume} max={100} step={1} display={`${voiceoverVolume}%`} onChange={setVoiceoverVolume} />
                 {mix && <RangeField label="Original volume" value={originalVolume} max={100} step={1} display={`${originalVolume}%`} onChange={setOriginalVolume} />}
-                <p className="text-xs text-ink-muted">The MP4 ends when the video or added audio ends, whichever comes first.</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ClipTimeField label="Voiceover start" seconds={delaySec} onCommit={setDelaySec} />
+                  {duration > 0 && <button type="button" className={button} onClick={() => {
+                    clearResult();
+                    setDelaySec(videoPlayer.current?.currentTime ?? 0);
+                  }}>Use playhead</button>}
+                </div>
+                <label className="flex items-center gap-2 text-xs">
+                  <input type="checkbox" checked={keepVideo} onChange={(event) => setKeepVideo(event.target.checked)} />
+                  Keep full video length
+                </label>
+                <p className="text-xs text-ink-muted">{keepVideo
+                  ? mix ? "Original audio continues outside the voiceover." : "Silence fills any time before and after the voiceover."
+                  : "The MP4 ends when the video or added audio ends, whichever comes first."}</p>
               </>
             )}
           </fieldset>
@@ -480,6 +507,11 @@ export function VideoAudioExtractorToolView({ incomingPayload, onRunComplete }: 
             <div className="space-y-1.5">
               <p role="status" className="text-xs text-ink-muted">{progress.label} {progress.percent === undefined ? "" : `${progress.percent}%`}</p>
               <progress aria-label="Export progress" max={100} value={progress.percent} className="w-full accent-sage" />
+              <button type="button" className={button} onClick={() => {
+                activeRun.current?.abort();
+                activeRun.current = null;
+                setProgress(null);
+              }}>Cancel export</button>
             </div>
           )}
           {error && <p role="alert" className="text-sm text-ink">{error}</p>}

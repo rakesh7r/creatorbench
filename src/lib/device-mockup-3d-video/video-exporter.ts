@@ -3,6 +3,7 @@
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import {
   buildPresetKeyframes,
+  screenTimeAt,
   evaluateCameraAtTime,
   getAspectExportDimensions,
   getStillExportDimensions,
@@ -219,14 +220,13 @@ async function loadExportVideo(
 
 async function seekVideoFrame(
   video: HTMLVideoElement,
+  state: StudioPresetState,
   targetTimeSec: number,
   signal?: AbortSignal,
 ): Promise<void> {
   throwIfAborted(signal);
   const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 1;
-  // Loop smoothly if clip duration exceeds source video duration
-  const wrapped = targetTimeSec >= dur ? targetTimeSec % dur : Math.max(0, targetTimeSec);
-  const clamped = Math.min(Math.max(0, wrapped), Math.max(0, dur - 0.004));
+  const clamped = screenTimeAt(state, targetTimeSec, dur);
 
   if (
     Math.abs(video.currentTime - clamped) < 0.002 &&
@@ -414,7 +414,7 @@ export async function exportStudioVideo(
 
         const tSec = Math.min(state.durationSec, i / fps);
         if (exportVideoEl) {
-          await seekVideoFrame(exportVideoEl, tSec, signal);
+          await seekVideoFrame(exportVideoEl, state, tSec, signal);
         }
         throwIfAborted(signal);
 
@@ -549,7 +549,7 @@ export async function exportStudioVideo(
         const startMark = performance.now();
         const tSec = Math.min(state.durationSec, i / fps);
         if (exportVideoEl) {
-          await seekVideoFrame(exportVideoEl, tSec, signal);
+          await seekVideoFrame(exportVideoEl, state, tSec, signal);
         }
         throwIfAborted(signal);
 
@@ -662,7 +662,7 @@ export async function exportStudioStillPng(
   try {
     if (media.videoObjectUrl) {
       videoEl = await loadExportVideo(media.videoObjectUrl);
-      await seekVideoFrame(videoEl, timeSec);
+      await seekVideoFrame(videoEl, state, timeSec);
     }
 
     const canvas = document.createElement("canvas");

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { DragEvent, KeyboardEvent, PointerEvent } from "react";
+import { useIncomingPayload } from "@/lib/use-incoming-payload";
+import type { IncomingPayload } from "@/types/workbench";
 import { Camera, Monitor, Upload } from "lucide-react";
 
 import { drawScreenStudioFrame, getResolutionDimensions, SCREEN_BACKDROP_PRESETS } from "@/lib/screen-studio";
@@ -22,6 +24,7 @@ import {
 } from "@/types/video-editor";
 
 export interface RecorderPanelProps {
+  incomingPayload?: IncomingPayload | null;
   backdrop: BackdropConfig;
   onChangeBackdrop: (next: BackdropConfig) => void;
   webcam: WebcamOverlayConfig;
@@ -69,7 +72,7 @@ function describeError(error: unknown) {
   return error instanceof Error ? error.message : "The browser could not complete this action.";
 }
 
-export function RecorderPanel({ backdrop, onChangeBackdrop, webcam, onChangeWebcam, onTakeReady }: RecorderPanelProps) {
+export function RecorderPanel({ incomingPayload, backdrop, onChangeBackdrop, webcam, onChangeWebcam, onTakeReady }: RecorderPanelProps) {
   const [state, setState] = useState<CaptureState>("idle");
   const [error, setError] = useState("");
   const [screenStream, setScreenStream] = useState<MediaStream>();
@@ -274,6 +277,10 @@ export function RecorderPanel({ backdrop, onChangeBackdrop, webcam, onChangeWebc
       }
     }
   }
+
+  useIncomingPayload(incomingPayload, ({ kind, file }) => {
+    if (kind === "video") return importFile(file);
+  });
 
   function dropVideo(event: DragEvent) {
     if (!event.dataTransfer.types.includes("Files")) return;

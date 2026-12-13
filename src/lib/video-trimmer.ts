@@ -132,7 +132,19 @@ export function createVideoAudio(video: HTMLVideoElement) {
   return { context, gain, monitor };
 }
 
+export type ClipFormat = "mp4" | "webm";
+
+export function clipMimeType(format: ClipFormat, audio: boolean) {
+  if (typeof MediaRecorder === "undefined") return;
+  const candidates = format === "mp4"
+    ? (audio ? ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1.640033,mp4a.40.2"]
+      : ["video/mp4;codecs=avc1", "video/mp4;codecs=avc1.640033"])
+    : (audio ? [pickSupportedWebmMimeType()] : ["video/webm;codecs=vp8", "video/webm;codecs=vp9", "video/webm"]);
+  return candidates.find((mime) => MediaRecorder.isTypeSupported(mime));
+}
+
 interface VideoExportOptions {
+  format: ClipFormat;
   video: HTMLVideoElement;
   canvas: HTMLCanvasElement;
   renderFrame: () => void;
@@ -167,18 +179,14 @@ function seekVideo(video: HTMLVideoElement, time: number, signal: AbortSignal) {
 }
 
 export async function exportVideoClip({
-  video, canvas, renderFrame, audio, start, end, speed, signal, onProgress,
+  video, canvas, renderFrame, audio, start, end, speed, signal, onProgress, format,
 }: VideoExportOptions) {
   if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
-    throw new Error("This browser cannot record a canvas to WebM.");
+    throw new Error("This browser cannot record a canvas. Try a recent desktop browser.");
   }
-  const mimeType = audio ? pickSupportedWebmMimeType() : (
-    ["video/webm;codecs=vp8", "video/webm;codecs=vp9", "video/webm"].find(
-      (type) => MediaRecorder.isTypeSupported(type),
-    ) ?? "video/webm"
-  );
-  if (!MediaRecorder.isTypeSupported(mimeType)) {
-    throw new Error("This browser does not support WebM recording.");
+  const mimeType = clipMimeType(format, !!audio);
+  if (!mimeType) {
+    throw new Error(`This browser cannot record ${format.toUpperCase()}. Try another format.`);
   }
   if (document.hidden) throw new Error("Keep this tab visible while exporting.");
 
@@ -251,10 +259,10 @@ export async function exportVideoClip({
         if (event.data.size) chunks.push(event.data);
       }, options);
       recording.addEventListener("stop", () => {
-        if (complete && chunks.length) resolve(new Blob(chunks, { type: "video/webm" }));
+        if (complete && chunks.length) resolve(new Blob(chunks, { type: `video/${format}` }));
         else reject(new Error("The browser did not record a playable clip."));
       }, options);
-      recording.addEventListener("error", () => reject(new Error("WebM recording failed.")), options);
+      recording.addEventListener("error", () => reject(new Error(`${format.toUpperCase()} recording failed. Try a lower resolution or another format.`)), options);
       signal.addEventListener("abort", () => reject(signal.reason), options);
       video.addEventListener("ended", finish, options);
       video.addEventListener("error", () => reject(new Error("The source video could not be decoded.")), options);

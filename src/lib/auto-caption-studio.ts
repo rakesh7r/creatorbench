@@ -342,7 +342,7 @@ export function parseSubtitleToWords(
       index += 1;
     }
 
-    if (start === null || end === null || textLines.length === 0) continue;
+    if (start === null || end === null || end <= start || textLines.length === 0) continue;
     const cueText = textLines.join(" ");
     words.push(...distributeWordsAcrossCue(cueText, start, end));
   }
@@ -451,6 +451,23 @@ export function chunkWordsIntoSegments(
   }
 
   return segments;
+}
+
+export function insertCaption(
+  segments: CaptionSegment[], text: string, start: number, end: number, maxWords: number,
+): CaptionSegment[] {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) {
+    throw new Error("Set an end time after the start.");
+  }
+  if (segments.some((line) => line.start < end && line.end > start)) {
+    throw new Error("That time overlaps an existing line. Choose a gap or remove the line first.");
+  }
+  const words = distributeWordsAcrossCue(text, start, end);
+  if (!words.length) throw new Error("Enter caption text.");
+  if (words[words.length - 1].end > roundTime(end)) {
+    throw new Error("Allow more time for this many words.");
+  }
+  return [...segments, ...chunkWordsIntoSegments(words, maxWords)].sort((a, b) => a.start - b.start);
 }
 
 export function flattenSegmentsToWords(segments: CaptionSegment[]): CaptionWord[] {

@@ -6,7 +6,7 @@ import {
   Film, ImagePlus, MonitorPlay, MousePointer2, Pause, Play, Plus, RotateCcw, Sparkles, Trash2,
 } from "lucide-react";
 import {
-  BACKDROPS, DEFAULT_STYLE, MOTION_SECONDS, STAGE_HEIGHT, STAGE_WIDTH, clamp, createHotspot, moveStep,
+  BACKDROPS, DEFAULT_STYLE, MOTION_SECONDS, STAGE_HEIGHT, STAGE_WIDTH, clamp, createHotspot, moveStep, parseTour, serializeTour,
   type DemoStep, type DemoStyle, type Hotspot, type Point,
 } from "@/lib/interactive-demo-builder/model";
 import { decodeImage, mediaKind, readScreenshot, stepFromSource } from "@/lib/interactive-demo-builder/media";
@@ -227,6 +227,7 @@ export function InteractiveDemoBuilderToolView({ incomingPayload, onRunComplete 
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const projectPicker = useRef<HTMLInputElement>(null);
   const importLock = useRef(false);
   const dragDepth = useRef(0);
   const exportController = useRef<AbortController | null>(null);
@@ -264,8 +265,49 @@ export function InteractiveDemoBuilderToolView({ incomingPayload, onRunComplete 
     setPlaying(false);
   }
 
+  function saveProject() {
+    try {
+      download(new Blob([serializeTour(steps, style)], { type: "application/json" }), "tour.json");
+      setNotice("Saved editable steps, screenshots and styling. Original video files are excluded.");
+      setError(null);
+    } catch {
+      setError("Project too large to save. Try fewer or smaller screenshots.");
+    }
+  }
+
+  async function openProject(file: File) {
+    if (importLock.current || exportController.current) return;
+    importLock.current = true;
+    setLoading(true);
+    setNotice(null);
+    setError(null);
+    try {
+      const project = parseTour(await file.text());
+      for (const step of project.steps) {
+        const image = await decodeImage(step.src);
+        if (image.naturalWidth !== step.width || image.naturalHeight !== step.height) {
+          throw new Error("Invalid screenshot size.");
+        }
+      }
+      if ((steps.length || videos.length) && !window.confirm("Replace this tour and its source videos? Save your current project first if you want to keep it.")) return;
+      setMode(false);
+      setSteps(project.steps);
+      setStyle(project.style);
+      setActiveId(project.steps[0].id);
+      setVideos([]);
+      setVideoIndex(0);
+      setNotice(`Opened ${project.steps.length} steps from ${file.name}.`);
+    } catch {
+      setError("Could not open this project. Choose an intact .tour.json file from Save project.");
+    } finally {
+      importLock.current = false;
+      setLoading(false);
+    }
+  }
+
   async function addFiles(files: File[]) {
     if (!files.length) return;
+    if (files.length === 1 && /\.json$/i.test(files[0].name)) return openProject(files[0]);
     if (importLock.current) {
       setNotice("Wait for the current import to finish before adding more media.");
       return;
@@ -425,6 +467,12 @@ export function InteractiveDemoBuilderToolView({ incomingPayload, onRunComplete 
         setDragging(false);
         void addFiles(Array.from(event.dataTransfer.files));
       }}>
+      <input ref={projectPicker} type="file" accept=".json,application/json" hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void openProject(file);
+          event.target.value = "";
+        }} />
       <input ref={picker} type="file" accept="image/*,.mp4,.webm,video/mp4,video/webm" multiple hidden
         onChange={(event) => {
           void addFiles(Array.from(event.target.files ?? []));
@@ -437,6 +485,8 @@ export function InteractiveDemoBuilderToolView({ incomingPayload, onRunComplete 
         </div>
         <div className="flex flex-wrap gap-2">
           <button className={button} onClick={() => picker.current?.click()} disabled={loading}><ImagePlus size={15} /> {loading ? "Importing…" : "Import media"}</button>
+          <button className={button} onClick={() => projectPicker.current?.click()} disabled={loading || !!exporting}>Open project</button>
+          <button className={button} onClick={saveProject} disabled={loading || !steps.length}><Download size={14} /> Save project</button>
           <button className={button} onClick={sample} disabled={loading}><Sparkles size={15} /> Sample tour</button>
         </div>
       </header>
@@ -542,6 +592,10 @@ export function InteractiveDemoBuilderToolView({ incomingPayload, onRunComplete 
             <>
               <section className={`${panel} space-y-3 p-4`}>
                 <h2 className="text-sm font-semibold">Step settings</h2>
+                <label className={caption}>Step name
+                  <input className={`${field} mt-1`} maxLength={120} value={current.name}
+                    onChange={(event) => updateStep({ name: event.target.value })} />
+                </label>
                 <label className={caption}>Dwell duration <span className="float-right font-mono">{current.dwell.toFixed(1)}s</span>
                   <input className="mt-1 block w-full accent-butter" type="range" min="1.5" max="8" step="0.1"
                     value={current.dwell} onChange={(event) => updateStep({ dwell: Number(event.target.value) })} />

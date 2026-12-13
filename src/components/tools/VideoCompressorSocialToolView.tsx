@@ -12,6 +12,7 @@ import {
   SOCIAL_COMPRESSION_PRESETS,
   type CompressionAudioKbps,
   type CompressionResolution,
+  type FrameRateLimit,
   type SocialCompressionPreset,
 } from "@/lib/video-compressor-social";
 import { useIncomingPayload } from "@/lib/use-incoming-payload";
@@ -93,6 +94,7 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
   const [presetId, setPresetId] = useState<SocialCompressionPreset>("discord");
   const [customMB, setCustomMB] = useState(String(SOCIAL_COMPRESSION_PRESETS.custom.targetMB));
   const [resolution, setResolution] = useState<CompressionResolution>(SOCIAL_COMPRESSION_PRESETS.discord.resolution);
+  const [frameRate, setFrameRate] = useState<FrameRateLimit>("preset");
   const [audioKbps, setAudioKbps] = useState<CompressionAudioKbps>(SOCIAL_COMPRESSION_PRESETS.discord.audioKbps);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [result, setResult] = useState<{ url: string; bytes: number } | null>(null);
@@ -101,11 +103,12 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
   const picker = useRef<HTMLInputElement>(null);
   const urls = useRef({ source: "", result: "" });
   const inspecting = useRef("");
-  const running = useRef(false);
+  const running = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const ownedUrls = urls.current;
     return () => {
+      running.current?.abort();
       URL.revokeObjectURL(ownedUrls.source);
       URL.revokeObjectURL(ownedUrls.result);
       ownedUrls.source = "";
@@ -141,8 +144,17 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
     if (kind === "video" && file) selectFile(file);
   });
 
+  function clearResult() {
+    URL.revokeObjectURL(urls.current.result);
+    urls.current.result = "";
+    setResult(null);
+    if (metadata) setError("");
+  }
+
   function selectPreset(id: SocialCompressionPreset) {
     const preset = SOCIAL_COMPRESSION_PRESETS[id];
+    clearResult();
+    setFrameRate("preset");
     setPresetId(id);
     setResolution(preset.resolution);
     setAudioKbps(preset.audioKbps);
@@ -163,17 +175,20 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
 
   async function compress() {
     if (!source || !metadata || !plan || targetTooSmall || running.current) return;
-    running.current = true;
-    const isCurrent = () => urls.current.source === source.url;
+    const job = new AbortController();
+    running.current = job;
+    const isCurrent = () => !job.signal.aborted && urls.current.source === source.url;
     setError("");
     setProgress({ label: "Preparing FFmpeg" });
 
     const input = `compressor-${crypto.randomUUID()}`;
     const output = `${input}.mp4`;
     try {
-      const { loadFfmpegSingleThread } = await import("@/lib/video-editor/ffmpeg-export");
+      const { loadFfmpegSingleThread, resetFfmpegSingleThread } = await import("@/lib/video-editor/ffmpeg-export");
+      if (!isCurrent()) return;
       const ffmpeg = await loadFfmpegSingleThread();
       if (!isCurrent()) return;
+      job.signal.addEventListener("abort", resetFfmpegSingleThread, { once: true });
 
       const onProgress = ({ time }: { time: number }) => {
         if (!isCurrent() || !Number.isFinite(time)) return;
@@ -181,12 +196,14 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
         setProgress((current) => current && { ...current, percent: Math.max(current.percent ?? 0, percent) });
       };
       try {
-        await ffmpeg.writeFile(input, new Uint8Array(await source.file.arrayBuffer()));
+        const bytes = await source.file.arrayBuffer();
+        if (!isCurrent()) return;
+        await ffmpeg.writeFile(input, new Uint8Array(bytes));
         if (!isCurrent()) return;
 
         async function encode(videoKbps: number, label: string) {
           setProgress({ label, percent: 0 });
-          const code = await ffmpeg.exec(buildCompressionArgs({ input, output, presetId, resolution, audioKbps, videoKbps }));
+          const code = await ffmpeg.exec(buildCompressionArgs({ input, output, presetId, resolution, audioKbps, videoKbps, frameRate }));
           if (code !== 0) throw new Error("FFmpeg could not encode this video.");
           const data = await ffmpeg.readFile(output);
           if (typeof data === "string" || !data.byteLength) throw new Error("FFmpeg produced an empty file.");
@@ -212,14 +229,17 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
         setResult({ url, bytes: data.byteLength });
         onRunComplete?.();
       } finally {
+        job.signal.removeEventListener("abort", resetFfmpegSingleThread);
         ffmpeg.off("progress", onProgress);
         await Promise.allSettled([ffmpeg.deleteFile(input), ffmpeg.deleteFile(output)]);
       }
     } catch (cause) {
       if (isCurrent()) setError(cause instanceof Error ? cause.message : "The video could not be compressed.");
     } finally {
-      running.current = false;
-      if (isCurrent()) setProgress(null);
+      if (running.current === job) {
+        running.current = null;
+        setProgress(null);
+      }
     }
   }
 
@@ -331,7 +351,8 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
               )}
             </div>
 
-            <fieldset disabled={!!progress} className={PANEL} aria-label="Compression settings">
+            <div className={PANEL}>
+            <fieldset disabled={!!progress} onChange={clearResult} className="min-w-0 space-y-3" aria-label="Compression settings">
               <h2 className="font-semibold text-ink">Platform preset</h2>
               <div className="flex flex-wrap gap-2">
                 {PRESETS.map((id) => (
@@ -366,6 +387,7 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
                     <option value="original">Original</option>
                     <option value="1080p">1080p</option>
                     <option value="720p">720p</option>
+                    <option value="480p">480p</option>
                   </select>
                 </label>
                 <label className="block space-y-1.5 text-ink-muted">
@@ -378,6 +400,17 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
                 </label>
               </div>
 
+              <label className="block space-y-1.5 text-ink-muted">
+                <span>Frame rate</span>
+                <select className={FIELD} value={frameRate} onChange={(event) => {
+                  const value = event.target.value;
+                  setFrameRate(value === "preset" || value === "source" ? value : Number(value) as FrameRateLimit);
+                }}>
+                  <option value="preset">Platform default</option>
+                  <option value="source">Match source</option>
+                  {[24, 30, 60].map((fps) => <option key={fps} value={fps}>Up to {fps} fps</option>)}
+                </select>
+              </label>
               {plan && (
                 <dl className="space-y-1 border-t border-hairline pt-3 text-ink-muted" aria-live="polite">
                   <div className="flex justify-between gap-2">
@@ -391,19 +424,27 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
               {targetTooSmall && <p role="status" className="text-ink-muted">This size limit is too low for the clip. Lower the audio bitrate or choose a larger target.</p>}
               {presetId === "custom" && metadata && !plan && <p role="status" className="text-ink-muted">Enter a positive target size in MB.</p>}
 
+            </fieldset>
               {progress ? (
+                <>
                 <label className="block space-y-2 text-ink">
                   <span className="flex justify-between gap-2" role="status">
                     {progress.label} {progress.percent !== undefined && <span>{progress.percent}%</span>}
                   </span>
                   <progress className="block h-2 w-full accent-butter" max={100} value={progress.percent} />
                 </label>
+                <button type="button" className={BUTTON} onClick={() => {
+                  running.current?.abort();
+                  running.current = null;
+                  setProgress(null);
+                }}>Cancel compression</button>
+                </>
               ) : (
                 <button type="button" className={`w-full ${PRIMARY}`} disabled={!plan || !!targetTooSmall} onClick={() => void compress()}>
                   Compress to MP4
                 </button>
               )}
-            </fieldset>
+            </div>
           </div>
         )}
       </div>

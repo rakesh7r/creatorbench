@@ -81,3 +81,16 @@ test("recognizes accepted extensions and MIME aliases and rejects empty or unrel
   assert.equal(mediaExtension({ name: "Clip.MP4", type: "video/mp4", size: 0 }, "video"), undefined);
   assert.equal(mediaExtension({ name: "Cover.JPG", type: "image/jpeg", size: 1 }, "audio"), undefined);
 });
+
+test("delays narration and keeps the full video after a short voiceover ends", () => {
+  const args = buildSwapAudioArgs("clip.mp4", "voice.wav", "out.mp4", {
+    mode: "mix", originalVolume: 25, voiceoverVolume: 80, delaySec: 1.25,
+    duration: 12, keepVideo: true,
+  });
+  const filter = args[args.indexOf("-filter_complex") + 1];
+  assert.match(filter, /volume=0.8,adelay=1250:all=1,apad\[voice\]/);
+  assert.equal(args[args.indexOf("-t") + 1], "12");
+  assert.throws(() => buildSwapAudioArgs("clip.mp4", "voice.wav", "out.mp4", {
+    mode: "replace", voiceoverVolume: 100, delaySec: 12, duration: 12, keepVideo: true,
+  }), /before the end/);
+});

@@ -83,6 +83,7 @@ import {
   isAbortError,
   type CutExportProgress,
 } from "@/lib/text-video-editor/exporter";
+import { parseSubtitleToWords } from "@/lib/auto-caption-studio";
 import { generateBuiltInDemoClip } from "@/lib/text-video-editor/demo-clip";
 import { useIncomingPayload } from "@/lib/use-incoming-payload";
 import type { IncomingPayload } from "@/types/workbench";
@@ -446,6 +447,31 @@ export function TextVideoEditorToolView({
       setLoadingDemo(false);
     }
   };
+
+  const subtitlePicker = useRef<HTMLInputElement>(null);
+  const [readingSubtitles, setReadingSubtitles] = useState(false);
+
+  async function importTranscript(file: File) {
+    if (!media || !duration || readingSubtitles) return;
+    setReadingSubtitles(true);
+    setErrorMessage("");
+    try {
+      const content = await file.text();
+      if (mediaUrlRef.current !== media.url) return;
+      const words = parseSubtitleToWords(content, file.name)
+        .filter((word) => word.start < duration);
+      if (!words.length) throw new Error("No valid SRT or VTT captions within this clip.");
+      const imported = buildTokens(words, { duration, silenceThreshold, fillers: allFillerPhrases });
+      commitTokens(() => imported);
+      setSelectedIds(new Set());
+      setAnchorId(null);
+      setStatusMessage(`Imported ${words.length} words from ${file.name}. Word timing is estimated within each cue. Preview cuts before exporting.`);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Could not read subtitles.");
+    } finally {
+      setReadingSubtitles(false);
+    }
+  }
 
   // Run local Whisper transcription
   const handleTranscribe = async () => {
@@ -1371,11 +1397,21 @@ export function TextVideoEditorToolView({
                     <p className="text-[11px] text-ink-muted">
                       Runs on-device via WebGPU/WASM with word-level timestamps.
                     </p>
+                    <input hidden ref={subtitlePicker} type="file" accept=".srt,.vtt,text/vtt,application/x-subrip"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (file) void importTranscript(file);
+                      }} />
+                    <button type="button" className={button} disabled={!duration || exporting || loadingDemo || readingSubtitles}
+                      onClick={() => subtitlePicker.current?.click()}>
+                      <Subtitles size={14} /> {readingSubtitles ? "Reading…" : "Import SRT / VTT"}
+                    </button>
                     <button
                       type="button"
                       className={primary}
                       onClick={() => void handleTranscribe()}
-                      disabled={exporting || loadingDemo}
+                      disabled={exporting || loadingDemo || readingSubtitles}
                     >
                       <Wand2 size={14} />
                       {tokens.length > 0 ? "Re-Transcribe Locally" : "Transcribe Locally"}
@@ -1557,7 +1593,7 @@ export function TextVideoEditorToolView({
                     <Wand2 size={24} className="mb-2 text-ink-muted" />
                     <p className="text-sm font-semibold">No transcript yet</p>
                     <p className="mt-1 max-w-sm text-xs text-ink-muted">
-                      Click <strong className="text-ink">Transcribe Locally</strong> to generate word-level Whisper timestamps, automatic filler highlights, and clickable silence chips.
+                      Import SRT / VTT or click <strong className="text-ink">Transcribe Locally</strong> to generate word-level Whisper timestamps, automatic filler highlights, and clickable silence chips.
                     </p>
                   </div>
                 ) : (

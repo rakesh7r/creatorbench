@@ -93,3 +93,10 @@ test("savings label handles precise reductions, growth, and zero", () => {
   assert.equal(formatSizeSavings(1_000, 0), "100% smaller");
   assert.equal(formatSizeSavings(0, 0), "—");
 });
+
+test("a compact encode can cap motion and fit portrait or landscape 480p", () => {
+  const args = buildCompressionArgs({ ...defaults, presetId: "tiktok", resolution: "480p", frameRate: 24 });
+  assert.match(option(args, "-vf"), /854,480/);
+  assert.equal(option(args, "-fpsmax"), "24");
+  assert.ok(!args.includes("-r"));
+});

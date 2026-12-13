@@ -51,6 +51,7 @@ import {
   getDeviceFinishes,
   parseStudioPreset,
   resolveDeviceFinish,
+  screenTimeAt,
   serializeStudioPreset,
   type AspectRatioId,
   type BackdropMode,
@@ -337,13 +338,15 @@ export function DeviceMockup3dVideoToolView({
         if (asset?.kind === "video" && asset.videoEl) {
           const vid = asset.videoEl;
           const vDur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 1;
-          const targetVidTime = nextTime % vDur;
-          if (vid.paused) {
+          const targetVidTime = screenTimeAt(s, nextTime, vDur);
+          const holding = s.holdScreenEnd && targetVidTime >= vDur - 0.004;
+          if (holding) vid.pause();
+          else if (vid.paused) {
             void vid.play().catch(() => {
               // Browser autoplay policy fallback — seek manually below
             });
           }
-          if (Math.abs(vid.currentTime - targetVidTime) > 0.28 && !vid.seeking) {
+          if (Math.abs(vid.currentTime - targetVidTime) > (holding ? 0.005 : 0.1) && !vid.seeking) {
             vid.currentTime = targetVidTime;
           }
         }
@@ -455,7 +458,7 @@ export function DeviceMockup3dVideoToolView({
       if (isVideo) {
         const video = document.createElement("video");
         video.muted = true;
-        video.loop = true;
+        video.loop = false;
         video.playsInline = true;
         video.preload = "auto";
         video.crossOrigin = "anonymous";
@@ -495,7 +498,7 @@ export function DeviceMockup3dVideoToolView({
 
         // Automatically match clip duration up to 30s
         const matchedDuration = clampDurationSec(vidDuration, true);
-        setStudio((prev) => ({ ...prev, durationSec: matchedDuration }));
+        setStudio((prev) => ({ ...prev, durationSec: matchedDuration, screenStartSec: 0 }));
         playheadRef.current = 0;
         setPlayheadSec(0);
         video.currentTime = 0;
@@ -633,7 +636,7 @@ export function DeviceMockup3dVideoToolView({
         Number.isFinite(asset.videoEl.duration) && asset.videoEl.duration > 0
           ? asset.videoEl.duration
           : 1;
-      asset.videoEl.currentTime = clamped % vDur;
+      asset.videoEl.currentTime = screenTimeAt(studioRef.current, clamped, vDur);
     }
   }, []);
 
@@ -1248,11 +1251,37 @@ export function DeviceMockup3dVideoToolView({
 
                       {mediaAsset.kind === "video" &&
                         typeof mediaAsset.durationSec === "number" && (
+                        <div className="space-y-2 text-xs">
+                          <label className="block">
+                            Screen starts at {studio.screenStartSec.toFixed(2)} s
+                            <input type="range" min="0" max={Math.max(0, mediaAsset.durationSec - 0.01)}
+                              step="0.01" className="block w-full accent-butter" disabled={isBusy}
+                              value={studio.screenStartSec}
+                              onChange={(event) => {
+                                const screenStartSec = event.target.valueAsNumber;
+                                setStudio((prev) => ({ ...prev, screenStartSec }));
+                                setIsPlaying(false);
+                                playheadRef.current = 0;
+                                setPlayheadSec(0);
+                                if (mediaAsset.videoEl) mediaAsset.videoEl.currentTime = screenStartSec;
+                              }} />
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input type="checkbox" checked={studio.holdScreenEnd} disabled={isBusy}
+                              onChange={(event) => {
+                                const holdScreenEnd = event.target.checked;
+                                const next = { ...studio, holdScreenEnd };
+                                setStudio(next);
+                                if (mediaAsset.videoEl) mediaAsset.videoEl.currentTime =
+                                  screenTimeAt(next, playheadRef.current, mediaAsset.durationSec ?? 0);
+                              }} />
+                            Hold last frame instead of looping
+                          </label>
                           <button
                             type="button"
                             onClick={() => {
                               const matched = clampDurationSec(
-                                mediaAsset.durationSec ?? 6,
+                                (mediaAsset.durationSec ?? 6) - studio.screenStartSec,
                                 true,
                               );
                               setStudio((prev) => ({
@@ -1266,9 +1295,10 @@ export function DeviceMockup3dVideoToolView({
                             className="w-full rounded-[4px] border border-hairline-strong bg-surface py-1.5 text-[11px] font-medium text-ink hover:border-butter"
                           >
                             Match Video Duration (
-                            {clampDurationSec(mediaAsset.durationSec, true).toFixed(1)}
+                            {clampDurationSec(mediaAsset.durationSec - studio.screenStartSec, true).toFixed(1)}
                             s)
                           </button>
+                        </div>
                         )}
                     </div>
                   ) : (

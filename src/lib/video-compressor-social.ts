@@ -1,4 +1,5 @@
-export type CompressionResolution = "original" | "1080p" | "720p";
+export type CompressionResolution = "original" | "1080p" | "720p" | "480p";
+export type FrameRateLimit = "preset" | "source" | 24 | 30 | 60;
 export type CompressionAudioKbps = 0 | 96 | 128;
 
 interface PlatformPreset {
@@ -105,6 +106,7 @@ export function buildCompressionArgs({
   resolution,
   audioKbps,
   videoKbps,
+  frameRate = "preset",
 }: {
   input: string;
   output: string;
@@ -112,13 +114,14 @@ export function buildCompressionArgs({
   resolution?: CompressionResolution;
   audioKbps?: CompressionAudioKbps;
   videoKbps: number;
+  frameRate?: FrameRateLimit;
 }): string[] {
   const preset: PlatformPreset = SOCIAL_COMPRESSION_PRESETS[presetId];
   const size = resolution ?? preset.resolution;
   const audio = audioKbps ?? preset.audioKbps;
   let filter = "pad=ceil(iw/2)*2:ceil(ih/2)*2";
   if (size !== "original") {
-    const [long, short] = size === "1080p" ? [1920, 1080] : [1280, 720];
+    const [long, short] = size === "1080p" ? [1920, 1080] : size === "720p" ? [1280, 720] : [854, 480];
     filter = [
       `scale=w='min(iw,if(gte(iw,ih),${long},${short}))'`,
       `h='min(ih,if(gte(iw,ih),${short},${long}))'`,
@@ -133,8 +136,12 @@ export function buildCompressionArgs({
     "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
     "-b:v", `${videoKbps}k`, "-maxrate", `${videoKbps}k`, "-bufsize", `${videoKbps * 2}k`,
   ];
-  if (preset.fps) args.push("-r", String(preset.fps));
-  if (preset.maxFps) args.push("-fpsmax", String(preset.maxFps));
+  if (frameRate === "preset") {
+    if (preset.fps) args.push("-r", String(preset.fps));
+    if (preset.maxFps) args.push("-fpsmax", String(preset.maxFps));
+  } else if (typeof frameRate === "number") {
+    args.push("-fpsmax", String(frameRate));
+  }
   if (audio) {
     args.push("-map", "0:a:0?", "-c:a", "aac", "-b:a", `${audio}k`, "-ac", "2");
   } else {

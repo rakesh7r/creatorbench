@@ -78,6 +78,7 @@ const TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
     "text-video-editor",
     "auto-caption-studio",
     "interactive-demo-builder",
+    "screen-studio",
     "video-trimmer",
     "yt-shorts-extractor",
     "video-compressor-social",
@@ -98,7 +99,7 @@ const TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
   ],
   pdf: ["pdf-editor-studio", "pdf-studio"],
   subtitle: ["auto-caption-studio", "teleprompter"],
-  json: ["ig-grid-planner", "device-mockup-3d-video"],
+  json: ["ig-grid-planner", "device-mockup-3d-video", "interactive-demo-builder"],
   text: ["teleprompter", "carousel-studio", "quote-studio", "code-snapshot"],
 };
 

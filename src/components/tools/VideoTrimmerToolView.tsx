@@ -1,8 +1,12 @@
 "use client";
 
+import { ClipTimeField } from "./ClipTimeField";
+
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { Download, Film, Pause, Play, Scissors, Upload } from "lucide-react";
 import {
+  clipMimeType,
+  type ClipFormat,
   createVideoAudio,
   createVideoRenderer,
   exportVideoClip,
@@ -144,7 +148,7 @@ function VideoEditor({ file, onBusyChange, onRunComplete }: {
   const [aspect, setAspect] = useState<VideoAspect>("original");
   const [framing, setFraming] = useState(DEFAULT_FRAMING);
   const [progress, setProgress] = useState<number | null>(null);
-  const [result, setResult] = useState<{ url: string; width: number; height: number } | null>(null);
+  const [result, setResult] = useState<{ url: string; format: ClipFormat; width: number; height: number } | null>(null);
   const [error, setError] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -156,7 +160,7 @@ function VideoEditor({ file, onBusyChange, onRunComplete }: {
   const [width, height] = source ? getVideoDimensions(source.width, source.height, aspect) : [2, 2];
   const busy = progress !== null;
   const clipDuration = (trim.end - trim.start) / speed;
-  const filename = (file.name.replace(/\.[^.]+$/, "") || "video") + "-trimmed.webm";
+  const filename = (file.name.replace(/\.[^.]+$/, "") || "video") + `-trimmed.${result?.format}`;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -318,7 +322,7 @@ function VideoEditor({ file, onBusyChange, onRunComplete }: {
     }
   }
 
-  async function exportClip() {
+  async function exportClip(format: ClipFormat) {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!source || !video || !canvas || !renderer.current || exportRef.current) return;
@@ -338,6 +342,7 @@ function VideoEditor({ file, onBusyChange, onRunComplete }: {
       const blob = await exportVideoClip({
         video,
         canvas,
+        format,
         renderFrame: draw,
         audio,
         start: trim.start,
@@ -347,7 +352,7 @@ function VideoEditor({ file, onBusyChange, onRunComplete }: {
         onProgress: setProgress,
       });
       controller.signal.throwIfAborted();
-      setResult({ url: URL.createObjectURL(blob), width, height });
+      setResult({ url: URL.createObjectURL(blob), format, width, height });
       onRunComplete();
     } catch (cause) {
       if (!controller.signal.aborted) {
@@ -469,6 +474,7 @@ function VideoEditor({ file, onBusyChange, onRunComplete }: {
                         className={RANGE}
                       />
                     </label>
+                    <ClipTimeField label={label} seconds={trim[edge]} onCommit={(time) => setTrimPoint(edge, time, true)} />{" "}
                     <button
                       type="button"
                       className={BUTTON}
@@ -490,7 +496,7 @@ function VideoEditor({ file, onBusyChange, onRunComplete }: {
           <section className={PANEL}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold text-ink">Last export <span className="font-mono text-xs font-normal text-ink-muted">{result.width} × {result.height}</span></h2>
-              <a href={result.url} download={filename} className={PRIMARY}><Download size={15} /> Download WebM</a>
+              <a href={result.url} download={filename} className={PRIMARY}><Download size={15} /> Download {result.format.toUpperCase()}</a>
             </div>
             <video ref={resultRef} src={result.url} controls playsInline aria-label="Exported clip" className="mx-auto max-h-80 w-full rounded bg-black" />
           </section>
@@ -567,15 +573,22 @@ function VideoEditor({ file, onBusyChange, onRunComplete }: {
           <section aria-label="Export" className={PANEL}>
             {progress === null ? (
               <>
-                <button type="button" className={`w-full ${PRIMARY}`} onClick={() => void exportClip()}>
-                  <Scissors size={15} /> Export WebM
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  {(["mp4", "webm"] as const).map((format) => (
+                    <button key={format} type="button" disabled={!clipMimeType(format, !muted && volume > 0)}
+                      className={`flex-1 whitespace-nowrap ${format === "mp4" ? PRIMARY : BUTTON}`}
+                      onClick={() => void exportClip(format)}>
+                      <Scissors size={15} /> Export {format === "mp4" ? "MP4" : "WebM"}
+                    </button>
+                  ))}
+                </div>
+                {!clipMimeType("mp4", !muted && volume > 0) && <p className="text-xs text-ink-muted">MP4 recording is unavailable in this browser. Use WebM or try Chrome.</p>}
                 <p className="text-xs text-ink-muted">Records in real time at up to 30 fps and 1920 px on the long edge. Keep this tab visible.</p>
               </>
             ) : (
               <>
                 <label className="block space-y-2">
-                  <span className="flex justify-between gap-2 font-medium">Exporting WebM <span>{progress}%</span></span>
+                  <span className="flex justify-between gap-2 font-medium">Exporting clip <span>{progress}%</span></span>
                   <progress className="block h-2 w-full accent-butter" max={100} value={progress} />
                 </label>
                 <button type="button" className={BUTTON} onClick={() => exportRef.current?.abort()}>Cancel export</button>

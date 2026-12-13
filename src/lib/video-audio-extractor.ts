@@ -73,7 +73,7 @@ export function buildMuteVideoArgs(input: string, output: string): string[] {
   return ["-i", input, "-map", "0:V:0", "-an", "-c:v", "copy", output];
 }
 
-type SwapSettings = { voiceoverVolume: number; duration?: number } & (
+type SwapSettings = { voiceoverVolume: number; duration?: number; delaySec?: number; keepVideo?: boolean } & (
   | { mode: "replace" }
   | { mode: "mix"; originalVolume: number }
 );
@@ -89,18 +89,26 @@ export function buildSwapAudioArgs(
   output: string,
   settings: SwapSettings,
 ): string[] {
-  const voice = volumeGain(settings.voiceoverVolume);
+  const delay = Math.round((settings.delaySec ?? 0) * 1000);
+  if (!Number.isFinite(delay) || delay < 0 || (settings.duration && delay >= settings.duration * 1000)) {
+    throw new Error("Start the voiceover before the end of the video.");
+  }
+  const voice = [
+    `volume=${volumeGain(settings.voiceoverVolume)}`,
+    delay ? `adelay=${delay}:all=1` : "",
+    settings.keepVideo ? "apad" : "",
+  ].filter(Boolean).join(",");
   const args = ["-i", video, "-i", voiceover, "-map", "0:V:0"];
   if (settings.mode === "mix") {
     const original = volumeGain(settings.originalVolume);
     args.push(
       "-filter_complex",
-      `[1:a:0]volume=${voice}[voice];[0:a:0]volume=${original}[original];` +
+      `[1:a:0]${voice}[voice];[0:a:0]volume=${original}[original];` +
         "[voice][original]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=false:latency=true[mix]",
       "-map", "[mix]",
     );
   } else {
-    args.push("-map", "1:a:0", "-af", `volume=${voice}`);
+    args.push("-map", "1:a:0", "-af", voice);
   }
   // The WASM core can mux video past filtered audio EOF with -shortest alone.
   if (settings.duration && Number.isFinite(settings.duration) && settings.duration >= 0.000001) {

@@ -613,7 +613,7 @@ export const TOOLS: ToolDefinition[] = [
     icon: "smartphone",
     badgeBg: "#E8B79E",
     badgeFg: "#26130A",
-    formats: ["WEBM", "PNG", "9:16"],
+    formats: ["MP4", "WEBM", "PNG", "9:16"],
     shortcut: "",
     featured: false,
     runsCount: 0,

@@ -820,6 +820,8 @@ export function ScreenStudioToolView({
   onRunComplete,
 }: ScreenStudioToolViewProps) {
   // Core Studio Mode & Active Take
+  const [initialPayload, setInitialPayload] = useState(incomingPayload);
+  const [transcribeOnImport, setTranscribeOnImport] = useState(false);
   const [mode, setMode] = useState<EditorMode>("record");
   const [activeTake, setActiveTake] = useState<RecordedTakePayload | null>(
     null,
@@ -1305,14 +1307,15 @@ export function ScreenStudioToolView({
       setExportModalOpen(false);
       setConfirmNewOpen(false);
       setIsDirty(false);
+      setInitialPayload(null);
       setMode("edit");
 
       // Automatically transcribe audio in the background if no live captions were captured
-      if (take.initialCues.length === 0) {
+      if (transcribeOnImport && take.initialCues.length === 0) {
         startBackgroundAutoTranscription(take.screenBlob);
       }
     },
-    [cancelAutoTranscription, history, startBackgroundAutoTranscription],
+    [cancelAutoTranscription, history, startBackgroundAutoTranscription, transcribeOnImport],
   );
 
   // Return to Record Mode (cleanly releasing current take resources)
@@ -1830,7 +1833,13 @@ export function ScreenStudioToolView({
           </div>
         </div>
 
+        <label className="flex items-center gap-2 text-xs text-ink-muted">
+          <input type="checkbox" checked={transcribeOnImport}
+            onChange={(event) => setTranscribeOnImport(event.target.checked)} />
+          Auto-transcribe after recording or import (downloads a speech model on first use)
+        </label>
         <RecorderPanel
+          incomingPayload={initialPayload}
           backdrop={backdrop}
           onChangeBackdrop={setBackdrop}
           webcam={webcam}
@@ -1938,6 +1947,21 @@ export function ScreenStudioToolView({
             </div>
           )}
 
+          {activeTake && (
+            <a className="inline-flex items-center gap-1 rounded-md border border-hairline px-3 py-2 text-xs"
+              href={activeTake.screenUrl} download={activeTake.screenBlob instanceof File
+                ? activeTake.screenBlob.name
+                : `screen-original.${activeTake.screenBlob.type.startsWith("video/mp4") ? "mp4" : "webm"}`}>
+              <Download size={13} /> Original video
+            </a>
+          )}
+          {activeTake?.webcamUrl && activeTake.webcamBlob && (
+            <a className="inline-flex items-center gap-1 rounded-md border border-hairline px-3 py-2 text-xs"
+              href={activeTake.webcamUrl}
+              download={`webcam-original.${activeTake.webcamBlob.type.startsWith("video/mp4") ? "mp4" : "webm"}`}>
+              <Download size={13} /> Webcam track
+            </a>
+          )}
           {/* Primary Export Trigger */}
           <button
             type="button"

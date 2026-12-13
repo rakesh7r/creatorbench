@@ -37,6 +37,7 @@ import {
   findActiveSegment,
   findActiveWordState,
   formatCompactTimestamp,
+  insertCaption,
   mergeSegmentWithNext,
   nudgeSegmentTiming,
   parseSubtitleToWords,
@@ -227,6 +228,32 @@ export function AutoCaptionStudioToolView({
   // Caption segments with full Undo/Redo history
   const history = useEditorHistory<CaptionSegment[]>([], 60);
   const segments = history.state;
+
+  const [captionText, setCaptionText] = useState("");
+  const [captionStart, setCaptionStart] = useState("0");
+  const [captionEnd, setCaptionEnd] = useState("2");
+
+  function setCaptionRange(time: number) {
+    const next = segments.find((segment) => segment.start > time);
+    setCaptionStart(time.toFixed(3));
+    setCaptionEnd(Math.min(time + 2, duration || Infinity, next?.start ?? Infinity).toFixed(3));
+  }
+
+  function addCaption() {
+    try {
+      const end = Number(captionEnd);
+      if (duration && end > duration + 0.0005) throw new Error("The caption ends after this video.");
+      const updated = insertCaption(segments, captionText, Number(captionStart), end, style.maxWordsPerLine);
+      history.pushSnapshot(updated);
+      wordSnapshotTakenRef.current = null;
+      setCaptionText("");
+      setCaptionRange(end);
+      setErrorMessage(null);
+      setStatusMessage("Caption added. Use Undo to remove it.");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Could not add caption.");
+    }
+  }
 
   // Studio tabs & selection
   const [activeTab, setActiveTab] = useState<StudioTab>("transcript");
@@ -470,11 +497,17 @@ export function AutoCaptionStudioToolView({
     setDuration(0);
     setCurrentTime(0);
 
+    // Keep subtitles imported before the first video, never carry a prior clip's transcript across.
+    if (videoUrl) history.reset([]);
+    setSelectedWordRef(null);
+    setCaptionStart("0");
+    setCaptionEnd("2");
+    setCaptionText("");
     const nextUrl = URL.createObjectURL(file);
     setVideoFile(file);
     setVideoUrl(nextUrl);
     setStatusMessage(`Loaded ${file.name} locally — ready to transcribe or import captions.`);
-  }, []);
+  }, [history, videoUrl]);
 
   const handleImportSubtitles = useCallback(
     async (file?: File, text?: string) => {
@@ -1559,6 +1592,28 @@ export function AutoCaptionStudioToolView({
                 </div>
               </div>
 
+              <form className="mb-3 space-y-2 rounded-lg border border-hairline bg-canvas p-3 text-xs"
+                onSubmit={(event) => { event.preventDefault(); addCaption(); }}>
+                <input required aria-label="Caption text" placeholder="Type a caption…" value={captionText}
+                  className="w-full rounded border border-hairline bg-surface px-2 py-2"
+                  onChange={(event) => setCaptionText(event.target.value)} />
+                <div className="flex flex-wrap items-end gap-2">
+                  <label>Start (s)
+                    <input required type="number" min="0" step="0.001" value={captionStart}
+                      className="mt-1 block w-24 rounded border border-hairline bg-surface p-1.5 font-mono"
+                      onChange={(event) => setCaptionStart(event.target.value)} />
+                  </label>
+                  <label>End (s)
+                    <input required type="number" min="0" step="0.001" value={captionEnd}
+                      className="mt-1 block w-24 rounded border border-hairline bg-surface p-1.5 font-mono"
+                      onChange={(event) => setCaptionEnd(event.target.value)} />
+                  </label>
+                  {videoUrl && <button type="button" className="rounded border border-hairline px-2 py-1.5"
+                    onClick={() => setCaptionRange(videoRef.current?.currentTime ?? currentTime)}>Use playhead</button>}
+                  <button disabled={!captionText.trim() || isTranscribing || isExporting}
+                    className="rounded bg-butter px-3 py-1.5 font-semibold text-butter-ink disabled:opacity-50">Add caption</button>
+                </div>
+              </form>
               {segments.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center rounded-[6px] border border-dashed border-hairline-strong bg-canvas/50 px-6 py-12 text-center">
                   <p className="text-[13.5px] font-semibold text-ink">
@@ -1700,6 +1755,15 @@ export function AutoCaptionStudioToolView({
                             </div>
                           </div>
 
+                          <button type="button" aria-label={`Delete caption ${segIdx + 1}`}
+                            className="rounded border border-hairline px-2 py-1 text-ink-muted hover:text-ink"
+                            onClick={() => {
+                              history.pushSnapshot(segments.filter((line) => line.id !== segment.id));
+                              setSelectedWordRef(null);
+                              wordSnapshotTakenRef.current = null;
+                              setCaptionStart(String(segment.start));
+                              setCaptionEnd(String(segment.end));
+                            }}>Delete</button>
                           {segIdx < segments.length - 1 && (
                             <button
                               type="button"

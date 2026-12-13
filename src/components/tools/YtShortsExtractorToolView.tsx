@@ -1,8 +1,10 @@
 "use client";
 
+import { ClipTimeField } from "./ClipTimeField";
+
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Download, Film, ImageDown, Pause, Play, Upload } from "lucide-react";
-import { createVideoAudio, exportVideoClip, formatVideoTime } from "@/lib/video-trimmer";
+import { clipMimeType, type ClipFormat, createVideoAudio, exportVideoClip, formatVideoTime } from "@/lib/video-trimmer";
 import {
   clamp,
   clampTrim,
@@ -157,6 +159,8 @@ function ShortsEditor({ file, onBusyChange, onRunComplete }: {
   });
   const [activeRegion, setActiveRegion] = useState<"top" | "bottom">("top");
   const [split, setSplit] = useState(0.5);
+  const [hookSeconds, setHookSeconds] = useState(0);
+  const [muted, setMuted] = useState(false);
   const [hook, setHook] = useState("");
   const [caption, setCaption] = useState("");
   const [captionPosition, setCaptionPosition] = useState<"top" | "bottom">("bottom");
@@ -166,7 +170,7 @@ function ShortsEditor({ file, onBusyChange, onRunComplete }: {
   const [playhead, setPlayhead] = useState(0);
   const [frameReady, setFrameReady] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [exporting, setExporting] = useState<"webm" | "png" | null>(null);
+  const [exporting, setExporting] = useState<ClipFormat | "png" | null>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -238,13 +242,16 @@ function ShortsEditor({ file, onBusyChange, onRunComplete }: {
     };
   }, [file]);
 
+  const hookAt = useCallback((time: number) =>
+    !hookSeconds || time - trim.start < hookSeconds ? hook : "", [hook, hookSeconds, trim.start]);
+
   const drawPreview = useCallback(() => {
     const video = videoRef.current;
     const ctx = canvasRef.current?.getContext("2d", { alpha: false });
     if (source && video && ctx && video.readyState >= 2 && !video.seeking) {
-      drawShortsFrame(ctx, video, source, framing(), hook, backdropRef.current);
+      drawShortsFrame(ctx, video, source, framing(), hookAt(video.currentTime), backdropRef.current);
     }
-  }, [framing, hook, source]);
+  }, [framing, hookAt, source]);
 
   useEffect(() => {
     if (!source || busy) return;
@@ -333,9 +340,9 @@ function ShortsEditor({ file, onBusyChange, onRunComplete }: {
     });
   }
 
-  async function download(format: "webm" | "png") {
+  async function download(format: ClipFormat | "png") {
     const video = videoRef.current;
-    if (!source || !video || video.readyState < 2 || video.seeking || exportRef.current || (format === "webm" && !clip.valid)) return;
+    if (!source || !video || video.readyState < 2 || video.seeking || exportRef.current || (format !== "png" && !clip.valid)) return;
     const controller = new AbortController();
     exportRef.current = controller;
     onBusyChange(true);
@@ -354,7 +361,7 @@ function ShortsEditor({ file, onBusyChange, onRunComplete }: {
       if (!ctx) throw new Error("The browser could not create the export canvas.");
       const layout = framing();
       const backdrop = backdropRef.current;
-      const renderFrame = () => drawShortsFrame(ctx, video, source, layout, hook, backdrop);
+      const renderFrame = () => drawShortsFrame(ctx, video, source, layout, hookAt(video.currentTime), backdrop);
       let blob: Blob;
       if (format === "png") {
         renderFrame();
@@ -365,9 +372,9 @@ function ShortsEditor({ file, onBusyChange, onRunComplete }: {
           }, "image/png");
         });
       } else {
-        const audio = audioRef.current ??= createVideoAudio(video);
+        const audio = muted ? null : (audioRef.current ??= createVideoAudio(video));
         blob = await exportVideoClip({
-          video, canvas, renderFrame, audio, ...trim, speed: 1,
+          video, canvas, renderFrame, audio, format, ...trim, speed: 1,
           signal: controller.signal, onProgress: setProgress,
         });
       }
@@ -386,10 +393,8 @@ function ShortsEditor({ file, onBusyChange, onRunComplete }: {
       }
     } finally {
       exportRef.current = null;
-      if (!controller.signal.aborted) {
-        onBusyChange(false);
-        setExporting(null);
-      }
+      onBusyChange(false);
+      setExporting(null);
     }
   }
 
@@ -417,7 +422,7 @@ function ShortsEditor({ file, onBusyChange, onRunComplete }: {
                 onLostPointerCapture={() => { drag.current = null; }}
               >
                 <video
-                  ref={videoRef} playsInline preload="auto" hidden={!source}
+                  ref={videoRef} muted={muted} playsInline preload="auto" hidden={!source}
                   className="h-auto w-full"
                   aria-label="Source video frame"
                   onLoadedData={() => { setFrameReady(true); drawPreview(); }}
@@ -493,6 +498,8 @@ function ShortsEditor({ file, onBusyChange, onRunComplete }: {
             </div>
             <RangeField label="Playhead" max={duration} step="any" value={playhead} display={formatVideoTime(playhead)} onChange={seek} />
             <div className="grid gap-3 sm:grid-cols-2">
+              <ClipTimeField label="In" seconds={trim.start} onCommit={(value) => changeTrim("start", value)} />
+              <ClipTimeField label="Out" seconds={trim.end} onCommit={(value) => changeTrim("end", value)} />
               <RangeField label="Trim in" max={duration} step="any" value={trim.start} display={formatVideoTime(trim.start)} onChange={(value) => changeTrim("start", value)} />
               <RangeField label="Trim out" max={duration} step="any" value={trim.end} display={formatVideoTime(trim.end)} onChange={(value) => changeTrim("end", value)} />
             </div>
@@ -544,6 +551,13 @@ function ShortsEditor({ file, onBusyChange, onRunComplete }: {
             <span>Top hook title</span>
             <input className={FIELD} value={hook} placeholder="Optional" maxLength={90} onChange={(event) => setHook(event.target.value)} />
           </label>
+          {hook.trim() && <label className="block space-y-1 text-xs text-ink-muted">
+            Show title for
+            <select className={FIELD} value={hookSeconds} onChange={(event) => setHookSeconds(Number(event.target.value))}>
+              <option value={0}>Entire clip</option>
+              {[1, 2, 3, 5, 10].map((n) => <option key={n} value={n}>First {n} s</option>)}
+            </select>
+          </label>}
           {mode === "blur-backdrop" && (
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
               <label className="block space-y-1 text-xs text-ink-muted">
@@ -574,13 +588,23 @@ function ShortsEditor({ file, onBusyChange, onRunComplete }: {
               <option value="fast">720 × 1280 · Fast</option>
             </select>
           </label>
-          <button type="button" className={`${PRIMARY} w-full`} disabled={!source || !frameReady || busy || !clip.valid} onClick={() => void download("webm")}>
-            <Download size={15} /> {exporting === "webm" ? `Recording… ${progress}%` : "Export WebM with audio"}
-          </button>
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={muted} disabled={busy} onChange={(event) => setMuted(event.target.checked)} />
+            Mute audio
+          </label>
+          {(["mp4", "webm"] as const).map((format) => (
+            <button type="button" key={format} className={`${format === "mp4" ? PRIMARY : BUTTON} w-full`}
+              disabled={!source || !frameReady || busy || !clip.valid || !clipMimeType(format, !muted)}
+              onClick={() => void download(format)}>
+              <Download size={15} /> {exporting === format ? `Recording… ${progress}%` : `Export ${format === "mp4" ? "MP4" : "WebM"} ${muted ? "without audio" : "with audio"}`}
+            </button>
+          ))}
+          {source && !clipMimeType("mp4", !muted) && <p className="text-xs text-ink-muted">MP4 recording is unavailable in this browser. Use WebM or try Chrome.</p>}
+          {busy && exporting !== "png" && <button type="button" className={BUTTON} onClick={() => exportRef.current?.abort()}>Cancel export</button>}
           <button type="button" className={`${BUTTON} w-full`} disabled={!source || !frameReady || busy} onClick={() => void download("png")}>
             <ImageDown size={15} /> {exporting === "png" ? "Rendering…" : "Download PNG frame"}
           </button>
-          <p className="text-xs text-ink-muted">{output.width} × {output.height} · WebM records in real time. Keep this tab visible.</p>
+          <p className="text-xs text-ink-muted">{output.width} × {output.height} · Records in real time. Keep this tab visible.</p>
           {error && <p role="alert" className="text-xs text-red-500 dark:text-red-400">{error}</p>}
           {notice && <p role="status" className="text-xs text-sage">{notice}</p>}
         </fieldset>

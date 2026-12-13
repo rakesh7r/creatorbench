@@ -1,8 +1,11 @@
 "use client";
 
+import { ClipTimeField } from "./ClipTimeField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Clapperboard, Download, Repeat, Upload } from "lucide-react";
 import {
+  drawGifFrame,
   encodeGif,
   getGifDimensions,
   getGifFrames,
@@ -21,6 +24,7 @@ const DEFAULT_OPTIONS: GifOptions = {
   speed: 1,
   boomerang: false,
   reverse: false,
+  repeat: 0,
   width: 480,
   fps: 12,
   colors: 128,
@@ -54,6 +58,7 @@ export function GifMakerToolView({ incomingPayload, onRunComplete }: GifMakerToo
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const previewRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const jobRef = useRef<AbortController | null>(null);
   const durationProbe = useRef(false);
@@ -81,6 +86,21 @@ export function GifMakerToolView({ incomingPayload, onRunComplete }: GifMakerToo
   const encoding = progress !== null;
   const frameCount = getGifFrames(options).length;
   const dimensions = source && getGifDimensions(source.width, source.height, options.width);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const ctx = previewRef.current?.getContext("2d");
+    if (!ctx || !video || !source || outputUrl) return;
+    const paint = () => {
+      if (!video.seeking && video.readyState >= 2) drawGifFrame(ctx, video, options);
+    };
+    paint();
+    const listeners = new AbortController();
+    for (const event of ["loadeddata", "seeked", "timeupdate", "pause"]) {
+      video.addEventListener(event, paint, { signal: listeners.signal });
+    }
+    return () => listeners.abort();
+  }, [source, options, outputUrl]);
 
   function loadFile(next?: File) {
     if (!next || jobRef.current) return;
@@ -124,6 +144,7 @@ export function GifMakerToolView({ incomingPayload, onRunComplete }: GifMakerToo
 
   function changeTrim(boundary: "start" | "end", value: number, scrub: boolean) {
     if (!source) return;
+    value = Math.min(source.duration, Math.max(boundary === "end" ? MIN_TRIM_SECONDS : 0, value));
     const start = boundary === "start"
       ? Math.min(source.duration - MIN_TRIM_SECONDS, Math.max(0, value))
       : Math.min(value - MIN_TRIM_SECONDS, Math.max(options.start, value - MAX_TRIM_SECONDS));
@@ -283,6 +304,12 @@ export function GifMakerToolView({ incomingPayload, onRunComplete }: GifMakerToo
                     <Download size={16} /> Download GIF
                   </a>
                 </>
+              ) : dimensions ? (
+                <>
+                  <canvas ref={previewRef} width={dimensions.width} height={dimensions.height}
+                    aria-label="Caption preview" className="mx-auto max-h-80 max-w-full rounded-lg" />
+                  <p className="mt-2 text-xs text-ink-muted">{encoding ? "Encoding…" : "Current frame · Generate to see loop timing and palette."}</p>
+                </>
               ) : (
                 <div className="grid min-h-32 place-content-center justify-items-center gap-2 rounded-lg bg-canvas px-4 text-center text-sm text-ink-muted">
                   <Repeat size={20} />
@@ -300,7 +327,8 @@ export function GifMakerToolView({ incomingPayload, onRunComplete }: GifMakerToo
                   <div key={boundary}>
                     <div className="flex items-center justify-between gap-2 text-sm">
                       <label htmlFor={`gif-${boundary}`} className="capitalize">{boundary} time</label>
-                      <span className="ml-auto font-mono text-xs text-ink-muted">{options[boundary].toFixed(2)} s</span>
+                      <ClipTimeField label={boundary === "start" ? "Start" : "End"} seconds={options[boundary]}
+                        onCommit={(value) => changeTrim(boundary, value, true)} />
                       <button
                         type="button"
                         className={`${BUTTON} px-2 py-1 text-xs`}
@@ -351,6 +379,15 @@ export function GifMakerToolView({ incomingPayload, onRunComplete }: GifMakerToo
                 </label>
               </div>
 
+              <label className="block space-y-1 text-xs">
+                <span>Loop count</span>
+                <select className={FIELD} value={options.repeat} onChange={(event) => changeOptions({ repeat: Number(event.target.value) })}>
+                  <option value={0}>Loop forever</option>
+                  <option value={-1}>Play once</option>
+                  <option value={2}>Play 3 times</option>
+                  <option value={4}>Play 5 times</option>
+                </select>
+              </label>
               <div className="grid grid-cols-3 gap-2">
                 <label className="space-y-1 text-xs">
                   <span>Width</span>

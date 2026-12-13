@@ -83,6 +83,39 @@ export function moveStep(steps: DemoStep[], index: number, target: number) {
   return reordered;
 }
 
+export function serializeTour(steps: DemoStep[], style: DemoStyle) {
+  return JSON.stringify({ format: "localkit-tour", version: 1, style, steps });
+}
+
+function inRange(n: unknown, min: number, max: number): n is number {
+  return typeof n === "number" && n >= min && n <= max;
+}
+
+export function parseTour(json: string): { steps: DemoStep[]; style: DemoStyle } {
+  const project = JSON.parse(json);
+  const invalid = new Error("Choose a LocalKit tour project saved with Save project.");
+  if (project?.format !== "localkit-tour" || project.version !== 1 ||
+      !Array.isArray(project.steps) || !project.steps.length) throw invalid;
+  const style: DemoStyle = project.style;
+  if (typeof style?.title !== "string" || typeof style.accent !== "string" ||
+      !/^#[0-9a-f]{6}$/i.test(style.accent) || !Object.keys(BACKDROPS).includes(style.backdrop) ||
+      !["Fade", "Zoom", "Slide"].includes(style.transition) ||
+      ![style.chrome, style.spotlight, style.autoZoom].every((value) => typeof value === "boolean") ||
+      !inRange(style.padding, 0, 105) || !inRange(style.radius, 0, 36) || !inRange(style.zoom, 1, 2.2)) throw invalid;
+
+  const steps = project.steps.map((step: DemoStep) => {
+    if (typeof step?.name !== "string" || typeof step.src !== "string" ||
+        !/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(step.src) ||
+        !inRange(step.dwell, 1.5, 8) || !inRange(step.width, 1, 3840) || !inRange(step.height, 1, 3840)) throw invalid;
+    const pin = step.hotspot;
+    if (pin !== null && (!inRange(pin?.x, 0, 1) || !inRange(pin?.y, 0, 1) ||
+        !["auto", "top", "bottom", "left", "right"].includes(pin.placement) ||
+        ![pin.title, pin.description, pin.cta].every((value) => typeof value === "string"))) throw invalid;
+    return { ...createStep(step.name, step.src, step.width, step.height), dwell: step.dwell, hotspot: pin };
+  });
+  return { steps, style };
+}
+
 export function makeTimeline(steps: DemoStep[]) {
   let duration = 0;
   const starts = steps.map(({ dwell }) => {

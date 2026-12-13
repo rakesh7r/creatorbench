@@ -12,6 +12,7 @@ export interface GifOptions {
   speed: number;
   boomerang: boolean;
   reverse: boolean;
+  repeat: number;
   width: (typeof GIF_WIDTHS)[number];
   fps: (typeof GIF_FRAME_RATES)[number];
   colors: (typeof GIF_PALETTES)[number];
@@ -69,6 +70,28 @@ function waitForVideo(
   });
 }
 
+export function drawGifFrame(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, options: GifOptions) {
+  const { width, height } = ctx.canvas;
+  ctx.drawImage(video, 0, 0, width, height);
+  const fontSize = Math.min(width * 0.063, height * 0.26);
+  ctx.font = `bold ${fontSize}px system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(1, fontSize * 0.18);
+  ctx.strokeStyle = "#110f0e";
+  ctx.fillStyle = "#fff";
+
+  function drawCaption(text: string, y: number, baseline: CanvasTextBaseline) {
+    if (!text || !ctx) return;
+    ctx.textBaseline = baseline;
+    ctx.strokeText(text, width / 2, y, width * 0.9);
+    ctx.fillText(text, width / 2, y, width * 0.9);
+  }
+
+  drawCaption(options.topCaption.trim(), height * 0.05, "top");
+  drawCaption(options.bottomCaption.trim(), height * 0.95, "bottom");
+}
+
 export async function encodeGif(
   sourceUrl: string,
   options: GifOptions,
@@ -92,24 +115,7 @@ export async function encodeGif(
     const ctx = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
     if (!ctx) throw new Error("This browser could not create the GIF canvas.");
 
-    const fontSize = Math.min(width * 0.063, height * 0.26);
-    ctx.font = `bold ${fontSize}px system-ui, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = Math.max(1, fontSize * 0.18);
-    ctx.strokeStyle = "#110f0e";
-    ctx.fillStyle = "#fff";
-
-    function drawCaption(text: string, y: number, baseline: CanvasTextBaseline) {
-      if (!text || !ctx) return;
-      ctx.textBaseline = baseline;
-      ctx.strokeText(text, width / 2, y, width * 0.9);
-      ctx.fillText(text, width / 2, y, width * 0.9);
-    }
-
     const encoder = GIFEncoder();
-    const top = options.topCaption.trim();
-    const bottom = options.bottomCaption.trim();
     let lastYield = performance.now();
     for (const [index, time] of frames.entries()) {
       signal.throwIfAborted();
@@ -120,10 +126,7 @@ export async function encodeGif(
         throw new Error("The video frame could not be read.");
       }
 
-      ctx.clearRect(0, 0, width, height);
-      ctx.drawImage(video, 0, 0, width, height);
-      drawCaption(top, height * 0.05, "top");
-      drawCaption(bottom, height * 0.95, "bottom");
+      drawGifFrame(ctx, video, options);
 
       const { data } = ctx.getImageData(0, 0, width, height);
       const palette = quantize(data, options.colors);
@@ -134,7 +137,7 @@ export async function encodeGif(
         palette,
         colorDepth: Math.max(2, Math.ceil(Math.log2(palette.length))),
         delay,
-        repeat: 0,
+        repeat: options.repeat,
       });
       onProgress(index + 1);
 

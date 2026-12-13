@@ -145,6 +145,8 @@ export interface StudioPresetState {
   aspect: AspectRatioId;
   presetId: CameraPresetId;
   durationSec: number;
+  screenStartSec: number;
+  holdScreenEnd: boolean;
   fps: ExportFps;
   quality: ExportQuality;
   customPoses: [CameraPose, CameraPose, CameraPose];
@@ -1245,6 +1247,8 @@ export const DEFAULT_STUDIO_PRESET_STATE: StudioPresetState = {
   aspect: "16:9",
   presetId: "apple-keynote-reveal",
   durationSec: 6,
+  screenStartSec: 0,
+  holdScreenEnd: false,
   fps: 60,
   quality: "studio",
   customPoses: [
@@ -1292,6 +1296,15 @@ function sanitizePose(raw: unknown, fallback: CameraPose): CameraPose {
     posY: num("posY", -0.6, 0.6),
     lightSweep: num("lightSweep", -1.5, 1.5),
   };
+}
+
+/** Map camera time to the selected portion of the screen recording. */
+export function screenTimeAt(state: StudioPresetState, time: number, duration: number) {
+  const last = Math.max(0, duration - 0.004);
+  const start = clamp(state.screenStartSec, 0, last);
+  if (duration <= 0) return 0;
+  const elapsed = state.holdScreenEnd ? time : time % (duration - start);
+  return clamp(start + elapsed, start, last);
 }
 
 export function serializeStudioPreset(state: StudioPresetState): string {
@@ -1443,6 +1456,8 @@ export function parseStudioPreset(
       aspect,
       presetId,
       durationSec,
+      screenStartSec: numIn(obj.screenStartSec, 0, 0, Number.MAX_SAFE_INTEGER),
+      holdScreenEnd: obj.holdScreenEnd === true,
       fps,
       quality,
       customPoses,
