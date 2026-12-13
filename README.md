@@ -20,9 +20,19 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Browser-only studios
+
+| Route | Workflow | Downloads |
+| --- | --- | --- |
+| `/tools/bulk-design-studio` | Map CSV columns to a design and preview each record | PNG, PDF, ZIP |
+| `/tools/image-to-vector` | Trace a raster logo in a local worker and change its colors | Editable SVG |
+| `/tools/ocr-studio` | Recognize printed English in images or scanned PDFs and review the text | Searchable PDF, TXT |
+
+Run `pnpm install --frozen-lockfile` before starting. Both `pnpm dev` and `pnpm build` copy the Tesseract worker, CPU-specific WebAssembly builds and English data from installed packages into `public/ocr/`. Include this generated directory when deploying the public assets. If you invoke Next directly, run `node scripts/prepare-ocr.mjs` first. OCR loads one compatible core and the language data on demand from the app's own origin. No document upload or API key is needed.
+
 ## Testing creator tools
 
-Run `pnpm test` for the processing and catalog tests. Use `pnpm test:browser` for the top ten media workflows. The browser tests generate short clips locally, exercise the editors in Chrome, then inspect the downloaded files with FFprobe.
+Run `pnpm test` for the processing and catalog tests. Use `pnpm test:browser` for the Chrome workflows, including the media tests that generate short clips locally and inspect downloads with FFprobe. To exercise just the three studios, run `pnpm exec playwright test bulk-design-studio image-to-vector ocr-studio`.
 
 Install Google Chrome and put `ffmpeg` and `ffprobe` on your PATH. The FFmpeg build needs libx264 and libvpx. The app fetches its WebAssembly encoder from jsDelivr on first use. The tests start Next.js on port 3288 unless you set `LOCALKIT_TEST_URL` to a running instance.
 
