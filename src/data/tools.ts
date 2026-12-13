@@ -93,7 +93,47 @@ export const TOOLS: ToolDefinition[] = [
     runsCount: 0,
   },
 
-  // Image & Design (9)
+  {
+    id: "bulk-design-studio",
+    name: "Bulk Design & Certificate Studio",
+    shortDesc: "Personalize a template from CSV rows and export named certificates or graphics in one ZIP.",
+    category: "business-ops",
+    icon: "layers",
+    badgeBg: "#E8D7B0",
+    badgeFg: "#291F09",
+    formats: ["CSV", "PDF", "PNG", "ZIP"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
+  {
+    id: "image-to-vector",
+    name: "Image-to-Vector Studio",
+    shortDesc: "Trace a logo or drawing, refine curves and colors, and download editable SVG paths.",
+    category: "image-design",
+    icon: "pen-tool",
+    badgeBg: "#D7C9E6",
+    badgeFg: "#20142E",
+    formats: ["PNG", "JPG", "WEBP", "SVG"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
+  {
+    id: "ocr-studio",
+    name: "OCR & Searchable PDF Studio",
+    shortDesc: "Recognize English text in scanned PDFs and photos, correct it and save a searchable copy.",
+    category: "docs-privacy",
+    icon: "scroll-text",
+    badgeBg: "#C8E0D2",
+    badgeFg: "#11281B",
+    formats: ["PDF", "PNG", "JPG", "TXT"],
+    shortcut: "",
+    featured: true,
+    runsCount: 0,
+  },
+
+  // Image & Design
   {
     id: "beautifier",
     name: "Screenshot Beautifier",
@@ -1133,6 +1173,9 @@ export const TOP_TOOL_IDS: readonly ToolId[] = [
   "device-mockup-3d-video",
   "interactive-demo-builder",
   "screen-studio",
+  "bulk-design-studio",
+  "image-to-vector",
+  "ocr-studio",
   // Video Utility
   "video-trimmer",
   "video-compressor-social",

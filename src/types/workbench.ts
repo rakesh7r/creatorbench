@@ -110,6 +110,9 @@ export type ToolId =
   | "ig-content-pillar-matrix"
   | "ig-profile-conversion-audit"
   // Flagship Subscription-Killer Tools
+  | "bulk-design-studio"
+  | "image-to-vector"
+  | "ocr-studio"
   | "auto-caption-studio"
   | "text-video-editor"
   | "device-mockup-3d-video"

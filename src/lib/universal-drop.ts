@@ -48,6 +48,8 @@ const TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
     "beautifier",
     "interactive-demo-builder",
     "bg-cutout",
+    "image-to-vector",
+    "ocr-studio",
     "image-compress",
     "batch-image",
     "watermark-guard",
@@ -97,10 +99,10 @@ const TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {
     "video-audio-extractor",
     "tiktok-slideshow-maker",
   ],
-  pdf: ["pdf-editor-studio", "pdf-studio"],
+  pdf: ["pdf-editor-studio", "ocr-studio", "pdf-studio"],
   subtitle: ["auto-caption-studio", "teleprompter"],
   json: ["ig-grid-planner", "device-mockup-3d-video", "interactive-demo-builder"],
-  text: ["teleprompter", "carousel-studio", "quote-studio", "code-snapshot"],
+  text: ["teleprompter", "bulk-design-studio", "carousel-studio", "quote-studio", "code-snapshot"],
 };
 
 const LEGACY_TOOLS_BY_KIND: Record<UniversalDropKind, ToolId[]> = {

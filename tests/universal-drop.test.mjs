@@ -89,7 +89,7 @@ test("keeps legacy tools separate and resolves every listed tool in the catalog"
       if (id !== "pdf-studio") assert.notEqual(catalog.get(id).category, "deprecated", id);
     }
     for (const id of multiFileToolIds) assert.ok(compatible.includes(id), `Unexpected multi-file tool ${id}`);
-    if (kind === "pdf") assert.deepEqual(toolIds, ["pdf-editor-studio", "pdf-studio"]);
+    if (kind === "pdf") assert.deepEqual(toolIds, ["pdf-editor-studio", "ocr-studio", "pdf-studio"]);
   }
 });
 
