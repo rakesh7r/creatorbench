@@ -1,13 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./local-studio.mjs";
 import { readFile } from "node:fs/promises";
 
 const route = "/tools/image-to-vector";
-
-// The shared app shell loads this support widget even on the home page.
-const widget = "https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js";
-test.beforeEach(async ({ page }) => {
-  await page.route(widget, route => route.abort());
-});
 
 const runs = page => page.evaluate(() =>
   JSON.parse(localStorage.getItem("creatorbench:tool-counts") || "{}")["image-to-vector"] ?? 0);
@@ -38,14 +32,7 @@ async function download(page) {
   return readFile(await file.path(), "utf8");
 }
 
-test("universal drop traces locally and downloads recolored geometry with transparent holes", async ({ page, baseURL }) => {
-  const unexpected = [];
-  page.on("request", req => {
-    if (req.url() === widget) return;
-    if (/^https?:/.test(req.url()) && (new URL(req.url()).origin !== new URL(baseURL).origin || req.method() !== "GET")) {
-      unexpected.push(req.url());
-    }
-  });
+test("universal drop traces locally and downloads recolored geometry with transparent holes", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   await page.locator('input[accept*="image/*"]').first().setInputFiles(await artwork(page));
   await page.getByRole("dialog").getByRole("button", { name: /Image-to-Vector Studio/ }).click();
@@ -72,7 +59,6 @@ test("universal drop traces locally and downloads recolored geometry with transp
   expect(result.viewBox).toBe("0 0 120 80");
   expect(result.geometry).toEqual([["path", true], ["path", true]]);
   expect(result.pixels).toEqual([[0, 0, 0, 0], [0, 204, 102, 255], [0, 0, 0, 0], [18, 52, 86, 255]]);
-  expect(unexpected).toEqual([]);
 });
 
 test("sample supports comparison, zooming and selecting one path, then retraces in monochrome", async ({ page }) => {
