@@ -1,16 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./local-studio.mjs";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-
-test.beforeEach(async ({ context, baseURL }) => {
-  // Block third-party scripts (including the site-wide support widget) and any uploads.
-  await context.route(/^https?:/, route => {
-    const request = route.request();
-    return new URL(request.url()).origin === new URL(baseURL).origin && request.method() === "GET"
-      ? route.continue() : route.abort();
-  });
-});
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const runs = page => page.evaluate(() =>
@@ -33,7 +24,6 @@ test("the sample runs English OCR locally and can be cancelled and restarted", a
   expect(paths).toContain("/ocr/worker.min.js");
   expect(paths).toContain("/ocr/eng.traineddata.gz");
   expect(paths.some(path => /^\/ocr\/tesseract-core-.*lstm\.wasm\.js$/.test(path))).toBe(true);
-  expect(requests.filter(url => url.origin !== new URL(page.url()).origin)).toEqual([]);
 });
 
 async function raster(page, text, sideways = false) {
