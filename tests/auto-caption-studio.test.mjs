@@ -10,6 +10,7 @@ import {
   findActiveSegment,
   findActiveWordState,
   flattenSegmentsToWords,
+  insertCaption,
   mergeSegmentWithNext,
   nudgeSegmentTiming,
   parseSubtitleToWords,
@@ -19,6 +20,7 @@ import {
   serializeSegmentsToSrt,
   serializeSegmentsToVtt,
   splitSegmentAtWord,
+  shiftCaptions,
   springPopScale,
   updateWordInSegments,
 } from "../src/lib/auto-caption-studio.ts";
@@ -374,4 +376,25 @@ test("renders all 5 animated caption presets and safe-zone overlay cleanly with 
   renderSafeZoneOverlay(overlayCtx, 1080, 1920);
   assert.equal(overlayCtx.getSaveDepth(), 0);
   assert.ok(overlayCtx.calls.some((c) => c.op === "strokeRect"));
+});
+
+test("manual captions fill a gap without changing neighboring cues or exceeding the requested end", () => {
+  const next = insertCaption([], "Next", 1, 1.05, 3);
+  const lines = insertCaption(next, "extraordinary a", 0.8, 1, 3);
+  assert.deepEqual(lines.map(({ start, end }) => [start, end]), [[0.8, 1], [1, 1.05]]);
+  assert.match(serializeSegmentsToSrt(lines), /00:00:01,000 --> 00:00:01,050/);
+  assert.match(serializeSegmentsToVtt(lines), /00:00:01.000 --> 00:00:01.050/);
+  assert.throws(() => insertCaption(lines, "Oops", 0.9, 2, 3), /overlap/);
+  assert.equal(next.length, 1);
+});
+
+test("sync offset shifts word animation and subtitle times together without clipping", () => {
+  const lines = insertCaption([], "Go now", 1, 2, 3);
+  const shifted = shiftCaptions(lines, -0.75, 3);
+  assert.equal(shifted[0].words[0].start, 0.25);
+  assert.equal(shifted[0].words[1].end, 1.25);
+  assert.equal(lines[0].start, 1);
+  assert.match(serializeSegmentsToSrt(shifted), /00:00:00,250 --> 00:00:01,250/);
+  assert.throws(() => shiftCaptions(lines, -1.1, 3), /before/);
+  assert.throws(() => shiftCaptions(lines, 1.2, 3), /after/);
 });

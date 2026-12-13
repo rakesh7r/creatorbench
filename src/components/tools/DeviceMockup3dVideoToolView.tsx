@@ -72,6 +72,7 @@ import {
   type StudioExportProgress,
 } from "@/lib/device-mockup-3d-video/video-exporter";
 import { Studio3DRenderer } from "@/lib/device-mockup-3d-video/webgl-renderer";
+import { loadLocalVideo } from "@/lib/video-editor/load-local-video";
 import { useIncomingPayload } from "@/lib/use-incoming-payload";
 import type { IncomingPayload } from "@/types/workbench";
 
@@ -207,6 +208,7 @@ export function DeviceMockup3dVideoToolView({
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Studio3DRenderer | null>(null);
+  const mediaLoad = useRef<AbortController | null>(null);
   const mediaInputRef = useRef<HTMLInputElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
   const presetInputRef = useRef<HTMLInputElement>(null);
@@ -430,6 +432,7 @@ export function DeviceMockup3dVideoToolView({
   // Cleanup uploaded media & backdrop URLs on unmount
   useEffect(() => {
     return () => {
+      mediaLoad.current?.abort();
       disposeLoadedMedia(mediaAssetRef.current);
       disposeBackdropAsset(backdropAssetRef.current);
     };
@@ -453,36 +456,24 @@ export function DeviceMockup3dVideoToolView({
         return;
       }
 
+      mediaLoad.current?.abort();
+      const controller = new AbortController();
+      mediaLoad.current = controller;
       const objectUrl = URL.createObjectURL(file);
 
       if (isVideo) {
-        const video = document.createElement("video");
-        video.muted = true;
-        video.loop = false;
-        video.playsInline = true;
-        video.preload = "auto";
-        video.crossOrigin = "anonymous";
-
+        let video: HTMLVideoElement;
         try {
-          await new Promise<void>((resolve, reject) => {
-            video.onloadeddata = () => resolve();
-            video.onerror = () =>
-              reject(new Error("This video codec could not be decoded by the browser."));
-            video.src = objectUrl;
-            video.load();
-          });
+          video = await loadLocalVideo(objectUrl, controller.signal);
+          controller.signal.throwIfAborted();
         } catch (err) {
           URL.revokeObjectURL(objectUrl);
-          setErrorMessage(
+          if (!controller.signal.aborted) setErrorMessage(
             err instanceof Error ? err.message : "Could not load video file.",
           );
           return;
         }
-
-        const vidDuration =
-          Number.isFinite(video.duration) && video.duration > 0
-            ? video.duration
-            : 6;
+        const vidDuration = video.duration;
 
         disposeLoadedMedia(mediaAssetRef.current);
         const nextAsset: LoadedMediaAsset = {
@@ -520,9 +511,10 @@ export function DeviceMockup3dVideoToolView({
           img.onerror = () => reject(new Error("Could not decode image file."));
           img.src = objectUrl;
         });
+        controller.signal.throwIfAborted();
       } catch (err) {
         URL.revokeObjectURL(objectUrl);
-        setErrorMessage(
+        if (!controller.signal.aborted) setErrorMessage(
           err instanceof Error ? err.message : "Could not load image file.",
         );
         return;
@@ -624,8 +616,8 @@ export function DeviceMockup3dVideoToolView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const seekPlayhead = useCallback((nextSec: number) => {
-    const clamped = clamp(nextSec, 0, studioRef.current.durationSec);
+  const seekPlayhead = useCallback((nextSec: number, state = studioRef.current) => {
+    const clamped = clamp(nextSec, 0, state.durationSec);
     setManualPose(null);
     playheadRef.current = clamped;
     setPlayheadSec(clamped);
@@ -636,7 +628,7 @@ export function DeviceMockup3dVideoToolView({
         Number.isFinite(asset.videoEl.duration) && asset.videoEl.duration > 0
           ? asset.videoEl.duration
           : 1;
-      asset.videoEl.currentTime = screenTimeAt(studioRef.current, clamped, vDur);
+      asset.videoEl.currentTime = screenTimeAt(state, clamped, vDur);
     }
   }, []);
 
@@ -803,8 +795,13 @@ export function DeviceMockup3dVideoToolView({
         return;
       }
       setManualPose(null);
-      setStudio(parsed.state);
-      seekPlayhead(0);
+      const duration = mediaAssetRef.current?.durationSec;
+      const next = duration ? {
+        ...parsed.state,
+        screenStartSec: Math.min(parsed.state.screenStartSec, Math.max(0, duration - 0.01)),
+      } : parsed.state;
+      setStudio(next);
+      seekPlayhead(0, next);
       setIsPlaying(true);
       setErrorMessage("");
       setStatusMessage(`Loaded preset "${file.name}".`);
@@ -1259,11 +1256,10 @@ export function DeviceMockup3dVideoToolView({
                               value={studio.screenStartSec}
                               onChange={(event) => {
                                 const screenStartSec = event.target.valueAsNumber;
-                                setStudio((prev) => ({ ...prev, screenStartSec }));
+                                const next = { ...studio, screenStartSec };
+                                setStudio(next);
                                 setIsPlaying(false);
-                                playheadRef.current = 0;
-                                setPlayheadSec(0);
-                                if (mediaAsset.videoEl) mediaAsset.videoEl.currentTime = screenStartSec;
+                                seekPlayhead(0, next);
                               }} />
                           </label>
                           <label className="flex items-center gap-2">
@@ -1272,8 +1268,7 @@ export function DeviceMockup3dVideoToolView({
                                 const holdScreenEnd = event.target.checked;
                                 const next = { ...studio, holdScreenEnd };
                                 setStudio(next);
-                                if (mediaAsset.videoEl) mediaAsset.videoEl.currentTime =
-                                  screenTimeAt(next, playheadRef.current, mediaAsset.durationSec ?? 0);
+                                seekPlayhead(playheadRef.current, next);
                               }} />
                             Hold last frame instead of looping
                           </label>

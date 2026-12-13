@@ -1,5 +1,6 @@
 "use client";
 
+import { loadLocalVideo } from "@/lib/video-editor/load-local-video";
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import { fetchFile } from "@ffmpeg/util";
 import {
@@ -66,43 +67,6 @@ function baseFileName(name: string): string {
 
 function createAbortError(): DOMException {
   return new DOMException("Export cancelled", "AbortError");
-}
-
-async function loadDetachedVideo(
-  url: string,
-  signal?: AbortSignal,
-): Promise<HTMLVideoElement> {
-  throwIfAborted(signal);
-  const video = document.createElement("video");
-  video.preload = "auto";
-  video.muted = true;
-  video.playsInline = true;
-  video.crossOrigin = "anonymous";
-
-  await new Promise<void>((resolve, reject) => {
-    const cleanup = () => {
-      signal?.removeEventListener("abort", onAbort);
-      video.onloadeddata = null;
-      video.onerror = null;
-    };
-    const onAbort = () => {
-      cleanup();
-      reject(createAbortError());
-    };
-    video.onloadeddata = () => {
-      cleanup();
-      resolve();
-    };
-    video.onerror = () => {
-      cleanup();
-      reject(new Error("Could not decode the source video for export."));
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-    video.src = url;
-    video.load();
-  });
-
-  return video;
 }
 
 function disposeVideoElement(video: HTMLVideoElement | null): void {
@@ -314,7 +278,7 @@ async function exportMp4ViaWebCodecs(
       detail: "Checking hardware MP4 encoder…",
     });
 
-    video = await loadDetachedVideo(tempUrl, signal);
+    video = await loadLocalVideo(tempUrl, signal);
     const durationSec = video.duration;
     if (!Number.isFinite(durationSec) || durationSec <= 0) {
       throw new Error("Could not determine video duration.");
@@ -555,7 +519,7 @@ async function captureWebmWithMediaRecorder(
       detail: "Preparing real-time canvas recorder…",
     });
 
-    video = await loadDetachedVideo(tempUrl, signal);
+    video = await loadLocalVideo(tempUrl, signal);
     const loadedVideo = video;
     const durationSec = loadedVideo.duration;
     if (!Number.isFinite(durationSec) || durationSec <= 0) {

@@ -93,7 +93,7 @@ function inRange(n: unknown, min: number, max: number): n is number {
 
 export function parseTour(json: string): { steps: DemoStep[]; style: DemoStyle } {
   const project = JSON.parse(json);
-  const invalid = new Error("Choose a LocalKit tour project saved with Save project.");
+  const invalid = new Error("Choose a .tour.json file created with Save project.");
   if (project?.format !== "localkit-tour" || project.version !== 1 ||
       !Array.isArray(project.steps) || !project.steps.length) throw invalid;
   const style: DemoStyle = project.style;

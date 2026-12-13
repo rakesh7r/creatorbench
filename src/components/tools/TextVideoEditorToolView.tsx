@@ -42,6 +42,7 @@ import {
   countCuts,
   countFillers,
   countLongSilences,
+  correctTranscriptWord,
   createHistory,
   DEFAULT_EDL_FPS,
   DEFAULT_FILLER_PHRASES,
@@ -877,6 +878,9 @@ export function TextVideoEditorToolView({
     }
   };
 
+  const selectedWord = selectedIds.size === 1
+    ? tokens.find((token) => token.kind === "word" && selectedIds.has(token.id))
+    : undefined;
   const selectedTokensAreAllCut = useMemo(() => {
     if (selectedIds.size === 0) return false;
     return tokens
@@ -1583,6 +1587,24 @@ export function TextVideoEditorToolView({
                 </div>
               )}
 
+              {selectedWord && (
+                <form key={selectedWord.id + ":" + selectedWord.text}
+                  className="flex flex-wrap items-end gap-2 text-xs"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const text = String(new FormData(event.currentTarget).get("word") ?? "").trim();
+                    if (!text || text === selectedWord.text) return;
+                    commitTokens((prev) => correctTranscriptWord(prev, selectedWord.id, text, allFillerPhrases));
+                    setStatusMessage("Transcript and subtitles updated. The recording and cut times are unchanged.");
+                  }}>
+                  <label className="min-w-0 flex-1">Correct selected word
+                    <input className={`${field} mt-1 w-full`} name="word" required maxLength={100}
+                      defaultValue={selectedWord.text} />
+                  </label>
+                  <button type="submit" className={button}>Apply correction</button>
+                </form>
+              )}
+
               {/* Interactive Transcript Surface */}
               <div
                 ref={transcriptBoxRef}
@@ -1593,7 +1615,7 @@ export function TextVideoEditorToolView({
                     <Wand2 size={24} className="mb-2 text-ink-muted" />
                     <p className="text-sm font-semibold">No transcript yet</p>
                     <p className="mt-1 max-w-sm text-xs text-ink-muted">
-                      Import SRT / VTT or click <strong className="text-ink">Transcribe Locally</strong> to generate word-level Whisper timestamps, automatic filler highlights, and clickable silence chips.
+                      Import SRT / VTT or click <strong className="text-ink">Transcribe Locally</strong>. Select words to correct the transcript or cut the recording.
                     </p>
                   </div>
                 ) : (

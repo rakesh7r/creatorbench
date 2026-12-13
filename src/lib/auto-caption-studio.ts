@@ -263,11 +263,9 @@ export function distributeWordsAcrossCue(
       ? safeEnd
       : cursor + (weights[idx] / totalWeight) * span;
     const wordStart = roundTime(cursor);
-    const wordEnd = roundTime(
-      isLast
-        ? Math.max(wordStart + MIN_WORD_DURATION_SEC, safeEnd)
-        : Math.max(wordStart + MIN_WORD_DURATION_SEC, rawEnd),
-    );
+    // Reserve space for short trailing words so they never spill into the next cue.
+    const latestEnd = safeEnd - (tokens.length - idx - 1) * MIN_WORD_DURATION_SEC;
+    const wordEnd = roundTime(Math.min(latestEnd, Math.max(wordStart + MIN_WORD_DURATION_SEC, rawEnd)));
     cursor = wordEnd;
     return {
       id: createCaptionWordId(),
@@ -451,6 +449,18 @@ export function chunkWordsIntoSegments(
   }
 
   return segments;
+}
+
+export function shiftCaptions(segments: CaptionSegment[], delta: number, duration = 0) {
+  if (!Number.isFinite(delta)) throw new Error("Enter a sync offset in seconds.");
+  if (!delta) return segments;
+  function shift<T extends { start: number; end: number }>(item: T) {
+    if (item.start + delta < -0.0005) throw new Error("This offset would start a caption before the video.");
+    const end = roundTime(item.end + delta);
+    if (duration && end > roundTime(duration)) throw new Error("This offset would end a caption after the video.");
+    return { ...item, start: roundTime(item.start + delta), end };
+  }
+  return segments.map((segment) => ({ ...shift(segment), words: segment.words.map(shift) }));
 }
 
 export function insertCaption(
@@ -652,7 +662,7 @@ export function serializeSegmentsToSrt(segments: CaptionSegment[]): string {
   const valid = segments
     .map((seg) => ({
       start: seg.start,
-      end: Math.max(seg.start + 0.1, seg.end),
+      end: Math.max(seg.start + MIN_WORD_DURATION_SEC, seg.end),
       text: seg.words
         .map((w) => w.text.trim())
         .filter(Boolean)
@@ -676,7 +686,7 @@ export function serializeSegmentsToVtt(segments: CaptionSegment[]): string {
   const valid = segments
     .map((seg) => ({
       start: seg.start,
-      end: Math.max(seg.start + 0.1, seg.end),
+      end: Math.max(seg.start + MIN_WORD_DURATION_SEC, seg.end),
       text: seg.words
         .map((w) => w.text.trim())
         .filter(Boolean)

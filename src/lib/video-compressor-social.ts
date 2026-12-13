@@ -82,12 +82,18 @@ export function getCompressionPlan(
   durationSec: number,
   sourceBytes: number,
   audioKbps: CompressionAudioKbps,
+  reducePercent = 0,
 ) {
   const preset: PlatformPreset = SOCIAL_COMPRESSION_PRESETS[presetId];
   const targetMB = presetId === "custom" ? customMB : preset.targetMB;
   if (targetMB !== undefined && (!Number.isFinite(targetMB) || targetMB <= 0)) return null;
 
-  const budgetMB = Math.min(sourceBytes / BYTES_PER_MB, targetMB ?? Infinity);
+  if (!Number.isFinite(reducePercent) || reducePercent < 0 || reducePercent >= 100) return null;
+  const limit = Math.min(
+    targetMB === undefined ? Infinity : Math.floor(targetMB * BYTES_PER_MB),
+    reducePercent ? Math.floor(sourceBytes * (100 - reducePercent) / 100) : Infinity,
+  );
+  const budgetMB = Math.min(sourceBytes, Math.max(1, limit)) / BYTES_PER_MB;
   const videoKbps = Math.min(
     computeTargetVideoBitrateKbps(budgetMB, durationSec, audioKbps),
     preset.videoCeilingKbps ?? MAX_VIDEO_KBPS,
@@ -95,7 +101,7 @@ export function getCompressionPlan(
   return {
     videoKbps,
     estimatedBytes: estimateOutputBytes(durationSec, videoKbps, audioKbps),
-    maxBytes: targetMB === undefined ? undefined : Math.floor(targetMB * BYTES_PER_MB),
+    maxBytes: Number.isFinite(limit) ? limit : undefined,
   };
 }
 

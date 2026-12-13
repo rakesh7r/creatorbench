@@ -25,6 +25,10 @@ export function BuyMeACoffeeWidget() {
     // widget.prod.min.js initializes on DOMContentLoaded, which has already
     // fired when loaded via lazyOnload in a hydrated Next.js app.
     if (typeof window !== "undefined" && !document.getElementById("bmc-wbtn")) {
+      // Keep the support button, but leave room to use video controls on phones.
+      if (window.matchMedia("(max-width: 640px)").matches) {
+        document.getElementById("bmc-widget-script")?.removeAttribute("data-message");
+      }
       window.dispatchEvent(new Event("DOMContentLoaded"));
     }
   };

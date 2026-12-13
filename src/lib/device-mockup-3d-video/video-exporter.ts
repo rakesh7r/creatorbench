@@ -1,5 +1,6 @@
 "use client";
 
+import { loadLocalVideo } from "@/lib/video-editor/load-local-video";
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import {
   buildPresetKeyframes,
@@ -176,48 +177,6 @@ async function selectH264Config(
   return null;
 }
 
-async function loadExportVideo(
-  url: string,
-  signal?: AbortSignal,
-): Promise<HTMLVideoElement> {
-  throwIfAborted(signal);
-  const video = document.createElement("video");
-  video.preload = "auto";
-  video.muted = true;
-  video.playsInline = true;
-  video.crossOrigin = "anonymous";
-
-  await new Promise<void>((resolve, reject) => {
-    const cleanup = () => {
-      window.clearTimeout(timeout);
-      signal?.removeEventListener("abort", onAbort);
-      video.onloadeddata = null;
-      video.onerror = null;
-    };
-    const onAbort = () => {
-      cleanup();
-      reject(createAbortError());
-    };
-    const timeout = window.setTimeout(() => {
-      cleanup();
-      reject(new Error("Timed out loading screen video for export."));
-    }, 15_000);
-    video.onloadeddata = () => {
-      cleanup();
-      resolve();
-    };
-    video.onerror = () => {
-      cleanup();
-      reject(new Error("Could not decode the uploaded screen video."));
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-    video.src = url;
-    video.load();
-  });
-
-  return video;
-}
-
 async function seekVideoFrame(
   video: HTMLVideoElement,
   state: StudioPresetState,
@@ -364,7 +323,7 @@ export async function exportStudioVideo(
 
   try {
     if (media.videoObjectUrl) {
-      exportVideoEl = await loadExportVideo(media.videoObjectUrl, signal);
+      exportVideoEl = await loadLocalVideo(media.videoObjectUrl, signal);
     }
     throwIfAborted(signal);
 
@@ -661,7 +620,7 @@ export async function exportStudioStillPng(
 
   try {
     if (media.videoObjectUrl) {
-      videoEl = await loadExportVideo(media.videoObjectUrl);
+      videoEl = await loadLocalVideo(media.videoObjectUrl);
       await seekVideoFrame(videoEl, state, timeSec);
     }
 

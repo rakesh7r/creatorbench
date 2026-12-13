@@ -46,6 +46,7 @@ import {
   renderSafeZoneOverlay,
   serializeSegmentsToSrt,
   serializeSegmentsToVtt,
+  shiftCaptions,
   splitSegmentAtWord,
   updateWordInSegments,
   type CaptionPresetId,
@@ -232,28 +233,6 @@ export function AutoCaptionStudioToolView({
   const [captionText, setCaptionText] = useState("");
   const [captionStart, setCaptionStart] = useState("0");
   const [captionEnd, setCaptionEnd] = useState("2");
-
-  function setCaptionRange(time: number) {
-    const next = segments.find((segment) => segment.start > time);
-    setCaptionStart(time.toFixed(3));
-    setCaptionEnd(Math.min(time + 2, duration || Infinity, next?.start ?? Infinity).toFixed(3));
-  }
-
-  function addCaption() {
-    try {
-      const end = Number(captionEnd);
-      if (duration && end > duration + 0.0005) throw new Error("The caption ends after this video.");
-      const updated = insertCaption(segments, captionText, Number(captionStart), end, style.maxWordsPerLine);
-      history.pushSnapshot(updated);
-      wordSnapshotTakenRef.current = null;
-      setCaptionText("");
-      setCaptionRange(end);
-      setErrorMessage(null);
-      setStatusMessage("Caption added. Use Undo to remove it.");
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Could not add caption.");
-    }
-  }
 
   // Studio tabs & selection
   const [activeTab, setActiveTab] = useState<StudioTab>("transcript");
@@ -484,6 +463,10 @@ export function AutoCaptionStudioToolView({
   }, [history, videoUrl, isExporting]);
 
   const loadLocalVideo = useCallback((file: File) => {
+    if (!file.size) {
+      setErrorMessage("Choose a non-empty video file.");
+      return;
+    }
     whisperAbortRef.current?.abort();
     exportAbortRef.current?.abort();
     durationProbeAbortRef.current?.abort();
@@ -701,6 +684,28 @@ export function AutoCaptionStudioToolView({
       setSelectedWordRef(null);
     }
   };
+
+  function setCaptionRange(time: number) {
+    const next = segments.find((segment) => segment.start > time);
+    setCaptionStart(time.toFixed(3));
+    setCaptionEnd(Math.min(time + 2, duration || Infinity, next?.start ?? Infinity).toFixed(3));
+  }
+
+  function addCaption() {
+    try {
+      const end = Number(captionEnd);
+      if (duration && end > duration + 0.0005) throw new Error("The caption ends after this video.");
+      const updated = insertCaption(segments, captionText, Number(captionStart), end, style.maxWordsPerLine);
+      history.pushSnapshot(updated);
+      wordSnapshotTakenRef.current = null;
+      setCaptionText("");
+      setCaptionRange(end);
+      setErrorMessage(null);
+      setStatusMessage("Caption added. Use Undo to remove it.");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Could not add caption.");
+    }
+  }
 
   const handleWordTextChange = (
     segmentId: string,
@@ -1047,6 +1052,7 @@ export function AutoCaptionStudioToolView({
                     playsInline
                     preload="auto"
                     muted={isMuted}
+                    onError={() => setErrorMessage("This video could not be decoded. Try an H.264 MP4 or WebM file.")}
                     onLoadedMetadata={(event) => {
                       const v = event.currentTarget;
                       const w = v.videoWidth || 540;
@@ -1054,6 +1060,7 @@ export function AutoCaptionStudioToolView({
                       setVideoDims({ width: w, height: h });
                       if (Number.isFinite(v.duration) && v.duration > 0) {
                         setDuration(v.duration);
+                        if (v.duration < 2) setCaptionEnd(v.duration.toFixed(3));
                       } else if (v.duration === Infinity && videoUrl) {
                         durationProbeAbortRef.current?.abort();
                         const probeController = new AbortController();
@@ -1594,7 +1601,8 @@ export function AutoCaptionStudioToolView({
 
               <form className="mb-3 space-y-2 rounded-lg border border-hairline bg-canvas p-3 text-xs"
                 onSubmit={(event) => { event.preventDefault(); addCaption(); }}>
-                <input required aria-label="Caption text" placeholder="Type a caption…" value={captionText}
+                <label className="block font-medium text-ink" htmlFor="manual-caption">Add a timed caption</label>
+                <input id="manual-caption" required aria-label="Caption text" placeholder="Type a caption…" value={captionText}
                   className="w-full rounded border border-hairline bg-surface px-2 py-2"
                   onChange={(event) => setCaptionText(event.target.value)} />
                 <div className="flex flex-wrap items-end gap-2">
@@ -1614,6 +1622,29 @@ export function AutoCaptionStudioToolView({
                     className="rounded bg-butter px-3 py-1.5 font-semibold text-butter-ink disabled:opacity-50">Add caption</button>
                 </div>
               </form>
+              {segments.length > 0 && (
+                <form className="mb-3 flex flex-wrap items-center gap-2 text-xs"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const offset = Number(new FormData(event.currentTarget).get("offset"));
+                    try {
+                      history.pushSnapshot(shiftCaptions(segments, offset, duration));
+                      wordSnapshotTakenRef.current = null;
+                      setErrorMessage(null);
+                      setStatusMessage(`Moved all captions by ${offset} seconds.`);
+                    } catch (error) {
+                      setErrorMessage(error instanceof Error ? error.message : "Could not adjust sync.");
+                    }
+                  }}>
+                  <label className="flex items-center gap-2">Sync offset (s)
+                    <input name="offset" required type="number" step="0.001" placeholder="±0.5"
+                      className="w-24 rounded border border-hairline bg-canvas p-1.5 font-mono" />
+                  </label>
+                  <button disabled={isTranscribing || isExporting}
+                    className="rounded border border-hairline-strong px-2 py-1.5">Shift all captions</button>
+                  <span className="text-ink-muted">Negative moves earlier</span>
+                </form>
+              )}
               {segments.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center rounded-[6px] border border-dashed border-hairline-strong bg-canvas/50 px-6 py-12 text-center">
                   <p className="text-[13.5px] font-semibold text-ink">

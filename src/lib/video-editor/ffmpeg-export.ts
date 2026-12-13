@@ -151,7 +151,9 @@ async function instantiate(generation: number): Promise<FFmpeg> {
   }
   try {
     await instance.load({
-      classWorkerURL: FFMPEG_CLASS_WORKER_URL,
+      // The package resolves relative worker paths against import.meta.url,
+      // which Turbopack can compile to a file: URL.
+      classWorkerURL: new URL(FFMPEG_CLASS_WORKER_URL, window.location.origin).href,
       coreURL,
       wasmURL,
     });

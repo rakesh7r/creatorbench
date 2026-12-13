@@ -469,6 +469,16 @@ export function buildTokens(
 /* Edit operations                                                     */
 /* ------------------------------------------------------------------ */
 
+export function correctTranscriptWord(
+  tokens: TranscriptToken[], id: string, replacement: string,
+  fillers: readonly string[] = DEFAULT_FILLER_PHRASES,
+): TranscriptToken[] {
+  const text = replacement.trim();
+  const target = tokens.find((token) => token.kind === "word" && token.id === id);
+  if (!target || !text || text === target.text) return tokens;
+  return tagFillers(tokens.map((token) => token === target ? { ...token, text } : token), fillers);
+}
+
 export function setTokensDeleted(
   tokens: readonly TranscriptToken[],
   ids: Iterable<string>,

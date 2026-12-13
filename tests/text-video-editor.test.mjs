@@ -17,6 +17,7 @@ import {
   countCuts,
   countFillers,
   countLongSilences,
+  correctTranscriptWord,
   createHistory,
   detectFillerFlags,
   detectMediaKind,
@@ -440,4 +441,15 @@ test("formats CMX 3600 EDL with accurate non-drop frame timecodes and continuous
   assert.match(audioEdl, /001  AX       AA    C        00:00:00:00 00:00:02:00/);
 
   assert.throws(() => formatCmx3600Edl([], { clipName: "empty.mp4" }));
+});
+
+test("correcting a transcription preserves edits and timings while refreshing filler highlights", () => {
+  const original = buildTokens([
+    { text: "Um", start: 0, end: 0.4 }, { text: "everyone", start: 0.4, end: 1 },
+  ]);
+  const cut = removeAllFillers(original);
+  const corrected = correctTranscriptWord(cut, cut[0].id, "  Hello!  ");
+  assert.deepEqual(corrected[0], { ...cut[0], text: "Hello!", isFiller: false });
+  assert.equal(cut[0].text, "Um");
+  assert.equal(correctTranscriptWord(cut, cut[0].id, " "), cut);
 });

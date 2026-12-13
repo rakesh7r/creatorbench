@@ -28,8 +28,8 @@ const kinds = [
   { name: "captions", type: "application/x-subrip", kind: "subtitle", firstTool: "auto-caption-studio" },
   { name: "project.JSON", kind: "json", firstTool: "ig-grid-planner" },
   { name: "project", type: "application/json", kind: "json", firstTool: "ig-grid-planner" },
-  { name: "deck.pdf", kind: "pdf", firstTool: "pdf-studio" },
-  { name: "deck", type: "application/pdf", kind: "pdf", firstTool: "pdf-studio" },
+  { name: "deck.pdf", kind: "pdf", firstTool: "pdf-editor-studio" },
+  { name: "deck", type: "application/pdf", kind: "pdf", firstTool: "pdf-editor-studio" },
   { name: "script.txt", type: "text/plain", kind: "text", firstTool: "teleprompter" },
   { name: "README", kind: "text", firstTool: "teleprompter" },
 ];
@@ -51,7 +51,7 @@ test("prioritizes multi-image tools in order and keeps every compatible tool", (
   const images = [file("hero.png", "image/png", 512 * 1024), file("thumb.png", "", 512 * 1024)];
   const single = matchUniversalDropFiles(images.slice(0, 1));
   const batch = matchUniversalDropFiles(images);
-  const priority = ["batch-image", "tiktok-slideshow-maker", "ig-grid-planner", "before-after"];
+  const priority = ["interactive-demo-builder", "batch-image", "tiktok-slideshow-maker", "ig-grid-planner", "before-after"];
 
   assert.equal(batch.kind, "image");
   assert.equal(batch.fileCount, 2);
@@ -89,7 +89,7 @@ test("keeps legacy tools separate and resolves every listed tool in the catalog"
       if (id !== "pdf-studio") assert.notEqual(catalog.get(id).category, "deprecated", id);
     }
     for (const id of multiFileToolIds) assert.ok(compatible.includes(id), `Unexpected multi-file tool ${id}`);
-    if (kind === "pdf") assert.deepEqual(toolIds, ["pdf-studio"]);
+    if (kind === "pdf") assert.deepEqual(toolIds, ["pdf-editor-studio", "pdf-studio"]);
   }
 });
 

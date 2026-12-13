@@ -325,8 +325,7 @@ export function GifMakerToolView({ incomingPayload, onRunComplete }: GifMakerToo
               <div className="space-y-3">
                 {(["start", "end"] as const).map((boundary) => (
                   <div key={boundary}>
-                    <div className="flex items-center justify-between gap-2 text-sm">
-                      <label htmlFor={`gif-${boundary}`} className="capitalize">{boundary} time</label>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                       <ClipTimeField label={boundary === "start" ? "Start" : "End"} seconds={options[boundary]}
                         onCommit={(value) => changeTrim(boundary, value, true)} />
                       <button
@@ -339,7 +338,7 @@ export function GifMakerToolView({ incomingPayload, onRunComplete }: GifMakerToo
                       </button>
                     </div>
                     <input
-                      id={`gif-${boundary}`}
+                      aria-label={`Adjust ${boundary} time`}
                       type="range"
                       min={boundary === "start" ? 0 : MIN_TRIM_SECONDS}
                       max={boundary === "start" ? Math.max(0, (source?.duration ?? 0) - MIN_TRIM_SECONDS) : source?.duration ?? MIN_TRIM_SECONDS}

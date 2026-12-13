@@ -20,6 +20,12 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Testing creator tools
+
+Run `pnpm test` for the processing and catalog tests. Use `pnpm test:browser` for the top ten media workflows. The browser tests generate short clips locally, exercise the editors in Chrome, then inspect the downloaded files with FFprobe.
+
+Install Google Chrome and put `ffmpeg` and `ffprobe` on your PATH. The FFmpeg build needs libx264 and libvpx. The app fetches its WebAssembly encoder from jsDelivr on first use. The tests start Next.js on port 3288 unless you set `LOCALKIT_TEST_URL` to a running instance.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

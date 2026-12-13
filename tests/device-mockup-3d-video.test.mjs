@@ -27,6 +27,7 @@ import {
   resolveDeviceFinish,
   resolveOverlayTextTone,
   serializeStudioPreset,
+  screenTimeAt,
   springSmooth,
 } from "../src/lib/device-mockup-3d-video.ts";
 
@@ -377,4 +378,14 @@ test("JSON preset serialization round-trips cleanly and sanitizes malformed/out-
     assert.equal(messy.state.customPoses[0].rotX, 85);
     assert.equal(messy.state.customPoses[0].scale, 0.45);
   }
+});
+
+test("screen playback loops only the selected portion or holds its final frame", () => {
+  const state = { ...DEFAULT_STUDIO_PRESET_STATE, screenStartSec: 2 };
+  assert.equal(screenTimeAt(state, 0, 5), 2);
+  assert.equal(screenTimeAt(state, 3.5, 5), 2.5);
+  const held = screenTimeAt({ ...state, holdScreenEnd: true }, 3.5, 5);
+  assert.ok(held > 4.95 && held < 5);
+  assert.equal(screenTimeAt(state, 1, 0), 0);
+  assert.equal(screenTimeAt(state, 1, NaN), 0);
 });

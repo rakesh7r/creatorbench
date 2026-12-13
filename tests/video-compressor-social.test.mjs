@@ -100,3 +100,10 @@ test("a compact encode can cap motion and fit portrait or landscape 480p", () =>
   assert.equal(option(args, "-fpsmax"), "24");
   assert.ok(!args.includes("-r"));
 });
+
+test("a percentage target enforces savings even when the original is below a platform cap", () => {
+  const plan = getCompressionPlan("discord", 25, 10, 4_000_000, 96, 50);
+  assert.equal(plan.maxBytes, 2_000_000);
+  assert.ok(plan.estimatedBytes <= plan.maxBytes);
+  assert.equal(getCompressionPlan("discord", 25, 60, 100_000_000, 96, 50).maxBytes, 10_000_000);
+});

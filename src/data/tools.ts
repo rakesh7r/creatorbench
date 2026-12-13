@@ -26,12 +26,12 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: "auto-caption-studio",
     name: "Auto-Caption Studio",
-    shortDesc: "Word-level local Whisper AI captions with 5 animated creator presets & burned-in MP4 export.",
+    shortDesc: "Type, import or transcribe captions with Whisper. Adjust sync and burn animated text into MP4.",
     category: "video-audio",
     icon: "captions",
     badgeBg: "#E8D7B0",
     badgeFg: "#291F09",
-    formats: ["MP4", "WEBM", "SRT"],
+    formats: ["MP4", "WEBM", "SRT", "VTT"],
     shortcut: "",
     featured: true,
     runsCount: 0,
@@ -40,7 +40,7 @@ export const TOOLS: ToolDefinition[] = [
     id: "device-mockup-3d-video",
     name: "3D Device Mockup Video Studio",
     shortDesc:
-      "Rotato-style 3D iPhone, MacBook & iPad camera moves with live screen video & MP4 export.",
+      "Animate iPhone, MacBook and iPad mockups with timed screen recordings and custom camera moves.",
     category: "video-audio",
     icon: "clapperboard",
     badgeBg: "#D5D9E6",
@@ -54,7 +54,7 @@ export const TOOLS: ToolDefinition[] = [
     id: "text-video-editor",
     name: "Text-Based Video Editor",
     shortDesc:
-      "Descript-style local Whisper transcript editing: cut fillers, shorten pauses, gapless preview & stitched MP4 export.",
+      "Edit a Whisper or SRT/VTT transcript, cut fillers and pauses, and export a stitched video.",
     category: "video-audio",
     icon: "scissors",
     badgeBg: "#E8C9A8",
@@ -68,12 +68,12 @@ export const TOOLS: ToolDefinition[] = [
     id: "interactive-demo-builder",
     name: "Interactive Product Demo Builder",
     shortDesc:
-      "Arcade-style clickable product tours with hotspots, smooth auto-zoom, animated cursor & self-contained HTML or MP4 export.",
+      "Build and save editable tours with hotspots and auto-zoom. Share as interactive HTML, MP4 or GIF.",
     category: "video-shortform",
     icon: "monitor-play",
     badgeBg: "#D7C9E6",
     badgeFg: "#20142E",
-    formats: ["HTML", "MP4", "GIF"],
+    formats: ["HTML", "MP4", "GIF", "JSON"],
     shortcut: "",
     featured: true,
     runsCount: 0,
@@ -569,7 +569,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: "screen-studio",
     name: "Screen & Webcam Studio",
-    shortDesc: "Record styled screen + webcam demos on studio backdrops locally.",
+    shortDesc: "Record or import a demo, save original tracks and edit zooms, captions and music.",
     category: "video-shortform",
     icon: "monitor-play",
     badgeBg: "#E6C7B2",
@@ -582,7 +582,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: "video-trimmer",
     name: "Video Trimmer, Speed & Aspect Converter",
-    shortDesc: "Trim, retime, and reframe local clips for YouTube, Reels, and more.",
+    shortDesc: "Set precise in and out points, retime and reframe clips, then export MP4 or WebM.",
     category: "video-shortform",
     icon: "scissors",
     badgeBg: "#D5D8BD",
@@ -608,7 +608,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: "yt-shorts-extractor",
     name: "Long-to-Short 9:16 Smart Reframer & Split-Screen",
-    shortDesc: "Reframe local videos into vertical shorts with split-screen layouts.",
+    shortDesc: "Crop or split a vertical Short, time the opening title and export with or without sound.",
     category: "video-shortform",
     icon: "smartphone",
     badgeBg: "#E8B79E",
@@ -647,7 +647,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: "video-compressor-social",
     name: "Platform-Exact Video Compressor (X / IG / TikTok / Discord)",
-    shortDesc: "Compress clips against common social platform size targets.",
+    shortDesc: "Shrink MP4s by percentage or size limit with resolution, frame rate and audio controls.",
     category: "video-shortform",
     icon: "sliders-horizontal",
     badgeBg: "#CCD9C4",
@@ -673,7 +673,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: "gif-maker",
     name: "Video-to-GIF & Loop Clip Maker",
-    shortDesc: "Trim, reverse, and caption local videos to make looping GIFs.",
+    shortDesc: "Trim and reverse clips, preview captions and choose how many times the GIF plays.",
     category: "video-shortform",
     icon: "clapperboard",
     badgeBg: "#EDC8B2",
@@ -740,7 +740,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: "video-audio-extractor",
     name: "Video-to-Audio Extractor & Voiceover Track Swapper",
-    shortDesc: "Extract audio from video or swap its voiceover track locally.",
+    shortDesc: "Extract soundbites, mute a video or mix a timed voiceover without cutting the footage.",
     category: "audio",
     icon: "audio-waveform",
     badgeBg: "#C6DDD6",

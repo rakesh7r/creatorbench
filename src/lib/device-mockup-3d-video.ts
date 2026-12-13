@@ -1300,9 +1300,9 @@ function sanitizePose(raw: unknown, fallback: CameraPose): CameraPose {
 
 /** Map camera time to the selected portion of the screen recording. */
 export function screenTimeAt(state: StudioPresetState, time: number, duration: number) {
+  if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(time)) return 0;
   const last = Math.max(0, duration - 0.004);
   const start = clamp(state.screenStartSec, 0, last);
-  if (duration <= 0) return 0;
   const elapsed = state.holdScreenEnd ? time : time % (duration - start);
   return clamp(start + elapsed, start, last);
 }

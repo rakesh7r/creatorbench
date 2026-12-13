@@ -94,6 +94,7 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
   const [presetId, setPresetId] = useState<SocialCompressionPreset>("discord");
   const [customMB, setCustomMB] = useState(String(SOCIAL_COMPRESSION_PRESETS.custom.targetMB));
   const [resolution, setResolution] = useState<CompressionResolution>(SOCIAL_COMPRESSION_PRESETS.discord.resolution);
+  const [reducePercent, setReducePercent] = useState(25);
   const [frameRate, setFrameRate] = useState<FrameRateLimit>("preset");
   const [audioKbps, setAudioKbps] = useState<CompressionAudioKbps>(SOCIAL_COMPRESSION_PRESETS.discord.audioKbps);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -117,7 +118,7 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
   }, []);
 
   const plan = source && metadata
-    ? getCompressionPlan(presetId, Number(customMB), metadata.duration, source.file.size, audioKbps)
+    ? getCompressionPlan(presetId, Number(customMB), metadata.duration, source.file.size, audioKbps, reducePercent)
     : null;
   const targetTooSmall = metadata && plan?.maxBytes !== undefined &&
     estimateOutputBytes(metadata.duration, MIN_VIDEO_KBPS, audioKbps) > plan.maxBytes;
@@ -155,6 +156,7 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
     const preset = SOCIAL_COMPRESSION_PRESETS[id];
     clearResult();
     setFrameRate("preset");
+    setReducePercent(id === "discord" ? 25 : 0);
     setPresetId(id);
     setResolution(preset.resolution);
     setAudioKbps(preset.audioKbps);
@@ -218,7 +220,7 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
           const retryKbps = Math.max(MIN_VIDEO_KBPS, Math.min(plan.videoKbps - 1, scaled));
           if (retryKbps < plan.videoKbps) data = await encode(retryKbps, "Compressing again to fit the size limit");
           if (data.byteLength > plan.maxBytes) {
-            throw new Error("The MP4 exceeded the size limit. Try 720p, a lower audio bitrate, or a larger custom target.");
+            throw new Error("The MP4 exceeded the size limit. Try 480p, lower the requested savings, or increase the size limit.");
           }
         }
         if (!isCurrent()) return;
@@ -352,92 +354,102 @@ export function VideoCompressorSocialToolView({ incomingPayload, onRunComplete }
             </div>
 
             <div className={PANEL}>
-            <fieldset disabled={!!progress} onChange={clearResult} className="min-w-0 space-y-3" aria-label="Compression settings">
-              <h2 className="font-semibold text-ink">Platform preset</h2>
-              <div className="flex flex-wrap gap-2">
-                {PRESETS.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={id === presetId}
-                    className={id === presetId ? PRIMARY : BUTTON}
-                    onClick={() => selectPreset(id)}
-                  >
-                    {SOCIAL_COMPRESSION_PRESETS[id].label}
-                  </button>
-                ))}
-              </div>
-              {presetId === "custom" && (
+              <fieldset disabled={!!progress} onChange={clearResult} className="min-w-0 space-y-3" aria-label="Compression settings">
+                <h2 className="font-semibold text-ink">Platform preset</h2>
+                <div className="flex flex-wrap gap-2">
+                  {PRESETS.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={id === presetId}
+                      className={id === presetId ? PRIMARY : BUTTON}
+                      onClick={() => selectPreset(id)}
+                    >
+                      {SOCIAL_COMPRESSION_PRESETS[id].label}
+                    </button>
+                  ))}
+                </div>
+                {presetId === "custom" && (
+                  <label className="block space-y-1.5 text-ink-muted">
+                    <span>Target size (MB)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={customMB}
+                      className={FIELD}
+                      onChange={(event) => setCustomMB(event.currentTarget.value)}
+                    />
+                  </label>
+                )}
                 <label className="block space-y-1.5 text-ink-muted">
-                  <span>Target size (MB)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={customMB}
-                    className={FIELD}
-                    onChange={(event) => setCustomMB(event.currentTarget.value)}
-                  />
+                  <span>Reduce file size by</span>
+                  <select className={FIELD} value={reducePercent} onChange={(event) => setReducePercent(Number(event.target.value))}>
+                    <option value={0}>Use preset or custom limit only</option>
+                    {[10, 25, 50, 75, 90].map((n) => <option key={n} value={n}>At least {n}%</option>)}
+                  </select>
+                  {reducePercent > 0 && plan?.maxBytes !== undefined && (
+                    <span className="block text-xs">Limit {formatSize(plan.maxBytes)} · The smaller target applies.</span>
+                  )}
                 </label>
-              )}
-              <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block space-y-1.5 text-ink-muted">
+                    <span>Resolution</span>
+                    <select className={FIELD} value={resolution} onChange={(event) => setResolution(event.currentTarget.value as CompressionResolution)}>
+                      <option value="original">Original</option>
+                      <option value="1080p">1080p</option>
+                      <option value="720p">720p</option>
+                      <option value="480p">480p</option>
+                    </select>
+                  </label>
+                  <label className="block space-y-1.5 text-ink-muted">
+                    <span>Audio bitrate</span>
+                    <select className={FIELD} value={audioKbps} onChange={(event) => setAudioKbps(Number(event.currentTarget.value) as CompressionAudioKbps)}>
+                      <option value="128">128 kbps</option>
+                      <option value="96">96 kbps</option>
+                      <option value="0">Mute</option>
+                    </select>
+                  </label>
+                </div>
+
                 <label className="block space-y-1.5 text-ink-muted">
-                  <span>Resolution</span>
-                  <select className={FIELD} value={resolution} onChange={(event) => setResolution(event.currentTarget.value as CompressionResolution)}>
-                    <option value="original">Original</option>
-                    <option value="1080p">1080p</option>
-                    <option value="720p">720p</option>
-                    <option value="480p">480p</option>
+                  <span>Frame rate</span>
+                  <select className={FIELD} value={frameRate} onChange={(event) => {
+                    const value = event.target.value;
+                    setFrameRate(value === "preset" || value === "source" ? value : Number(value) as FrameRateLimit);
+                  }}>
+                    <option value="preset">Platform default</option>
+                    <option value="source">Match source</option>
+                    {[24, 30, 60].map((fps) => <option key={fps} value={fps}>Up to {fps} fps</option>)}
                   </select>
                 </label>
-                <label className="block space-y-1.5 text-ink-muted">
-                  <span>Audio bitrate</span>
-                  <select className={FIELD} value={audioKbps} onChange={(event) => setAudioKbps(Number(event.currentTarget.value) as CompressionAudioKbps)}>
-                    <option value="128">128 kbps</option>
-                    <option value="96">96 kbps</option>
-                    <option value="0">Mute</option>
-                  </select>
-                </label>
-              </div>
+                {plan && (
+                  <dl className="space-y-1 border-t border-hairline pt-3 text-ink-muted" aria-live="polite">
+                    <div className="flex justify-between gap-2">
+                      <dt>Estimated output</dt><dd className="font-mono text-ink">{formatSize(plan.estimatedBytes)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt>Video bitrate</dt><dd className="font-mono text-ink">{plan.videoKbps.toLocaleString()} kbps</dd>
+                    </div>
+                  </dl>
+                )}
+                {targetTooSmall && <p role="status" className="text-ink-muted">This size limit is too low for the clip. Reduce the requested savings, lower the audio bitrate, or choose a larger target.</p>}
+                {presetId === "custom" && metadata && !plan && <p role="status" className="text-ink-muted">Enter a positive target size in MB.</p>}
 
-              <label className="block space-y-1.5 text-ink-muted">
-                <span>Frame rate</span>
-                <select className={FIELD} value={frameRate} onChange={(event) => {
-                  const value = event.target.value;
-                  setFrameRate(value === "preset" || value === "source" ? value : Number(value) as FrameRateLimit);
-                }}>
-                  <option value="preset">Platform default</option>
-                  <option value="source">Match source</option>
-                  {[24, 30, 60].map((fps) => <option key={fps} value={fps}>Up to {fps} fps</option>)}
-                </select>
-              </label>
-              {plan && (
-                <dl className="space-y-1 border-t border-hairline pt-3 text-ink-muted" aria-live="polite">
-                  <div className="flex justify-between gap-2">
-                    <dt>Estimated output</dt><dd className="font-mono text-ink">{formatSize(plan.estimatedBytes)}</dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt>Video bitrate</dt><dd className="font-mono text-ink">{plan.videoKbps.toLocaleString()} kbps</dd>
-                  </div>
-                </dl>
-              )}
-              {targetTooSmall && <p role="status" className="text-ink-muted">This size limit is too low for the clip. Lower the audio bitrate or choose a larger target.</p>}
-              {presetId === "custom" && metadata && !plan && <p role="status" className="text-ink-muted">Enter a positive target size in MB.</p>}
-
-            </fieldset>
+              </fieldset>
               {progress ? (
                 <>
-                <label className="block space-y-2 text-ink">
-                  <span className="flex justify-between gap-2" role="status">
-                    {progress.label} {progress.percent !== undefined && <span>{progress.percent}%</span>}
-                  </span>
-                  <progress className="block h-2 w-full accent-butter" max={100} value={progress.percent} />
-                </label>
-                <button type="button" className={BUTTON} onClick={() => {
-                  running.current?.abort();
-                  running.current = null;
-                  setProgress(null);
-                }}>Cancel compression</button>
+                  <label className="block space-y-2 text-ink">
+                    <span className="flex justify-between gap-2" role="status">
+                      {progress.label} {progress.percent !== undefined && <span>{progress.percent}%</span>}
+                    </span>
+                    <progress className="block h-2 w-full accent-butter" max={100} value={progress.percent} />
+                  </label>
+                  <button type="button" className={BUTTON} onClick={() => {
+                    running.current?.abort();
+                    running.current = null;
+                    setProgress(null);
+                  }}>Cancel compression</button>
                 </>
               ) : (
                 <button type="button" className={`w-full ${PRIMARY}`} disabled={!plan || !!targetTooSmall} onClick={() => void compress()}>
