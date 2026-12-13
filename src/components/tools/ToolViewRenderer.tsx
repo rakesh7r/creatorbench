@@ -159,6 +159,7 @@ const PAYLOAD_TOOL_MAP: Partial<Record<ToolId, ComponentType<PayloadToolProps>>>
   "before-after": BeforeAfterToolView,
   "headline-scorer": HeadlineScorerToolView,
   "pdf-studio": PdfStudioToolView,
+  "ocr-studio": lazy(() => import("@/components/tools/OcrStudioToolView")),
   "launch-planner": LaunchPlannerToolView,
   "ig-grid-planner": IgGridPlannerToolView,
   "ig-panorama-splitter": IgPanoramaSplitterToolView,
